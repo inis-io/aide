@@ -23,7 +23,8 @@ try {
         licence/v1/runtime.proto `
         licence/v1/admin.proto `
         apis/v1/runtime.proto `
-        star/v1/star.proto
+        star/v1/star.proto `
+        suggestion/v1/suggestion.proto
 } finally {
     Pop-Location
 }

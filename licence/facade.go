@@ -228,6 +228,36 @@ type (
 	StarReportOutcomeInput       = LicenceRuntime.StarReportOutcomeInput
 )
 
+var ErrSuggestionNotActivated = LicenceRuntime.ErrSuggestionNotActivated
+
+type (
+	SuggestionService           = LicenceRuntime.SuggestionService
+	SuggestionGroup             = LicenceRuntime.SuggestionGroup
+	SuggestionTodoRef           = LicenceRuntime.SuggestionTodoRef
+	SuggestionItem              = LicenceRuntime.SuggestionItem
+	SuggestionImage             = LicenceRuntime.SuggestionImage
+	SuggestionStatusLog         = LicenceRuntime.SuggestionStatusLog
+	SuggestionDetail            = LicenceRuntime.SuggestionDetail
+	SuggestionList              = LicenceRuntime.SuggestionList
+	SuggestionComment           = LicenceRuntime.SuggestionComment
+	SuggestionCommentList       = LicenceRuntime.SuggestionCommentList
+	SuggestionVoteResult        = LicenceRuntime.SuggestionVoteResult
+	SuggestionRoadmapSuggestion = LicenceRuntime.SuggestionRoadmapSuggestion
+	SuggestionRoadmapTodo       = LicenceRuntime.SuggestionRoadmapTodo
+	SuggestionRoadmap           = LicenceRuntime.SuggestionRoadmap
+	SuggestionCreateInput       = LicenceRuntime.SuggestionCreateInput
+	SuggestionCreateResult      = LicenceRuntime.SuggestionCreateResult
+	SuggestionUpdateInput       = LicenceRuntime.SuggestionUpdateInput
+	SuggestionListInput         = LicenceRuntime.SuggestionListInput
+	SuggestionCommentInput      = LicenceRuntime.SuggestionCommentInput
+	SuggestionCommentResult     = LicenceRuntime.SuggestionCommentResult
+	SuggestionVoteInput         = LicenceRuntime.SuggestionVoteInput
+	SuggestionMyListInput       = LicenceRuntime.SuggestionMyListInput
+	SuggestionRoadmapInput      = LicenceRuntime.SuggestionRoadmapInput
+	SuggestionUploadInput       = LicenceRuntime.SuggestionUploadInput
+	SuggestionUploadResult      = LicenceRuntime.SuggestionUploadResult
+)
+
 // ============================= 实例指令通道（镜像 runtime 包） =============================
 
 const (

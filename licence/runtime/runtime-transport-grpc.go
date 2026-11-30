@@ -11,6 +11,7 @@ import (
 	apisv1 "github.com/inis-io/aide/licence/proto/apis/v1"
 	licencev1 "github.com/inis-io/aide/licence/proto/licence/v1"
 	starv1 "github.com/inis-io/aide/licence/proto/star/v1"
+	suggestionv1 "github.com/inis-io/aide/licence/proto/suggestion/v1"
 	LicenceProtocol "github.com/inis-io/aide/licence/protocol"
 	"github.com/spf13/cast"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -48,6 +49,7 @@ type grpcRuntimeTransport struct {
 	starIndex       starv1.StarIndexServiceClient
 	starBilling     starv1.StarBillingServiceClient
 	starArbitration starv1.StarArbitrationServiceClient
+	suggestion      suggestionv1.SuggestionRuntimeServiceClient
 	closeOnce       sync.Once
 	closeErr        error
 }
@@ -72,6 +74,7 @@ func newGRPCRuntimeTransport(client *Client) (*grpcRuntimeTransport, error) {
 		starIndex:       starv1.NewStarIndexServiceClient(conn),
 		starBilling:     starv1.NewStarBillingServiceClient(conn),
 		starArbitration: starv1.NewStarArbitrationServiceClient(conn),
+		suggestion:      suggestionv1.NewSuggestionRuntimeServiceClient(conn),
 	}, nil
 }
 
@@ -1801,10 +1804,10 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 		}
 		return starEnvelope(map[string]any{"reportNo": input.ReportNo})
 	}
-	return this.roundTripPlan(ctx, method, path, requestURI, body, withSign)
+	return this.roundTripSuggestion(ctx, method, path, requestURI, body, withSign)
 }
 
-// ============================= gRPC 扩展传输（项目套餐运行面） =============================
+// ============================= gRPC 扩展传输（建议反馈运行面） =============================
 
 // 套餐运行面 5 条 RPC 的传输绑定（proto/licence/v1/protocol-matrix.yaml 套餐段第 2/3 列一一对应）：
 // 业务语义在 runtime/plan.go 只写一份（HTTP 同形 JSON 体），本段只做 proto ↔ 信封翻译；

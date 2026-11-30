@@ -120,6 +120,16 @@ const (
 	EventStarDirectoryChanged = "star.directory.changed"
 	// EventStarArbitrationVerdict - 星链仲裁裁决（举报处置结果落定）
 	EventStarArbitrationVerdict = "star.arbitration.verdict"
+	// EventSuggestionCreated - 终端用户提交建议（供官方侧实时提醒，可选开）
+	EventSuggestionCreated = "suggestion.created"
+	// EventSuggestionStatusChanged - 建议处置状态变更（官方处置 + 待办联动逐条发送）
+	EventSuggestionStatusChanged = "suggestion.status.changed"
+	// EventSuggestionOfficialReplied - 官方回复（data: {suggestionNo, commentNo, summary}）
+	EventSuggestionOfficialReplied = "suggestion.official.replied"
+	// EventSuggestionTodoUpdated - 官方待办创建/进度/状态流转
+	EventSuggestionTodoUpdated = "suggestion.todo.updated"
+	// EventSuggestionHidden - 官方隐藏（data: {suggestionNo?, commentNo?, reason}）
+	EventSuggestionHidden = "suggestion.hidden"
 	// EventLicensePlanChanged - 许可证套餐已变更（套餐订单支付成功 / 平台侧套餐调整联动重签），
 	// data: {planCode, planName, billing, validUntil}；收到后调 Current 拉取重签信封即可获得 payload.plan 快照
 	EventLicensePlanChanged = "license.plan.changed"

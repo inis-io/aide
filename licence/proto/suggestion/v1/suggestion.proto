@@ -1,0 +1,350 @@
+syntax = "proto3";
+
+package licenhub.suggestion.v1;
+
+option go_package = "github.com/inis-io/aide/licence/proto/suggestion/v1;suggestionv1";
+
+// 项目建议收集体系（Suggestion Hub）运行面契约——权威能力清单与字段语义见 licen-hub
+// docs/plan/07-项目建议收集体系设计方案.md（§6 运行面契约 / §4 数据模型）。
+//
+// 签名凭证族与错误语义完全对齐许可证运行面（activation-sign-v1，模糊 NotFound）：
+// activation token / 时间戳 / nonce / 签名 / 签名版本全部走 gRPC metadata
+// （x-license-* 头族，与 HTTP 一一对应），不进任何请求消息；调用级幂等键走
+// metadata x-request-id（等价 HTTP X-Request-Id），不进签名 canonical。
+// 签名 canonical 沿用运行面既有口径（licence/protocol.GRPCContent），
+// {fullMethod} 取生成代码的 *_FullMethodName 常量原值（含前导 /）。
+//
+// 统一约定：
+//   - 时间一律 int64 毫秒戳（0 = 无）；
+//   - hot_score int64 万分位；activity_score / activity_24h 为服务端物化列，不下发（R4）；
+//   - 投票 value int32（1 赞 / -1 踩 / 0 取消）；计数 likes/dislikes/comments int32、views int64；
+//   - author_key / nickname / avatar 为接入方担保的终端用户身份快照（平台不解析 author_key，
+//     只按 (instance_id, author_key) 建权：投票去重、编辑/撤回权、我的建议过滤）；
+//   - 业务错误码经 status + errdetails.ErrorInfo.Reason 下发（与 HTTP 失败信封 code 同源，
+//     关键码：NOT_FOUND / GROUP_INVALID / TODO_INVALID / CONTENT_INVALID / EDIT_EXPIRED /
+//     STATUS_LOCKED / BLACKLISTED / RATE_LIMITED / INVALID_ARGUMENT / INTERNAL_ERROR，
+//     NOT_FOUND 同时是凭证失败与项目未开启建议的唯一外显码——模糊 404 防枚举）。
+
+// SgtAck - 通用回执（code=0 成功；非 0 时 message 为人类可读说明）。
+message SgtAck {
+  int32 code = 1;     // 业务码（0 = 成功）
+  string message = 2; // 说明（失败时为失败原因）
+}
+
+// SgtGroup - 项目级建议分组（运行面只下发 status=on，sort 升序）。
+message SgtGroup {
+  int32 group_id = 1;     // 分组 ID
+  string name = 2;        // 分组名（项目内唯一）
+  string description = 3; // 说明（可空）
+  int32 sort = 4;         // 排序（小在前）
+  bool is_default = 5;    // 默认分组（每项目恰一个；不可删、不可停用）
+}
+
+// SgtTodoRef - 建议关联的官方待办摘要（未关联待办时整体缺省，§6.7 四段路线图与条目通用）。
+message SgtTodoRef {
+  string todo_no = 1;      // 待办编号 STD-{年}-%06d
+  string title = 2;        // 待办标题
+  string status = 3;       // todo / doing / done / canceled
+  int32 progress = 4;      // 进度 0~100（官方手动维护）
+  string plan_version = 5; // 计划上线版本（纯展示文本）
+}
+
+// SgtSuggestionItem - 建议列表条目（List/MyList/Roadmap 摘要共用）。
+message SgtSuggestionItem {
+  string suggestion_no = 1; // 建议编号 SGT-{年}-%06d
+  int32 group_id = 2;       // 所属分组（0 = 默认分组兜底）
+  string title = 3;         // 标题
+  string summary = 4;       // 摘要（正文前 120 字）
+  string cover_image = 5;   // 封面图 URL（images 首元素，可空）
+  string status = 6;        // pending/adopted/planned/shipped/rejected/closed
+  SgtTodoRef todo = 7;      // 待办摘要（未关联缺省）
+  int32 likes = 8;          // 赞数
+  int32 dislikes = 9;       // 踩数
+  int32 comments = 10;      // 评论数（含回复，隐藏/删除不计）
+  int64 views = 11;         // 浏览量（去重口径见设计方案 §5.5）
+  int64 hot_score = 12;     // 热度物化值（万分位整型，降序排序键）
+  bool is_pinned = 13;      // 官方置顶
+  string author_name = 14;  // 作者昵称快照
+  string author_avatar = 15; // 作者头像快照（URL）
+  int64 create_at = 16;     // 提交时间（毫秒）
+  int32 my_vote = 17;       // 我的投票（1/-1/0；请求未带 author_key 时为 0）
+  string hidden_reason = 18; // 隐藏原因（仅 MyList 本人可见条目下发）
+}
+
+// SgtImage - 建议图片（url 按存储驱动分派：云存储预签名 / 本地鉴权代理）。
+message SgtImage {
+  string file_no = 1; // 图片编号 SGF-{年月}-%08d
+  string url = 2;     // 访问 URL（短时效）
+  string name = 3;    // 原始文件名
+  int64 size = 4;     // 字节数
+}
+
+// SgtStatusLog - 处置历史条目（官方处置时间线，对终端用户公开；待办联动记录 operator_id=0）。
+message SgtStatusLog {
+  string from_status = 1;   // 原状态（首次非官方流转可为空）
+  string to_status = 2;     // 新状态
+  string remark = 3;        // 处置备注（联动记录注明来源待办编号）
+  string operator_view = 4; // 操作方展示名（官方 = 项目名；联动 = 系统）
+  int64 create_at = 5;      // 时间（毫秒）
+}
+
+// SgtSuggestionDetail - 建议详情（Get 返回）。
+message SgtSuggestionDetail {
+  string suggestion_no = 1;
+  int32 group_id = 2;
+  string title = 3;
+  string content = 4;              // 全文（纯文本 ≤5000，前端转义渲染）
+  repeated SgtImage images = 5;    // 图片（≤5 张）
+  string status = 6;
+  SgtTodoRef todo = 7;
+  int32 likes = 8;
+  int32 dislikes = 9;
+  int32 comments = 10;
+  int64 views = 11;
+  int64 hot_score = 12;
+  bool is_pinned = 13;
+  string author_name = 14;
+  string author_avatar = 15;
+  int64 create_at = 16;
+  int32 my_vote = 17;
+  repeated SgtStatusLog status_logs = 18; // 处置时间线（按时间倒序）
+  string hidden_reason = 19;              // 隐藏原因（仅作者本人可见）
+  bool is_editable = 20;                  // 作者视角可编辑（窗口内且无官方动作）
+}
+
+// SgtListGroupsRequest - 分组全量入参（无字段）。
+message SgtListGroupsRequest {}
+
+// SgtListGroupsResponse - 分组全量出参。
+message SgtListGroupsResponse {
+  repeated SgtGroup groups = 1;
+}
+
+// SgtCreateRequest - 提建议入参。
+message SgtCreateRequest {
+  int32 group_id = 1;                  // 0/缺省 = 默认分组
+  string title = 2;                    // 必填 ≤80
+  string content = 3;                  // 必填 ≤5000
+  repeated string image_file_nos = 4;  // ≤5，须为本 (instance, author_key) 未绑定上传
+  string author_key = 5;               // 必填 ≤64（实例担保的不透明标识）
+  string nickname = 6;                 // 必填 ≤32（展示名快照）
+  string avatar = 7;                   // 可选 ≤512（URL 原样透传）
+}
+
+// SgtCreateResponse - 提建议出参。
+message SgtCreateResponse {
+  string suggestion_no = 1;
+  string status = 2; // 固定 "pending"
+}
+
+// SgtUpdateRequest - 作者编辑入参（编辑不刷新 create_at，防刷新生倍率）。
+message SgtUpdateRequest {
+  string suggestion_no = 1;
+  string title = 2;
+  string content = 3;
+  repeated string image_file_nos = 4; // 重绑图片集（旧集解绑、新集绑定）
+  string author_key = 5;
+}
+
+// SgtWithdrawRequest - 作者撤回入参（软删；重复撤回幂等成功）。
+message SgtWithdrawRequest {
+  string suggestion_no = 1;
+  string author_key = 2;
+}
+
+// SgtListRequest - 建议分页入参。
+message SgtListRequest {
+  int32 group_id = 1;    // 0 = 不限
+  string status = 2;     // 空 = 不限；sort=hot 时默认排除终态
+  string sort = 3;       // hot / new / top（空回落 hot）
+  string keyword = 4;    // 标题 LIKE
+  int32 page = 5;        // 默认 1
+  int32 limit = 6;       // 默认 10，上限 50
+  string author_key = 7; // 可选（带出 my_vote）
+}
+
+// SgtListResponse - 建议分页出参。
+message SgtListResponse {
+  repeated SgtSuggestionItem items = 1;
+  int32 page = 2;
+  int32 limit = 3;
+  int64 total = 4;
+}
+
+// SgtGetRequest - 建议详情入参。
+message SgtGetRequest {
+  string suggestion_no = 1;
+  string author_key = 2; // 可选：带身份触发按人去重的浏览计数
+}
+
+// SgtGetResponse - 建议详情出参。
+message SgtGetResponse {
+  SgtSuggestionDetail detail = 1;
+}
+
+// SgtComment - 评论/回复（两层模型：顶层评论 + 其下回复；回复永远落在某顶层之下）。
+message SgtComment {
+  string comment_no = 1;        // 评论编号 CMT-{年}-%06d
+  string root_comment_no = 2;   // 顶层评论编号（顶层自身为空）
+  string parent_comment_no = 3; // 被回复评论编号（顶层为空）
+  string author_type = 4;       // user / official
+  string author_name = 5;       // 展示名快照（official = 项目名）
+  string author_avatar = 6;     // 头像快照
+  bool official = 7;            // 官方徽章（前端渲染「官方」标记）
+  string content = 8;           // 正文（软删条目打码为「该评论已删除」）
+  bool is_deleted = 9;          // 已删除占位（保楼层上下文）
+  int64 create_at = 10;
+  repeated SgtComment replies = 11; // 顶层内嵌前 3 条回复
+  int32 reply_count = 12;           // 该顶层回复总数
+}
+
+// SgtListCommentsRequest - 评论分页入参。
+message SgtListCommentsRequest {
+  string suggestion_no = 1;
+  int32 page = 2;       // 顶层分页
+  int32 limit = 3;      // 默认 10，上限 50
+  string replies_of = 4; // 非空时拉取该顶层评论的全部回复（分页）
+}
+
+// SgtListCommentsResponse - 评论分页出参。
+message SgtListCommentsResponse {
+  repeated SgtComment comments = 1;
+  int32 page = 2;
+  int32 limit = 3;
+  int64 total = 4;
+}
+
+// SgtCreateCommentRequest - 发表评论/回复入参。
+message SgtCreateCommentRequest {
+  string suggestion_no = 1;
+  string content = 2;            // 必填 ≤1000
+  string parent_comment_no = 3;  // 可选：被回复评论（两层归位由服务端保证）
+  string author_key = 4;
+  string nickname = 5;
+  string avatar = 6;
+}
+
+// SgtCreateCommentResponse - 发表评论出参。
+message SgtCreateCommentResponse {
+  string comment_no = 1;
+}
+
+// SgtDeleteCommentRequest - 删除本人评论入参（软删保楼层；重复删除幂等成功）。
+message SgtDeleteCommentRequest {
+  string comment_no = 1;
+  string author_key = 2;
+}
+
+// SgtVoteRequest - 投票入参（目标状态幂等；终态建议拒绝 STATUS_LOCKED）。
+message SgtVoteRequest {
+  string suggestion_no = 1;
+  string author_key = 2;
+  int32 value = 3; // 1 赞 / -1 踩 / 0 取消
+}
+
+// SgtVoteResponse - 投票出参。
+message SgtVoteResponse {
+  int32 likes = 1;
+  int32 dislikes = 2;
+  int32 my_vote = 3;
+}
+
+// SgtMyListRequest - 我的建议入参（author_key 必填）。
+message SgtMyListRequest {
+  string author_key = 1;
+  int32 page = 2;
+  int32 limit = 3;
+}
+
+// SgtRoadmapSuggestion - 路线图关联建议摘要。
+message SgtRoadmapSuggestion {
+  string suggestion_no = 1;
+  string title = 2;
+  string status = 3;
+  int32 likes = 4;
+  int32 dislikes = 5;
+}
+
+// SgtRoadmapTodo - 路线图待办卡片（活跃待办与已完成待办同构）。
+message SgtRoadmapTodo {
+  string todo_no = 1;
+  string title = 2;
+  string note = 3;         // 官方说明（对终端用户公开）
+  int32 progress = 4;
+  string priority = 5;     // low / mid / high / urgent
+  string status = 6;       // todo / doing / done / canceled
+  string plan_version = 7;
+  int64 deadline = 8;      // 预计完成时间（毫秒，0=无；逾期不自动流转）
+  int64 done_at = 9;       // 完成时间（毫秒，done 段有效）
+  repeated SgtRoadmapSuggestion suggestions = 10; // 关联建议摘要
+}
+
+// SgtRoadmapRequest - 公开路线图入参（已完成段分页）。
+message SgtRoadmapRequest {
+  int32 done_page = 1;
+  int32 done_limit = 2; // 上限 50
+}
+
+// SgtRoadmapResponse - 公开路线图出参（四段回答「哪些已采纳在待办 / 哪些已完成」）。
+message SgtRoadmapResponse {
+  repeated SgtRoadmapTodo todos = 1;          // 活跃待办（todo/doing），sort 升序
+  repeated SgtSuggestionItem adopted = 2;     // 已采纳未排期建议，hot 倒序前 20
+  repeated SgtRoadmapTodo done = 3;           // 已完成待办，done_at 倒序分页
+  repeated SgtSuggestionItem shipped = 4;     // 已完成未挂待办建议，status_at 倒序前 20
+  int64 adopted_total = 5;
+  int64 shipped_total = 6;
+  int64 done_total = 7;
+}
+
+// SgtUploadImageMeta - 图片上传首帧元数据。
+message SgtUploadImageMeta {
+  string name = 1;       // 原始文件名 ≤128
+  int64 size = 2;        // 字节数（≤2MB；服务端按流式上限复核）
+  string author_key = 3; // 上传者身份（绑定校验三要素之一）
+  string nickname = 4;   // 展示名快照
+}
+
+// SgtUploadImageRequest - 图片上传流帧（首帧 meta，后续 chunk；单张 ≤2MB）。
+message SgtUploadImageRequest {
+  oneof payload {
+    SgtUploadImageMeta meta = 1;
+    bytes chunk = 2;
+  }
+}
+
+// SgtUploadImageResponse - 图片上传出参。
+message SgtUploadImageResponse {
+  string file_no = 1; // SGF-{年月}-%08d
+  string url = 2;     // 访问 URL（按存储驱动分派）
+}
+
+// SuggestionRuntimeService - 建议箱运行面：建议/评论/投票/浏览/公开路线图（13 RPC）。
+service SuggestionRuntimeService {
+  // ListGroups - 项目分组全量（status=on，sort 升序）。
+  rpc ListGroups(SgtListGroupsRequest) returns (SgtListGroupsResponse);
+  // Create - 提建议（幂等键 x-request-id；返回 suggestion_no）。
+  rpc Create(SgtCreateRequest) returns (SgtCreateResponse);
+  // Update - 作者编辑（窗口内且无官方动作；重放同参数幂等）。
+  rpc Update(SgtUpdateRequest) returns (SgtAck);
+  // Withdraw - 作者撤回（软删；重复撤回幂等成功）。
+  rpc Withdraw(SgtWithdrawRequest) returns (SgtAck);
+  // List - 建议分页（分组/状态/排序 hot|new|top/关键词；sort=hot 默认排除终态）。
+  rpc List(SgtListRequest) returns (SgtListResponse);
+  // Get - 建议详情（触发浏览去重计数；含 status_logs 处置时间线与 todo 摘要）。
+  rpc Get(SgtGetRequest) returns (SgtGetResponse);
+  // ListComments - 评论分页（顶层 + 内嵌前 3 条回复 + reply_count；replies_of 拉全量回复）。
+  rpc ListComments(SgtListCommentsRequest) returns (SgtListCommentsResponse);
+  // CreateComment - 评论/回复（两层模型自动归位；幂等键 x-request-id；返回 comment_no）。
+  rpc CreateComment(SgtCreateCommentRequest) returns (SgtCreateCommentResponse);
+  // DeleteComment - 作者删除本人评论（软删保楼层；重复删除幂等成功）。
+  rpc DeleteComment(SgtDeleteCommentRequest) returns (SgtAck);
+  // Vote - 投票/改票/取消（目标状态幂等；终态建议 STATUS_LOCKED）。
+  rpc Vote(SgtVoteRequest) returns (SgtVoteResponse);
+  // MyList - 我的建议分页（author_key 必填；含本人隐藏条目与 hidden_reason）。
+  rpc MyList(SgtMyListRequest) returns (SgtListResponse);
+  // Roadmap - 公开路线图（todos / adopted / done / shipped 四段；done 段分页）。
+  rpc Roadmap(SgtRoadmapRequest) returns (SgtRoadmapResponse);
+  // UploadImage - 建议图片上传（client-streaming：首帧元数据 + 后续数据帧；
+  // 单张 ≤ 2MB，MIME 白名单 image/jpeg|png|webp|gif，服务端嗅探复核；幂等键 x-request-id）。
+  rpc UploadImage(stream SgtUploadImageRequest) returns (SgtUploadImageResponse);
+}

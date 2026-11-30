@@ -1,0 +1,44 @@
+version: 1
+contract: licenhub.suggestion.v1
+defaults:
+  transport_fallback: false
+  envelope: json_envelope
+  auth: activation-sign-v1
+  idempotent_key: x-request-id
+# 项目建议收集体系（Suggestion Hub）运行面协议矩阵（强制维护，任一协议适配或一致性测试缺失不算完成；
+# 权威能力清单与字段语义见 licen-hub docs/plan/07-项目建议收集体系设计方案.md §6/§4）。
+# 列序固定 12 列，与 proto/apis/v1、proto/star/v1 矩阵同格式；由同目录 protocol_matrix_test.go 逐行校验：
+#   0 SDK 方法（Client.Suggestion.Xxx，P4 W3 随 runtime/suggestion.go 落地）
+#   1 HTTP 方法  2 HTTP 路径（前缀 /api/v1/suggestions/）
+#   3 gRPC full method（真名，本列书写不含前导 /，如 licenhub.suggestion.v1.SuggestionRuntimeService/ListGroups；
+#     生成代码的 FullMethodName 常量本身含前导 /，二者仅差首字符，拼签名 canonical 照抄常量）
+#   4 认证（activation-sign-v1 = 许可证凭证 + Ed25519 请求签名：HTTP X-License-* 头族 /
+#     gRPC metadata x-license-*，canonical 沿用运行面既有口径）
+#   5 权限码（运行面身份由许可证凭证推导，不进 IAM 权限码体系，留空）
+#   6 数据域（固定 project：建议域九表全部按 project_id 归属推导，R2）
+#   7 操作（read / write）  8 风险（normal / high / critical）
+#   9 幂等（true / false / read-only；写操作幂等键 = 客户端 x-request-id，经 metadata
+#      x-request-id / HTTP X-Request-Id 透传，不进签名 canonical；Get 为只读但触发浏览计数，
+#      去重口径见设计方案 §5.5，按 true 登记）
+#   10 关键业务码（空格分隔，口径同 apis/star 运行面：逐字挂在 status 的 errdetails.ErrorInfo.Reason，
+#      与 HTTP 运行面失败信封 code 同源；NOT_FOUND 是认证失败与项目未开启的唯一外显码——模糊 404 防枚举）
+#   11 HTTP 路由落地状态（landed 已落地 / pending 待落地；P2 服务端与 P4 SDK
+#      （runtime/suggestion.go + runtime/suggestion-transport-grpc.go）已同批落地，13 行全部 landed）
+#
+# 凭证族与幂等键不进消息：token/时间戳/nonce/签名走 metadata x-license-*，
+# 调用级幂等键走 metadata x-request-id（等价 HTTP X-Request-Id）。
+# 时间 int64 毫秒、hot_score int64 万分位；UploadImage 为 client-streaming（首帧 meta + 后续 chunk）。
+runtime:
+  - [Client.Suggestion.ListGroups, POST, /api/v1/suggestions/groups/list, licenhub.suggestion.v1.SuggestionRuntimeService/ListGroups, activation-sign-v1, "", project, read, normal, read-only, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Create, POST, /api/v1/suggestions/create, licenhub.suggestion.v1.SuggestionRuntimeService/Create, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND GROUP_INVALID CONTENT_INVALID BLACKLISTED RATE_LIMITED INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Update, POST, /api/v1/suggestions/update, licenhub.suggestion.v1.SuggestionRuntimeService/Update, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND CONTENT_INVALID EDIT_EXPIRED STATUS_LOCKED INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Withdraw, POST, /api/v1/suggestions/withdraw, licenhub.suggestion.v1.SuggestionRuntimeService/Withdraw, activation-sign-v1, "", project, write, normal, true, "NOT_FOUND INTERNAL_ERROR", landed]
+  - [Client.Suggestion.List, POST, /api/v1/suggestions/list, licenhub.suggestion.v1.SuggestionRuntimeService/List, activation-sign-v1, "", project, read, normal, read-only, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Get, POST, /api/v1/suggestions/get, licenhub.suggestion.v1.SuggestionRuntimeService/Get, activation-sign-v1, "", project, read, normal, true, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
+  - [Client.Suggestion.ListComments, POST, /api/v1/suggestions/comments/list, licenhub.suggestion.v1.SuggestionRuntimeService/ListComments, activation-sign-v1, "", project, read, normal, read-only, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
+  - [Client.Suggestion.CreateComment, POST, /api/v1/suggestions/comments/create, licenhub.suggestion.v1.SuggestionRuntimeService/CreateComment, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND CONTENT_INVALID STATUS_LOCKED BLACKLISTED RATE_LIMITED INTERNAL_ERROR", landed]
+  - [Client.Suggestion.DeleteComment, POST, /api/v1/suggestions/comments/delete, licenhub.suggestion.v1.SuggestionRuntimeService/DeleteComment, activation-sign-v1, "", project, write, normal, true, "NOT_FOUND INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Vote, POST, /api/v1/suggestions/vote, licenhub.suggestion.v1.SuggestionRuntimeService/Vote, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND STATUS_LOCKED BLACKLISTED RATE_LIMITED INTERNAL_ERROR", landed]
+  - [Client.Suggestion.MyList, POST, /api/v1/suggestions/my, licenhub.suggestion.v1.SuggestionRuntimeService/MyList, activation-sign-v1, "", project, read, normal, read-only, "INVALID_ARGUMENT NOT_FOUND INTERNAL_ERROR", landed]
+  - [Client.Suggestion.Roadmap, POST, /api/v1/suggestions/roadmap, licenhub.suggestion.v1.SuggestionRuntimeService/Roadmap, activation-sign-v1, "", project, read, normal, read-only, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
+  - [Client.Suggestion.UploadImage, POST, /api/v1/suggestions/uploads, licenhub.suggestion.v1.SuggestionRuntimeService/UploadImage, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND CONTENT_INVALID BLACKLISTED RATE_LIMITED INTERNAL_ERROR", landed]

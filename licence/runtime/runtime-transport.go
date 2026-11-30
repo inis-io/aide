@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -23,6 +24,9 @@ type runtimeTransport interface {
 	PullCommands(ctx context.Context, licenseNo string, hold time.Duration) (commandPullResult, error)
 	// ReportCommand - 指令执行回执（普通一元请求，不回写授权刷新循环的退避状态）。
 	ReportCommand(ctx context.Context, licenseNo string, commandNo string, result string, outputJSON string) (commandReportResult, error)
+	// UploadSuggestionImage - 建议图片上传（HTTP multipart / gRPC client-streaming；
+	// 返回与其它运行面同形的 {code,msg,data} 信封原文与服务端等价 HTTP 状态码）。
+	UploadSuggestionImage(ctx context.Context, meta suggestionImageMeta, reader io.Reader, requestId string) (int, []byte, error)
 	Close() error
 }
 
@@ -40,6 +44,14 @@ type subscribeResult struct {
 	ServerTime int64
 	Events     []SubscribedEvent
 	Message    string
+}
+
+// suggestionImageMeta - 建议图片上传元数据（HTTP 表单字段 / gRPC 首帧共用）。
+type suggestionImageMeta struct {
+	Name      string
+	Size      int64
+	AuthorKey string
+	Nickname  string
 }
 
 func newRuntimeTransport(client *Client) (runtimeTransport, error) {
@@ -86,6 +98,55 @@ func (this *httpRuntimeTransport) RoundTrip(ctx context.Context, method, request
 	// 但不参与签名 canonical（04 §2.2：X-Request-Id 不进 canonical）
 	if requestID := apisRequestID(ctx); requestID != "" {
 		request.Header.Set(apisRequestIDHeader, requestID)
+	}
+	response, err := this.http.Do(request)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer func() { _ = response.Body.Close() }()
+	raw, err := io.ReadAll(response.Body)
+	return response.StatusCode, raw, err
+}
+
+// UploadSuggestionImage - 建议图片上传 HTTP multipart 实现：
+// 请求原文（整个 multipart body）参与签名 canonical（与 JSON 端点同一 HTTPContent 口径）。
+func (this *httpRuntimeTransport) UploadSuggestionImage(ctx context.Context, meta suggestionImageMeta, reader io.Reader, requestId string) (int, []byte, error) {
+	const requestURI = "/api/v1/suggestions/uploads"
+	var buffer bytes.Buffer
+	writer := multipart.NewWriter(&buffer)
+	_ = writer.WriteField("name", meta.Name)
+	_ = writer.WriteField("authorKey", meta.AuthorKey)
+	_ = writer.WriteField("nickname", meta.Nickname)
+	fileName := strings.TrimSpace(meta.Name)
+	if fileName == "" {
+		fileName = "image"
+	}
+	part, err := writer.CreateFormFile("file", fileName)
+	if err != nil {
+		return 0, nil, err
+	}
+	if _, err := io.Copy(part, reader); err != nil {
+		return 0, nil, err
+	}
+	if err := writer.Close(); err != nil {
+		return 0, nil, err
+	}
+	body := buffer.Bytes()
+	addr := strings.TrimRight(this.client.options.ServerURL, "/") + requestURI
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, addr, bytes.NewReader(body))
+	if err != nil {
+		return 0, nil, err
+	}
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	headers, signErr := this.client.signHeaders(http.MethodPost, requestURI, body)
+	if signErr != nil {
+		return 0, nil, signErr
+	}
+	for key, value := range headers {
+		request.Header.Set(key, value)
+	}
+	if requestId != "" {
+		request.Header.Set(apisRequestIDHeader, requestId)
 	}
 	response, err := this.http.Do(request)
 	if err != nil {

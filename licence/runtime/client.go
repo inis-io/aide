@@ -174,6 +174,9 @@ type Client struct {
 	// 实例身份缺省锚定 Options.InstanceNo）
 	Star *StarService
 
+	// Suggestion - 建议反馈运行面挂载点（New 时构造，生命周期跟随本 Client）
+	Suggestion *SuggestionService
+
 	// cancel - 后台循环取消函数
 	cancel context.CancelFunc
 }
@@ -259,6 +262,7 @@ func New(options Options) (*Client, error) {
 	}
 	client.Apis = apis.New(apisDoer{client: client})
 	client.Star = &StarService{client: client}
+	client.Suggestion = &SuggestionService{client: client}
 	client.transport, err = newRuntimeTransport(client)
 	if err != nil {
 		return nil, err
