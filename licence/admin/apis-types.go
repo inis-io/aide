@@ -520,6 +520,7 @@ type ApisSubscriptionQuery struct {
 
 // WalletAccount - 平台钱包账户（平台 models/basic.WalletAccount）
 // 余额只通过钱包流水变更；frozen 为预扣冻结金额；monthlySpendLimit 只约束新消费。
+// 积分列（pointsBalance/pointsFrozen）与金额列并存：资产类型见 WalletLog.Asset。
 type WalletAccount struct {
 	// Id - 主键
 	Id int `json:"id"`
@@ -529,6 +530,10 @@ type WalletAccount struct {
 	Balance int64 `json:"balance"`
 	// Frozen - 预扣冻结金额（万分）
 	Frozen int64 `json:"frozen"`
+	// PointsBalance - 积分余额（万分之一积分，保留 4 位小数）
+	PointsBalance int64 `json:"pointsBalance"`
+	// PointsFrozen - 积分预扣冻结（万分之一积分，预留字段，当前恒 0）
+	PointsFrozen int64 `json:"pointsFrozen"`
 	// MonthlySpendLimit - 月度消费限制（万分，0=不限制）
 	MonthlySpendLimit int64 `json:"monthlySpendLimit"`
 	// Status - 状态（normal 正常 / frozen 风控冻结，冻结后禁止消费，仅可退款）
@@ -544,21 +549,25 @@ type WalletAccount struct {
 }
 
 // WalletLog - 钱包流水（平台 models/basic.WalletLog，只追加）
-// txType：recharge/consume/hold/release/refund/subscribe/adjust；amount 收入为正、支出为负。
+// asset：资产类型 amount 金额 / points 积分（同一 int64 列随 asset 解释）；
+// txType：recharge/consume/hold/release/refund/subscribe/adjust/split/exchange/commission；
+// amount 收入为正、支出为负。
 type WalletLog struct {
 	// Id - 主键
 	Id int `json:"id"`
-	// LogNo - 流水号（BTX-{年}-%06d）
+	// LogNo - 流水号（WTX-{年}-%06d）
 	LogNo string `json:"logNo"`
 	// UserId - 归属用户ID
 	UserId int `json:"userId"`
 	// AccountId - 钱包账户ID
 	AccountId int `json:"accountId"`
-	// TxType - 流水类型（recharge/consume/hold/release/refund/subscribe/adjust）
+	// Asset - 资产类型（amount 金额 / points 积分）
+	Asset string `json:"asset"`
+	// TxType - 流水类型（recharge/consume/hold/release/refund/subscribe/adjust/split/exchange/commission）
 	TxType string `json:"txType"`
-	// Amount - 变动金额（万分），收入为正、支出为负
+	// Amount - 变动金额（万分或万分之一积分，随 Asset 解释），收入为正、支出为负
 	Amount int64 `json:"amount"`
-	// BalanceAfter - 变动后余额（对账快照）
+	// BalanceAfter - 变动后余额（对账快照，随 Asset 解释）
 	BalanceAfter int64 `json:"balanceAfter"`
 	// RequestId - 幂等键（预扣/结算/充值/调整各自唯一）
 	RequestId string `json:"requestId"`
@@ -608,6 +617,8 @@ type WalletState struct {
 	Frozen int64 `json:"frozen"`
 	// Available - 可用余额（万分，balance - frozen）
 	Available int64 `json:"available"`
+	// Points - 积分余额（万分之一积分）
+	Points int64 `json:"points"`
 	// Version - 乐观锁版本
 	Version int `json:"version"`
 	// RequestId - 幂等键
@@ -634,6 +645,8 @@ type WalletLogQuery struct {
 	Order string `json:"order,omitempty"`
 	// UserId - 归属用户（平台侧按读范围筛选；member 须为本人或 0）
 	UserId int `json:"userId,omitempty"`
+	// Asset - 资产类型（amount 金额 / points 积分，缺省 amount）
+	Asset string `json:"asset,omitempty"`
 	// TxType - 流水类型（IN，多值；序列化为 txType[]=v 重复键）
 	TxType []string `json:"txType,omitempty"`
 	// RefNo - 关联单号（精确匹配）
@@ -661,7 +674,9 @@ type WalletAccountQuery struct {
 type WalletAdjustInput struct {
 	// UserId - 目标用户（平台侧必须显式指定且落在读写范围内）
 	UserId int `json:"userId,omitempty"`
-	// Amount - 调整金额（万分），正数赠送、负数扣减
+	// Asset - 资产类型（amount 金额 / points 积分，缺省 amount）
+	Asset string `json:"asset,omitempty"`
+	// Amount - 调整数量（万分或万分之一积分，随 Asset 解释），正数赠送、负数扣减
 	Amount int64 `json:"amount,omitempty"`
 	// RequestId - 幂等键
 	RequestId string `json:"requestId,omitempty"`

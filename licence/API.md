@@ -1444,7 +1444,7 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `ApisOrderTarget` / `ApisOrderCancelInput` | 订单目标（id 与单号二选一）/ 取消或关闭（附 `Reason`） |
 | `ApisOrderConfirmInput` | 线下收款确认：`ReviewNote` 必填、`PayTxNo` 可选 |
 | `ApisRefundApplyInput` / `ApisRefundReviewInput` | 退款申请（`RequestId` 幂等、`Reason` 必填）/ 退款审批（`Approve` **显式上送**、`ReviewNote` 必填） |
-| `WalletAdjustInput` | 平台调整钱包余额：`Amount` 可正可负（调用方保真传输，负数不被折叠）、`Reason` 必填、`RequestId` 幂等 |
+| `WalletAdjustInput` | 平台调整钱包余额：`Asset` 资产类型（amount 金额 / points 积分，缺省 amount）、`Amount` 可正可负（调用方保真传输，负数不被折叠）、`Reason` 必填、`RequestId` 幂等 |
 
 **查询参数**（find/rows 类共用；数组字段（如 `Status []string`、`ProjectId []int`）序列化为 `key[]=v` 重复键；`Page` 默认 1，`Limit` 默认 10）：
 
@@ -1465,7 +1465,7 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `ApisProductQuery` / `ApisPlanQuery` | 产品（`Capability` / `Status` / `Keyword` 模糊）/ 套餐（`ProductId` / `BillingMode` / `Status`） |
 | `ApisOrderQuery` / `ApisSubscriptionQuery` | 订单（`OrderType` / `PayChannel` / `PlanId` / `No`）/ 订阅（`SubNo` / `ProductId` / `PlanId`），均含 `Page` / `Limit` / `Order` / `CreateAt` 毫秒区间 |
 | `ApisBillQuery` | 账单（`BillType` / `Status` / `No` / `CreateAt` 区间；两条导出接口按同口径筛选并忽略分页） |
-| `WalletLogQuery` | 钱包流水（`TxType` **多值 IN**、`RefNo`、`CreateAt` 区间） |
+| `WalletLogQuery` | 钱包流水（`Asset` 资产类型、`TxType` **多值 IN**、`RefNo`、`CreateAt` 区间） |
 | `WalletAccountQuery` | 钱包账户运营（`UserId` / `Status`） |
 | `ApisUsageRecordQuery` / `ApisUsageDailyQuery` | 用量（`Capability` / `ChargeMode` / `Result` / `CacheHit` 三态 / `ActivationNo` / `RequestId` + `CreateAt` 区间；日聚合按 `StatDate` 区间） |
 | `ApisUsageDailySummaryQuery` | 看板汇总（`UserId` / `Capability` / `StatDate` 区间；缺省最近 30 天，跨度上限 92 天） |
@@ -1513,8 +1513,8 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `ApisOfferProduct` / `ApisOfferPlan` / `ApisProductOffer` | 商品浏览白名单视图（剥离 `UpstreamConfig` / `Uid` 等内部字段）：`ApisProductOffer` = `product` + `plans`，商品浏览的两条路由（`find` 的**页元素**与 `take`）都返回它，组件类型分别是 `ApisOfferProduct` / `ApisOfferPlan` |
 | `ApisProduct` / `ApisPlan` | 产品（draft/on_sale/off_sale/archived）/ 套餐（subscription 订阅制、metered 付费制按量；`Price` 单位随计费模式为「万分」每周期总价或按量兜底单价「万分/次」，同一标度） |
 | `ApisOrder` / `ApisSubscription` | 订单（pending→paid→refunded / cancelled / closed；退款单 `OrderType=refund` + `RefundOrderNo`）/ 订阅（active ↔ expired/cancelled，含周期与自动续费偏好） |
-| `WalletAccount` / `WalletLog` | 平台钱包账户（`Balance` / `Frozen` / `MonthlySpendLimit` / `Status`）/ 流水（只追加，`TxType` 为 recharge/consume/hold/release/refund/subscribe/adjust，含 `OperatorId` 操作人） |
-| `WalletState` / `WalletSpentResult` | 人工调账结果（含 `Available` / `Replayed`）/ 本月已消费 `{monthSpent}`（万分） |
+| `WalletAccount` / `WalletLog` | 平台钱包账户（`Balance` / `Frozen` / `PointsBalance` 积分余额 / `PointsFrozen` / `MonthlySpendLimit` / `Status`）/ 流水（只追加，`Asset` 区分 amount 金额 / points 积分，`TxType` 为 recharge/consume/hold/release/refund/subscribe/adjust/split/exchange/commission，含 `OperatorId` 操作人） |
+| `WalletState` / `WalletSpentResult` | 人工调账结果（含 `Available` / `Points` / `Replayed`）/ 本月已消费 `{monthSpent}`（万分） |
 | `ApisBill` | 账单（subscription 周期账单 / metered 按量账单；`Detail` 为明细快照 JSON，生成后不可变） |
 | `ApisUsageRecord` / `ApisUsageDaily` | 调用流水（`ChargeMode` / `Result` / `CacheHit` / `UpstreamMs` / `KeyId` sk-key 归因）/ 日聚合（账单与看板只读本表，不扫流水） |
 | `ApisUsageDailySummary`（含 `ApisUsageDailySummaryTotals` / `Day` / `Group`） | 看板汇总（服务端 GROUP BY + 单用户视角今日实时条带；`Totals` 恒等于 `Days` 求和） |
