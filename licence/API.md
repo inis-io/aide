@@ -745,7 +745,7 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 | `Vote(ctx, SuggestionVoteInput)` | 投票/改票/取消（`Value`：1/-1/0） | 目标状态幂等 |
 | `MyList(ctx, SuggestionMyListInput)` | 我的建议（含本人隐藏条目） | 只读 |
 | `Roadmap(ctx, SuggestionRoadmapInput)` | 公开路线图四段（todos/adopted/done/shipped） | 只读 |
-| `UploadImage(ctx, SuggestionUploadInput)` | 图片上传（≤2MB；HTTP multipart / gRPC client-streaming） | x-request-id |
+| `UploadImage(ctx, SuggestionUploadInput)` | 附件上传（图片 ≤2MB、视频 ≤20MB；HTTP multipart / gRPC client-streaming） | x-request-id |
 
 要点：
 

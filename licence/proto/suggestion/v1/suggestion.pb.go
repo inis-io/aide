@@ -409,13 +409,14 @@ func (x *SgtSuggestionItem) GetHiddenReason() string {
 	return ""
 }
 
-// SgtImage - 建议图片（url 按存储驱动分派：云存储预签名 / 本地鉴权代理）。
+// SgtImage - 建议附件（url 按存储驱动分派：云存储预签名 / 本地鉴权代理；mime 区分图片/视频）。
 type SgtImage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FileNo        string                 `protobuf:"bytes,1,opt,name=file_no,json=fileNo,proto3" json:"file_no,omitempty"` // 图片编号 SGF-{年月}-%08d
+	FileNo        string                 `protobuf:"bytes,1,opt,name=file_no,json=fileNo,proto3" json:"file_no,omitempty"` // 附件编号 SGF-{年月}-%08d
 	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`                     // 访问 URL（短时效）
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                   // 原始文件名
 	Size          int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`                  // 字节数
+	Mime          string                 `protobuf:"bytes,5,opt,name=mime,proto3" json:"mime,omitempty"`                   // 服务端嗅探 MIME（image/* 图片、video/* 视频；存量数据可为空，空按图片处理）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -476,6 +477,13 @@ func (x *SgtImage) GetSize() int64 {
 		return x.Size
 	}
 	return 0
+}
+
+func (x *SgtImage) GetMime() string {
+	if x != nil {
+		return x.Mime
+	}
+	return ""
 }
 
 // SgtStatusLog - 处置历史条目（官方处置时间线，对终端用户公开；待办联动记录 operator_id=0）。
@@ -562,7 +570,7 @@ type SgtSuggestionDetail struct {
 	GroupId       int32                  `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Content       string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"` // 全文（纯文本 ≤5000，前端转义渲染）
-	Images        []*SgtImage            `protobuf:"bytes,5,rep,name=images,proto3" json:"images,omitempty"`   // 图片（≤5 张）
+	Images        []*SgtImage            `protobuf:"bytes,5,rep,name=images,proto3" json:"images,omitempty"`   // 附件（图片+视频 ≤5 个）
 	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
 	Todo          *SgtTodoRef            `protobuf:"bytes,7,opt,name=todo,proto3" json:"todo,omitempty"`
 	Likes         int32                  `protobuf:"varint,8,opt,name=likes,proto3" json:"likes,omitempty"`
@@ -986,7 +994,7 @@ type SgtUpdateRequest struct {
 	SuggestionNo  string                 `protobuf:"bytes,1,opt,name=suggestion_no,json=suggestionNo,proto3" json:"suggestion_no,omitempty"`
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	ImageFileNos  []string               `protobuf:"bytes,4,rep,name=image_file_nos,json=imageFileNos,proto3" json:"image_file_nos,omitempty"` // 重绑图片集（旧集解绑、新集绑定）
+	ImageFileNos  []string               `protobuf:"bytes,4,rep,name=image_file_nos,json=imageFileNos,proto3" json:"image_file_nos,omitempty"` // 重绑附件集（旧集解绑、新集绑定）
 	AuthorKey     string                 `protobuf:"bytes,5,opt,name=author_key,json=authorKey,proto3" json:"author_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2347,11 +2355,11 @@ func (x *SgtRoadmapResponse) GetDoneTotal() int64 {
 	return 0
 }
 
-// SgtUploadImageMeta - 图片上传首帧元数据。
+// SgtUploadImageMeta - 附件上传首帧元数据。
 type SgtUploadImageMeta struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`                            // 原始文件名 ≤128
-	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`                           // 字节数（≤2MB；服务端按流式上限复核）
+	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`                           // 字节数（图片 ≤2MB、视频 ≤20MB；服务端按流式上限复核）
 	AuthorKey     string                 `protobuf:"bytes,3,opt,name=author_key,json=authorKey,proto3" json:"author_key,omitempty"` // 上传者身份（绑定校验三要素之一）
 	Nickname      string                 `protobuf:"bytes,4,opt,name=nickname,proto3" json:"nickname,omitempty"`                    // 展示名快照
 	unknownFields protoimpl.UnknownFields
@@ -2416,7 +2424,7 @@ func (x *SgtUploadImageMeta) GetNickname() string {
 	return ""
 }
 
-// SgtUploadImageRequest - 图片上传流帧（首帧 meta，后续 chunk；单张 ≤2MB）。
+// SgtUploadImageRequest - 附件上传流帧（首帧 meta，后续 chunk；图片 ≤2MB、视频 ≤20MB）。
 type SgtUploadImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Payload:
@@ -2499,7 +2507,7 @@ func (*SgtUploadImageRequest_Meta) isSgtUploadImageRequest_Payload() {}
 
 func (*SgtUploadImageRequest_Chunk) isSgtUploadImageRequest_Payload() {}
 
-// SgtUploadImageResponse - 图片上传出参。
+// SgtUploadImageResponse - 附件上传出参。
 type SgtUploadImageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FileNo        string                 `protobuf:"bytes,1,opt,name=file_no,json=fileNo,proto3" json:"file_no,omitempty"` // SGF-{年月}-%08d
@@ -2595,12 +2603,13 @@ const file_suggestion_v1_suggestion_proto_rawDesc = "" +
 	"\rauthor_avatar\x18\x0f \x01(\tR\fauthorAvatar\x12\x1b\n" +
 	"\tcreate_at\x18\x10 \x01(\x03R\bcreateAt\x12\x17\n" +
 	"\amy_vote\x18\x11 \x01(\x05R\x06myVote\x12#\n" +
-	"\rhidden_reason\x18\x12 \x01(\tR\fhiddenReason\"]\n" +
+	"\rhidden_reason\x18\x12 \x01(\tR\fhiddenReason\"q\n" +
 	"\bSgtImage\x12\x17\n" +
 	"\afile_no\x18\x01 \x01(\tR\x06fileNo\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
-	"\x04size\x18\x04 \x01(\x03R\x04size\"\xa6\x01\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04mime\x18\x05 \x01(\tR\x04mime\"\xa6\x01\n" +
 	"\fSgtStatusLog\x12\x1f\n" +
 	"\vfrom_status\x18\x01 \x01(\tR\n" +
 	"fromStatus\x12\x1b\n" +

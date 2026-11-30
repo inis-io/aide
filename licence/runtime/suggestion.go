@@ -80,12 +80,13 @@ type SuggestionItem struct {
 	HiddenReason string             `json:"hiddenReason,omitempty"`
 }
 
-// SuggestionImage - 建议图片。
+// SuggestionImage - 建议附件（mime 区分图片/视频；存量数据空值按图片处理）。
 type SuggestionImage struct {
 	FileNo string `json:"fileNo"`
 	Url    string `json:"url"`
 	Name   string `json:"name"`
 	Size   int64  `json:"size"`
+	Mime   string `json:"mime,omitempty"`
 }
 
 // SuggestionStatusLog - 处置历史条目。
@@ -268,7 +269,7 @@ type SuggestionRoadmapInput struct {
 	DoneLimit int `json:"doneLimit,omitempty"`
 }
 
-// SuggestionUploadInput - 图片上传入参（Size 必填：gRPC 首帧元数据与本地预校验共用）。
+// SuggestionUploadInput - 附件上传入参（Size 必填：gRPC 首帧元数据与本地预校验共用）。
 type SuggestionUploadInput struct {
 	Name      string
 	Size      int64
@@ -460,7 +461,8 @@ func (this *SuggestionService) Roadmap(ctx context.Context, input SuggestionRoad
 	return result, err
 }
 
-// UploadImage - 建议图片上传（HTTP multipart / gRPC client-streaming；单张 ≤2MB）。
+// UploadImage - 建议附件上传（HTTP multipart / gRPC client-streaming；图片 ≤2MB、视频 ≤20MB）。
+// 名称沿用 UploadImage 保持兼容，语义已扩展为「图片或视频附件」。
 // 幂等键缺省自动生成；传输层直接返回与 HTTP 同形的 {code,msg,data} 信封原文。
 func (this *SuggestionService) UploadImage(ctx context.Context, input SuggestionUploadInput) (SuggestionUploadResult, error) {
 	result := SuggestionUploadResult{}
@@ -468,10 +470,10 @@ func (this *SuggestionService) UploadImage(ctx context.Context, input Suggestion
 		return result, err
 	}
 	if input.Reader == nil {
-		return result, errors.New("suggestion: 图片内容不能为空")
+		return result, errors.New("suggestion: 附件内容不能为空")
 	}
 	if input.Size <= 0 {
-		return result, errors.New("suggestion: 图片大小（Size）必填")
+		return result, errors.New("suggestion: 附件大小（Size）必填")
 	}
 	requestId := core.ResolveRequestID("", "")
 	_, raw, err := this.client.transport.UploadSuggestionImage(ctx, suggestionImageMeta{

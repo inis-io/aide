@@ -113,7 +113,7 @@ func sgtDetailMap(detail *suggestionv1.SgtSuggestionDetail) map[string]any {
 	images := make([]map[string]any, 0, len(detail.GetImages()))
 	for _, image := range detail.GetImages() {
 		images = append(images, map[string]any{
-			"fileNo": image.GetFileNo(), "url": image.GetUrl(), "name": image.GetName(), "size": image.GetSize(),
+			"fileNo": image.GetFileNo(), "url": image.GetUrl(), "name": image.GetName(), "size": image.GetSize(), "mime": image.GetMime(),
 		})
 	}
 	logs := make([]map[string]any, 0, len(detail.GetStatusLogs()))

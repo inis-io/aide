@@ -71,12 +71,13 @@ message SgtSuggestionItem {
   string hidden_reason = 18; // 隐藏原因（仅 MyList 本人可见条目下发）
 }
 
-// SgtImage - 建议图片（url 按存储驱动分派：云存储预签名 / 本地鉴权代理）。
+// SgtImage - 建议附件（url 按存储驱动分派：云存储预签名 / 本地鉴权代理；mime 区分图片/视频）。
 message SgtImage {
-  string file_no = 1; // 图片编号 SGF-{年月}-%08d
+  string file_no = 1; // 附件编号 SGF-{年月}-%08d
   string url = 2;     // 访问 URL（短时效）
   string name = 3;    // 原始文件名
   int64 size = 4;     // 字节数
+  string mime = 5;    // 服务端嗅探 MIME（image/* 图片、video/* 视频；存量数据可为空，空按图片处理）
 }
 
 // SgtStatusLog - 处置历史条目（官方处置时间线，对终端用户公开；待办联动记录 operator_id=0）。
@@ -94,7 +95,7 @@ message SgtSuggestionDetail {
   int32 group_id = 2;
   string title = 3;
   string content = 4;              // 全文（纯文本 ≤5000，前端转义渲染）
-  repeated SgtImage images = 5;    // 图片（≤5 张）
+  repeated SgtImage images = 5;    // 附件（图片+视频 ≤5 个）
   string status = 6;
   SgtTodoRef todo = 7;
   int32 likes = 8;
@@ -142,7 +143,7 @@ message SgtUpdateRequest {
   string suggestion_no = 1;
   string title = 2;
   string content = 3;
-  repeated string image_file_nos = 4; // 重绑图片集（旧集解绑、新集绑定）
+  repeated string image_file_nos = 4; // 重绑附件集（旧集解绑、新集绑定）
   string author_key = 5;
 }
 
@@ -296,15 +297,15 @@ message SgtRoadmapResponse {
   int64 done_total = 7;
 }
 
-// SgtUploadImageMeta - 图片上传首帧元数据。
+// SgtUploadImageMeta - 附件上传首帧元数据。
 message SgtUploadImageMeta {
   string name = 1;       // 原始文件名 ≤128
-  int64 size = 2;        // 字节数（≤2MB；服务端按流式上限复核）
+  int64 size = 2;        // 字节数（图片 ≤2MB、视频 ≤20MB；服务端按流式上限复核）
   string author_key = 3; // 上传者身份（绑定校验三要素之一）
   string nickname = 4;   // 展示名快照
 }
 
-// SgtUploadImageRequest - 图片上传流帧（首帧 meta，后续 chunk；单张 ≤2MB）。
+// SgtUploadImageRequest - 附件上传流帧（首帧 meta，后续 chunk；图片 ≤2MB、视频 ≤20MB）。
 message SgtUploadImageRequest {
   oneof payload {
     SgtUploadImageMeta meta = 1;
@@ -312,7 +313,7 @@ message SgtUploadImageRequest {
   }
 }
 
-// SgtUploadImageResponse - 图片上传出参。
+// SgtUploadImageResponse - 附件上传出参。
 message SgtUploadImageResponse {
   string file_no = 1; // SGF-{年月}-%08d
   string url = 2;     // 访问 URL（按存储驱动分派）
@@ -344,7 +345,8 @@ service SuggestionRuntimeService {
   rpc MyList(SgtMyListRequest) returns (SgtListResponse);
   // Roadmap - 公开路线图（todos / adopted / done / shipped 四段；done 段分页）。
   rpc Roadmap(SgtRoadmapRequest) returns (SgtRoadmapResponse);
-  // UploadImage - 建议图片上传（client-streaming：首帧元数据 + 后续数据帧；
-  // 单张 ≤ 2MB，MIME 白名单 image/jpeg|png|webp|gif，服务端嗅探复核；幂等键 x-request-id）。
+  // UploadImage - 建议附件上传（client-streaming：首帧元数据 + 后续数据帧；
+  // 图片 ≤2MB、视频 ≤20MB，MIME 白名单 image/jpeg|png|webp|gif + video/mp4|webm|quicktime，
+  // 服务端嗅探复核；幂等键 x-request-id）。
   rpc UploadImage(stream SgtUploadImageRequest) returns (SgtUploadImageResponse);
 }

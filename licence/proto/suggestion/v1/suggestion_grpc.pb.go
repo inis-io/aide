@@ -64,8 +64,9 @@ type SuggestionRuntimeServiceClient interface {
 	MyList(ctx context.Context, in *SgtMyListRequest, opts ...grpc.CallOption) (*SgtListResponse, error)
 	// Roadmap - 公开路线图（todos / adopted / done / shipped 四段；done 段分页）。
 	Roadmap(ctx context.Context, in *SgtRoadmapRequest, opts ...grpc.CallOption) (*SgtRoadmapResponse, error)
-	// UploadImage - 建议图片上传（client-streaming：首帧元数据 + 后续数据帧；
-	// 单张 ≤ 2MB，MIME 白名单 image/jpeg|png|webp|gif，服务端嗅探复核；幂等键 x-request-id）。
+	// UploadImage - 建议附件上传（client-streaming：首帧元数据 + 后续数据帧；
+	// 图片 ≤2MB、视频 ≤20MB，MIME 白名单 image/jpeg|png|webp|gif + video/mp4|webm|quicktime，
+	// 服务端嗅探复核；幂等键 x-request-id）。
 	UploadImage(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SgtUploadImageRequest, SgtUploadImageResponse], error)
 }
 
@@ -240,8 +241,9 @@ type SuggestionRuntimeServiceServer interface {
 	MyList(context.Context, *SgtMyListRequest) (*SgtListResponse, error)
 	// Roadmap - 公开路线图（todos / adopted / done / shipped 四段；done 段分页）。
 	Roadmap(context.Context, *SgtRoadmapRequest) (*SgtRoadmapResponse, error)
-	// UploadImage - 建议图片上传（client-streaming：首帧元数据 + 后续数据帧；
-	// 单张 ≤ 2MB，MIME 白名单 image/jpeg|png|webp|gif，服务端嗅探复核；幂等键 x-request-id）。
+	// UploadImage - 建议附件上传（client-streaming：首帧元数据 + 后续数据帧；
+	// 图片 ≤2MB、视频 ≤20MB，MIME 白名单 image/jpeg|png|webp|gif + video/mp4|webm|quicktime，
+	// 服务端嗅探复核；幂等键 x-request-id）。
 	UploadImage(grpc.ClientStreamingServer[SgtUploadImageRequest, SgtUploadImageResponse]) error
 	mustEmbedUnimplementedSuggestionRuntimeServiceServer()
 }
