@@ -42,3 +42,5 @@ runtime:
   - [Client.Suggestion.MyList, POST, /api/v1/suggestions/my, licenhub.suggestion.v1.SuggestionRuntimeService/MyList, activation-sign-v1, "", project, read, normal, read-only, "INVALID_ARGUMENT NOT_FOUND INTERNAL_ERROR", landed]
   - [Client.Suggestion.Roadmap, POST, /api/v1/suggestions/roadmap, licenhub.suggestion.v1.SuggestionRuntimeService/Roadmap, activation-sign-v1, "", project, read, normal, read-only, "NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
   - [Client.Suggestion.UploadImage, POST, /api/v1/suggestions/uploads, licenhub.suggestion.v1.SuggestionRuntimeService/UploadImage, activation-sign-v1, "", project, write, normal, true, "INVALID_ARGUMENT NOT_FOUND CONTENT_INVALID BLACKLISTED RATE_LIMITED INTERNAL_ERROR", landed]
+  # 附件取图属文件传输例外（同主题包下载）：Client.Suggestion.FetchImage 走 HTTP GET
+  # /api/v1/suggestions/image（activation-sign-v1 头族，鉴权后回二进制流），gRPC 豁免——不经 protobuf 包装二进制。

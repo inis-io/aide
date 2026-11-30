@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/inis-io/aide/licence/apis/core"
@@ -319,6 +320,55 @@ func (this *SuggestionService) post(ctx context.Context, path string, input any,
 		return nil, err
 	}
 	return this.call(ctx, path, body, requestId)
+}
+
+// FetchImage - 建议附件签名取图（返回字节与 MIME）。
+// HTTP-only 例外（07-1 R9：图片代理端点仅提供 HTTP，与发布物下载同口径，不做 gRPC 映射）：
+// gRPC 传输的客户端同样经 HTTP 拉取；凭证走 activation-sign-v1 头族（GET 无请求体，canonical 含 query）。
+func (this *SuggestionService) FetchImage(ctx context.Context, fileNo, authorKey string) ([]byte, string, error) {
+	if err := this.ensureActivated(); err != nil {
+		return nil, "", err
+	}
+	fileNo = strings.TrimSpace(fileNo)
+	if fileNo == "" {
+		return nil, "", errors.New("suggestion: fileNo 不能为空")
+	}
+	query := make(url.Values)
+	query.Set("fileNo", fileNo)
+	authorKey = strings.TrimSpace(authorKey)
+	if authorKey != "" {
+		query.Set("authorKey", authorKey)
+	}
+	requestURI := "/api/v1/suggestions/image?" + query.Encode()
+	addr := strings.TrimRight(this.client.options.ServerURL, "/") + requestURI
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	headers, signErr := this.client.signHeaders(http.MethodGet, requestURI, nil)
+	if signErr != nil {
+		return nil, "", signErr
+	}
+	for key, value := range headers {
+		request.Header.Set(key, value)
+	}
+	response, err := (&http.Client{Timeout: this.client.options.HTTPTimeout}).Do(request)
+	if err != nil {
+		return nil, "", err
+	}
+	defer func() { _ = response.Body.Close() }()
+	raw, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, "", err
+	}
+	if response.StatusCode != http.StatusOK {
+		// 服务端错误为统一信封 JSON，复用信封解析提取业务错误
+		if _, parseErr := core.ParseEnvelope(raw); parseErr != nil {
+			return nil, "", parseErr
+		}
+		return nil, "", fmt.Errorf("suggestion: 图片获取失败（HTTP %d）", response.StatusCode)
+	}
+	return raw, response.Header.Get("Content-Type"), nil
 }
 
 // ============================= 建议反馈运行面（13 条） =============================

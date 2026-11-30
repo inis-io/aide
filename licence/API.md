@@ -746,6 +746,7 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 | `MyList(ctx, SuggestionMyListInput)` | 我的建议（含本人隐藏条目） | 只读 |
 | `Roadmap(ctx, SuggestionRoadmapInput)` | 公开路线图四段（todos/adopted/done/shipped） | 只读 |
 | `UploadImage(ctx, SuggestionUploadInput)` | 附件上传（图片 ≤2MB、视频 ≤20MB；HTTP multipart / gRPC client-streaming） | x-request-id |
+| `FetchImage(ctx, fileNo, authorKey)` | 附件签名取图（返回字节 + MIME；**HTTP-only 例外**，gRPC 客户端同样经 HTTP 拉取） | 只读 |
 
 要点：
 
@@ -763,6 +764,9 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
   （`SgtUploadImageRequest` 仅含 meta）确定性序列化参与 `GRPCContent`，后续数据帧不进签名
   （TLS 传输保护 + 归属校验兜底）。
 - **双协议**：HTTP 保持兼容默认，gRPC 需显式 `TransportGRPC`；不做跨协议自动回退。
+- **取图例外**：`FetchImage` 为文件传输例外（同主题包下载），仅 HTTP——`GET /api/v1/suggestions/image`
+  鉴权后回二进制流，不经 protobuf 包装；本地存储驱动下发的 `url` 是该代理的相对路径，接入方需自行
+  拼接 `ServerURL` 前缀或经自身服务端代理展示（云驱动则为预签名绝对 URL，可直接用）。
 
 ---
 
