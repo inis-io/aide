@@ -19,6 +19,7 @@
    - [远程指令（实例指令通道）](#77-远程指令实例指令通道)
    - [projectNo-only 自动授权（AutoStart）](#78-projectno-only-自动授权autostart)
    - [激活码入座与换证（ActivateByCode）](#79-激活码入座与换证activatebycode)
+   - [建议反馈（Suggestion）](#710-建议反馈suggestion)
 8. [在线更新模块](#8-在线更新模块)
 9. [SaaS 多租户接口](#9-saas-多租户接口)
 10. [管理面客户端 AdminClient](#10-管理面客户端-adminclient)
@@ -722,6 +723,46 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 - **冲突保护**：当前证已持付费套餐且 `confirmReplace=false` 时平台返回 `ACTIVATION_CONFLICT` + 对比载荷且不消费激活码；确认后 `confirmReplace=true` 重发才执行换证。
 - **错误归一**：业务拒绝以 `*ProvisionError{Status, Message}` 原样透出；传输层 404 归一为「许可证或实例信息无效」（模糊语义，不泄露存在性），其余非 200 返回「激活码请求失败（HTTP …）」。
 - **双协议**：HTTP 与 gRPC 同形同语义，协议矩阵见 `proto/licence/v1/protocol-matrix.yaml` 的 `Client.ActivateByCode` 行（domain `license`、action `write`、风险 `critical`、非幂等、附加响应字段 `keyset,customer,conflict`）。
+
+### 7.10 建议反馈（`lic.Suggestion`）
+
+项目建议收集体系（Suggestion Hub）运行面 13 条方法，挂在 `Client.Suggestion *SuggestionService`
+（`New` 时构造）。契约：`proto/suggestion/v1/suggestion.proto`（package `licenhub.suggestion.v1`），
+映射矩阵 `proto/suggestion/v1/protocol-matrix.yaml`；服务端实现见 licen-hub
+`docs/plan/07-项目建议收集体系设计方案.md` §6。
+
+| 方法 | 说明 | 幂等 |
+|---|---|---|
+| `ListGroups(ctx, SuggestionListInput)` | 项目分组全量（status=on，sort 升序） | 只读 |
+| `Create(ctx, SuggestionCreateInput)` | 提建议；返回 `{suggestionNo,status}` | x-request-id（缺省自动生成） |
+| `Update(ctx, SuggestionUpdateInput)` | 作者编辑（窗口内且无官方动作；`ImageFileNos` 非 nil 全量重绑） | 目标状态幂等 |
+| `Withdraw(ctx, suggestionNo, authorKey)` | 作者撤回（软删；重复撤回成功） | 重复成功 |
+| `List(ctx, SuggestionListInput)` | 建议分页（sort=hot 默认排除终态） | 只读 |
+| `Get(ctx, suggestionNo, authorKey)` | 详情（浏览 6h 去重；含 `todo` 摘要与处置时间线） | 浏览去重 |
+| `ListComments(ctx, suggestionNo, page, limit, repliesOf)` | 评论分页（顶层 + 内嵌前 3 回复） | 只读 |
+| `CreateComment(ctx, SuggestionCommentInput)` | 评论/回复（服务端两层归位） | x-request-id |
+| `DeleteComment(ctx, commentNo, authorKey)` | 删除本人评论（软删保楼层） | 重复成功 |
+| `Vote(ctx, SuggestionVoteInput)` | 投票/改票/取消（`Value`：1/-1/0） | 目标状态幂等 |
+| `MyList(ctx, SuggestionMyListInput)` | 我的建议（含本人隐藏条目） | 只读 |
+| `Roadmap(ctx, SuggestionRoadmapInput)` | 公开路线图四段（todos/adopted/done/shipped） | 只读 |
+| `UploadImage(ctx, SuggestionUploadInput)` | 图片上传（≤2MB；HTTP multipart / gRPC client-streaming） | x-request-id |
+
+要点：
+
+- **终端身份**：`authorKey`（≤64，接入方上送不透明标识，如 `HMAC-SHA256(用户ID, 实例盐)`）与
+  `nickname` 必填；平台按 `(instance_id, author_key)` 建权（投票去重、编辑/撤回权、我的建议过滤、限流），
+  日志只记前 8 位。服务端不解析该值，不落任何终端账号信息。
+- **幂等**：`Create`/`CreateComment`/`UploadImage` 由本层缺省生成 `x-request-id`（经
+  `apis/core.ResolveRequestID` 管线，响应回显），服务端按 `(instance_id, request_id)` 24h 回执去重，
+  同键跨协议重放返回首次结果。
+- **未激活闸门**：根 Client 未激活或授权状态非放行时直接返回 `ErrSuggestionNotActivated`（不触网）。
+- **错误归一**：与星链/API 商城共用同一信封与业务码集合（`apis/core.ParseEnvelope`），
+  业务码含 `GROUP_INVALID / TODO_INVALID / CONTENT_INVALID / EDIT_EXPIRED / STATUS_LOCKED /
+  BLACKLISTED / RATE_LIMITED`；认证失败与项目未开启建议统一模糊 `NOT_FOUND`。
+- **上传签名口径**：HTTP 为整个 multipart 原文参与 `HTTPContent`；gRPC 为**首帧 meta**
+  （`SgtUploadImageRequest` 仅含 meta）确定性序列化参与 `GRPCContent`，后续数据帧不进签名
+  （TLS 传输保护 + 归属校验兜底）。
+- **双协议**：HTTP 保持兼容默认，gRPC 需显式 `TransportGRPC`；不做跨协议自动回退。
 
 ---
 

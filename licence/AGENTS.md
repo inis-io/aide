@@ -83,7 +83,9 @@ licence/
   SaaS 租户、平台配置、事件订阅与配置回推 `ConfigPushbackRuntimeService/Push`、实例指令通道
   `CommandRuntimeService/Pull|Report`——实例长轮询领取 + 执行回执，动作白名单
   `runtime_info`/`license_refresh`/`config_refresh`/`update_check`，回执幂等 command_no 终态先入先赢；
-  另有配置定义反推 `ConfigPushbackRuntimeService/PushDefinitions`（仅项目级，403 开关闸门 /
+  另有项目建议收集体系 `SuggestionRuntimeService`（13 RPC，含 client-streaming `UploadImage`；
+  运行面凭证族与模糊 NotFound 同许可证口径，业务码含 GROUP_INVALID/TODO_INVALID/CONTENT_INVALID/
+  EDIT_EXPIRED/STATUS_LOCKED/BLACKLISTED/RATE_LIMITED）、配置定义反推 `ConfigPushbackRuntimeService/PushDefinitions`（仅项目级，403 开关闸门 /
   400 errors 明细）与配置校验引擎 `config` 子包（全系统唯一实现，licen-hub backend import
   复用；`runtime` 包仅留 `Client` 方法薄壳））。**API 商城运行面 `ApisRuntimeService`（Invoke /
   IPLocate / MailSend / Usage）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
