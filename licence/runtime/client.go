@@ -1048,6 +1048,14 @@ func (this *Client) publicKeysSnapshot(release bool) map[string]string {
 	return keys
 }
 
+// ReleasePublicKeys - 当前可信的 release 验签公钥快照（keyVersion → hex 公钥，独立副本）。
+//
+// 供宿主侧签名信封验签（主题授权清单 ThemeTicket 等）使用：keyset 轮换后取到的是新公钥，
+// 调用方应在每次验签前调用（返回副本，禁止外部修改内部状态）。
+func (this *Client) ReleasePublicKeys() map[string]string {
+	return this.publicKeysSnapshot(true)
+}
+
 // verifyKeysetCandidate - 验证候选 keyset，但不修改当前可信状态。
 func (this *Client) verifyKeysetCandidate(raw json.RawMessage) (*keysetCandidate, error) {
 	if len(this.options.BootstrapPublicKeys) == 0 {
