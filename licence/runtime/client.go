@@ -96,6 +96,10 @@ type Options struct {
 	// CommandHandlers - 自定义指令动作处理器（与内置动作同名时覆盖内置；
 	// handler 须幂等——回执失败平台会重新下发同一指令）
 	CommandHandlers map[string]CommandHandler
+	// ThemeSyncHandler - 内置 theme_sync 指令的宿主回调（08 设计方案 §6.10）：
+	// 权益变化（支付交付/赠送/吊销/迁移）后平台定向要求实例立即同步；不设置时内置 handler
+	// 返回 skipped（周期同步仍会收敛）。由接入方注入主题存储的 Sync（避免 runtime 反向依赖 theme 包）。
+	ThemeSyncHandler func(ctx context.Context, themeCode string) error
 	// DisableCommands - 关闭实例指令通道（默认 false=开启；为 true 不启动指令循环）
 	DisableCommands bool
 }

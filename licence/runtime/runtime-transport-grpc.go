@@ -2022,5 +2022,186 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 			"records": records, "count": response.GetCount(), "page": response.GetPage(),
 		})
 	}
+	return this.roundTripTheme(ctx, method, path, requestURI, body, withSign)
+}
+
+// roundTripTheme - 主题商城运行面 gRPC 分支（RoundTrip → roundTripExtended → roundTripStar → roundTripPlan → 本函数）。
+func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, path, requestURI string, body []byte, withSign bool) (int, []byte, error) {
+	theme := licencev1.NewThemeRuntimeServiceClient(this.conn)
+	switch method + " " + path {
+	case http.MethodGet + " /api/v1/themes/catalog":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		query := parsed.Query()
+		request := &licencev1.ThemeCatalogRequest{
+			Page: int32(cast.ToInt(query.Get("page"))), Limit: int32(cast.ToInt(query.Get("limit"))),
+			Category: query.Get("category"), Keyword: query.Get("keyword"),
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_Catalog_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.Catalog(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		items := make([]map[string]any, 0, len(response.GetItems()))
+		for _, item := range response.GetItems() {
+			items = append(items, map[string]any{
+				"themeNo": item.GetThemeNo(), "code": item.GetCode(), "name": item.GetName(),
+				"summary": item.GetSummary(), "covers": item.GetCovers(), "category": item.GetCategory(),
+				"isFree": item.GetIsFree(), "price": item.GetPrice(), "latestVersion": item.GetLatestVersion(),
+				"trialEnabled": item.GetTrialEnabled(), "owned": item.GetOwned(),
+			})
+		}
+		return planEnvelope(map[string]any{"data": items, "count": response.GetCount(), "page": response.GetPage()})
+
+	case http.MethodGet + " /api/v1/themes/take":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeTakeRequest{Code: parsed.Query().Get("code")}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_Take_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.Take(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		versions := make([]map[string]any, 0, len(response.GetVersions()))
+		for _, version := range response.GetVersions() {
+			versions = append(versions, map[string]any{
+				"version": version.GetVersion(), "changelog": version.GetChangelog(),
+				"releasedAt": version.GetReleasedAt(), "hostRange": version.GetHostRange(),
+			})
+		}
+		return planEnvelope(map[string]any{
+			"themeNo": response.GetThemeNo(), "code": response.GetCode(), "name": response.GetName(),
+			"summary": response.GetSummary(), "content": response.GetContent(), "covers": response.GetCovers(),
+			"previewUrl": response.GetPreviewUrl(), "category": response.GetCategory(),
+			"licenseNote": response.GetLicenseNote(), "isFree": response.GetIsFree(),
+			"price": response.GetPrice(), "versions": versions,
+		})
+
+	case http.MethodPost + " /api/v1/themes/sync":
+		var input struct {
+			HostVersion string           `json:"hostVersion"`
+			Installed   []ThemeInstalled `json:"installed"`
+		}
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		installed := make([]*licencev1.ThemeInstalled, 0, len(input.Installed))
+		for _, item := range input.Installed {
+			installed = append(installed, &licencev1.ThemeInstalled{
+				Code: item.Code, Version: item.Version, Active: item.Active,
+			})
+		}
+		request := &licencev1.ThemeSyncRequest{HostVersion: input.HostVersion, Installed: installed}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_Sync_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.Sync(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		items := make([]map[string]any, 0, len(response.GetThemes()))
+		for _, item := range response.GetThemes() {
+			entry := map[string]any{
+				"code": item.GetCode(), "state": item.GetState(), "installedState": item.GetInstalledState(),
+			}
+			if grant := item.GetGrant(); grant != nil {
+				entry["grant"] = map[string]any{
+					"mode": grant.GetMode(), "source": grant.GetSource(), "expiresAt": grant.GetExpiresAt(),
+				}
+			}
+			if len(item.GetTicketJson()) > 0 {
+				entry["ticket"] = json.RawMessage(item.GetTicketJson())
+			}
+			if len(item.GetUpdateTicketJson()) > 0 {
+				entry["update"] = json.RawMessage(item.GetUpdateTicketJson())
+			}
+			items = append(items, entry)
+		}
+		result := map[string]any{"themes": items}
+		if len(response.GetKeysetJson()) > 0 {
+			result["keyset"] = json.RawMessage(response.GetKeysetJson())
+		}
+		return planEnvelope(result)
+
+	case http.MethodPost + " /api/v1/themes/acquire":
+		var input struct {
+			Code string `json:"code"`
+			Mode string `json:"mode"`
+		}
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeAcquireRequest{Code: input.Code, Mode: input.Mode}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_Acquire_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.Acquire(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		result := map[string]any{}
+		if len(response.GetTicketJson()) > 0 {
+			result["ticket"] = json.RawMessage(response.GetTicketJson())
+		}
+		return planEnvelope(result)
+
+	case http.MethodPost + " /api/v1/themes/report":
+		var input ThemeReportInput
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeReportRequest{
+			Code: input.Code, Version: input.Version, FromVersion: input.FromVersion,
+			TargetVersion: input.TargetVersion, Active: input.Active, Status: input.Status,
+			Message: input.Message, Logs: input.Logs,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_Report_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.Report(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		return planEnvelope(map[string]any{"ok": response.GetOk()})
+
+	case http.MethodPost + " /api/v1/themes/logs":
+		var input struct {
+			Code    string   `json:"code"`
+			Version string   `json:"version"`
+			Logs    []string `json:"logs"`
+		}
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeAppendLogsRequest{Code: input.Code, Version: input.Version, Logs: input.Logs}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_AppendLogs_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.AppendLogs(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		return planEnvelope(map[string]any{"ok": response.GetOk()})
+	}
 	return 0, nil, errorsNewUnsupported(method, requestURI)
 }

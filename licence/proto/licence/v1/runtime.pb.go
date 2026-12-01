@@ -4813,6 +4813,1171 @@ func (x *CommandReportResponse) GetMessage() string {
 	return ""
 }
 
+// ThemeCatalogRequest - 主题目录请求
+type ThemeCatalogRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Category      string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"`
+	Keyword       string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeCatalogRequest) Reset() {
+	*x = ThemeCatalogRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeCatalogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeCatalogRequest) ProtoMessage() {}
+
+func (x *ThemeCatalogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeCatalogRequest.ProtoReflect.Descriptor instead.
+func (*ThemeCatalogRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *ThemeCatalogRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ThemeCatalogRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ThemeCatalogRequest) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *ThemeCatalogRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+// ThemeCatalogItem - 主题目录项（不含正文）
+type ThemeCatalogItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThemeNo       string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	Covers        []string               `protobuf:"bytes,5,rep,name=covers,proto3" json:"covers,omitempty"`
+	Category      string                 `protobuf:"bytes,6,opt,name=category,proto3" json:"category,omitempty"`
+	IsFree        bool                   `protobuf:"varint,7,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
+	Price         float64                `protobuf:"fixed64,8,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
+	LatestVersion string                 `protobuf:"bytes,9,opt,name=latest_version,json=latestVersion,proto3" json:"latest_version,omitempty"`
+	TrialEnabled  bool                   `protobuf:"varint,10,opt,name=trial_enabled,json=trialEnabled,proto3" json:"trial_enabled,omitempty"`
+	Owned         bool                   `protobuf:"varint,11,opt,name=owned,proto3" json:"owned,omitempty"` // 本证是否已拥有（含免费领取/已购）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeCatalogItem) Reset() {
+	*x = ThemeCatalogItem{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeCatalogItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeCatalogItem) ProtoMessage() {}
+
+func (x *ThemeCatalogItem) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeCatalogItem.ProtoReflect.Descriptor instead.
+func (*ThemeCatalogItem) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *ThemeCatalogItem) GetThemeNo() string {
+	if x != nil {
+		return x.ThemeNo
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetCovers() []string {
+	if x != nil {
+		return x.Covers
+	}
+	return nil
+}
+
+func (x *ThemeCatalogItem) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetIsFree() bool {
+	if x != nil {
+		return x.IsFree
+	}
+	return false
+}
+
+func (x *ThemeCatalogItem) GetPrice() float64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *ThemeCatalogItem) GetLatestVersion() string {
+	if x != nil {
+		return x.LatestVersion
+	}
+	return ""
+}
+
+func (x *ThemeCatalogItem) GetTrialEnabled() bool {
+	if x != nil {
+		return x.TrialEnabled
+	}
+	return false
+}
+
+func (x *ThemeCatalogItem) GetOwned() bool {
+	if x != nil {
+		return x.Owned
+	}
+	return false
+}
+
+// ThemeCatalogResponse - 主题目录响应
+type ThemeCatalogResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ThemeCatalogItem    `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Count         int64                  `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeCatalogResponse) Reset() {
+	*x = ThemeCatalogResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeCatalogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeCatalogResponse) ProtoMessage() {}
+
+func (x *ThemeCatalogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeCatalogResponse.ProtoReflect.Descriptor instead.
+func (*ThemeCatalogResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *ThemeCatalogResponse) GetItems() []*ThemeCatalogItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ThemeCatalogResponse) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *ThemeCatalogResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// ThemeTakeRequest - 主题详情请求
+type ThemeTakeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeTakeRequest) Reset() {
+	*x = ThemeTakeRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeTakeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeTakeRequest) ProtoMessage() {}
+
+func (x *ThemeTakeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeTakeRequest.ProtoReflect.Descriptor instead.
+func (*ThemeTakeRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *ThemeTakeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+// ThemeTakeVersion - 近期版本说明
+type ThemeTakeVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	Changelog     string                 `protobuf:"bytes,2,opt,name=changelog,proto3" json:"changelog,omitempty"`
+	ReleasedAt    int64                  `protobuf:"varint,3,opt,name=released_at,json=releasedAt,proto3" json:"released_at,omitempty"`
+	HostRange     string                 `protobuf:"bytes,4,opt,name=host_range,json=hostRange,proto3" json:"host_range,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeTakeVersion) Reset() {
+	*x = ThemeTakeVersion{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeTakeVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeTakeVersion) ProtoMessage() {}
+
+func (x *ThemeTakeVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeTakeVersion.ProtoReflect.Descriptor instead.
+func (*ThemeTakeVersion) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *ThemeTakeVersion) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ThemeTakeVersion) GetChangelog() string {
+	if x != nil {
+		return x.Changelog
+	}
+	return ""
+}
+
+func (x *ThemeTakeVersion) GetReleasedAt() int64 {
+	if x != nil {
+		return x.ReleasedAt
+	}
+	return 0
+}
+
+func (x *ThemeTakeVersion) GetHostRange() string {
+	if x != nil {
+		return x.HostRange
+	}
+	return ""
+}
+
+// ThemeTakeResponse - 主题详情响应
+type ThemeTakeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThemeNo       string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	Content       string                 `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
+	Covers        []string               `protobuf:"bytes,6,rep,name=covers,proto3" json:"covers,omitempty"`
+	PreviewUrl    string                 `protobuf:"bytes,7,opt,name=preview_url,json=previewUrl,proto3" json:"preview_url,omitempty"`
+	Category      string                 `protobuf:"bytes,8,opt,name=category,proto3" json:"category,omitempty"`
+	LicenseNote   string                 `protobuf:"bytes,9,opt,name=license_note,json=licenseNote,proto3" json:"license_note,omitempty"`
+	IsFree        bool                   `protobuf:"varint,10,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
+	Price         float64                `protobuf:"fixed64,11,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
+	Versions      []*ThemeTakeVersion    `protobuf:"bytes,12,rep,name=versions,proto3" json:"versions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeTakeResponse) Reset() {
+	*x = ThemeTakeResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeTakeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeTakeResponse) ProtoMessage() {}
+
+func (x *ThemeTakeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeTakeResponse.ProtoReflect.Descriptor instead.
+func (*ThemeTakeResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *ThemeTakeResponse) GetThemeNo() string {
+	if x != nil {
+		return x.ThemeNo
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetCovers() []string {
+	if x != nil {
+		return x.Covers
+	}
+	return nil
+}
+
+func (x *ThemeTakeResponse) GetPreviewUrl() string {
+	if x != nil {
+		return x.PreviewUrl
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetLicenseNote() string {
+	if x != nil {
+		return x.LicenseNote
+	}
+	return ""
+}
+
+func (x *ThemeTakeResponse) GetIsFree() bool {
+	if x != nil {
+		return x.IsFree
+	}
+	return false
+}
+
+func (x *ThemeTakeResponse) GetPrice() float64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *ThemeTakeResponse) GetVersions() []*ThemeTakeVersion {
+	if x != nil {
+		return x.Versions
+	}
+	return nil
+}
+
+// ThemeInstalled - 已装主题上报项
+type ThemeInstalled struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	Active        bool                   `protobuf:"varint,3,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeInstalled) Reset() {
+	*x = ThemeInstalled{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeInstalled) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeInstalled) ProtoMessage() {}
+
+func (x *ThemeInstalled) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeInstalled.ProtoReflect.Descriptor instead.
+func (*ThemeInstalled) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *ThemeInstalled) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeInstalled) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ThemeInstalled) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+// ThemeSyncRequest - 主题同步请求
+type ThemeSyncRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HostVersion   string                 `protobuf:"bytes,1,opt,name=host_version,json=hostVersion,proto3" json:"host_version,omitempty"`
+	Installed     []*ThemeInstalled      `protobuf:"bytes,2,rep,name=installed,proto3" json:"installed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeSyncRequest) Reset() {
+	*x = ThemeSyncRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeSyncRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeSyncRequest) ProtoMessage() {}
+
+func (x *ThemeSyncRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeSyncRequest.ProtoReflect.Descriptor instead.
+func (*ThemeSyncRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *ThemeSyncRequest) GetHostVersion() string {
+	if x != nil {
+		return x.HostVersion
+	}
+	return ""
+}
+
+func (x *ThemeSyncRequest) GetInstalled() []*ThemeInstalled {
+	if x != nil {
+		return x.Installed
+	}
+	return nil
+}
+
+// ThemeGrant - 站点权益摘要
+type ThemeGrant struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mode          string                 `protobuf:"bytes,1,opt,name=mode,proto3" json:"mode,omitempty"`                             // full / trial
+	Source        string                 `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`                         // purchase / free / grant / trial
+	ExpiresAt     int64                  `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"` // 试用到期（毫秒，0 = 永久）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeGrant) Reset() {
+	*x = ThemeGrant{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeGrant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeGrant) ProtoMessage() {}
+
+func (x *ThemeGrant) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeGrant.ProtoReflect.Descriptor instead.
+func (*ThemeGrant) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *ThemeGrant) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *ThemeGrant) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *ThemeGrant) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+// ThemeSyncItem - 逐主题同步结果
+type ThemeSyncItem struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Code             string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	State            string                 `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"` // ok / entitlement_required / revoked / incompatible / not_found
+	Grant            *ThemeGrant            `protobuf:"bytes,3,opt,name=grant,proto3" json:"grant,omitempty"`
+	InstalledState   string                 `protobuf:"bytes,4,opt,name=installed_state,json=installedState,proto3" json:"installed_state,omitempty"`         // ok / yanked / blocked / deprecated
+	TicketJson       []byte                 `protobuf:"bytes,5,opt,name=ticket_json,json=ticketJson,proto3" json:"ticket_json,omitempty"`                     // 已装版本授权清单原始 JSON（信封 {payload,signature,keyVersion}）
+	UpdateTicketJson []byte                 `protobuf:"bytes,6,opt,name=update_ticket_json,json=updateTicketJson,proto3" json:"update_ticket_json,omitempty"` // 可升级版本授权清单原始 JSON
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ThemeSyncItem) Reset() {
+	*x = ThemeSyncItem{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeSyncItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeSyncItem) ProtoMessage() {}
+
+func (x *ThemeSyncItem) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeSyncItem.ProtoReflect.Descriptor instead.
+func (*ThemeSyncItem) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *ThemeSyncItem) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeSyncItem) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *ThemeSyncItem) GetGrant() *ThemeGrant {
+	if x != nil {
+		return x.Grant
+	}
+	return nil
+}
+
+func (x *ThemeSyncItem) GetInstalledState() string {
+	if x != nil {
+		return x.InstalledState
+	}
+	return ""
+}
+
+func (x *ThemeSyncItem) GetTicketJson() []byte {
+	if x != nil {
+		return x.TicketJson
+	}
+	return nil
+}
+
+func (x *ThemeSyncItem) GetUpdateTicketJson() []byte {
+	if x != nil {
+		return x.UpdateTicketJson
+	}
+	return nil
+}
+
+// ThemeSyncResponse - 主题同步响应
+type ThemeSyncResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Themes        []*ThemeSyncItem       `protobuf:"bytes,1,rep,name=themes,proto3" json:"themes,omitempty"`
+	KeysetJson    []byte                 `protobuf:"bytes,2,opt,name=keyset_json,json=keysetJson,proto3" json:"keyset_json,omitempty"` // bootstrap 根签名的 keyset 原始 JSON
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeSyncResponse) Reset() {
+	*x = ThemeSyncResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeSyncResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeSyncResponse) ProtoMessage() {}
+
+func (x *ThemeSyncResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeSyncResponse.ProtoReflect.Descriptor instead.
+func (*ThemeSyncResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *ThemeSyncResponse) GetThemes() []*ThemeSyncItem {
+	if x != nil {
+		return x.Themes
+	}
+	return nil
+}
+
+func (x *ThemeSyncResponse) GetKeysetJson() []byte {
+	if x != nil {
+		return x.KeysetJson
+	}
+	return nil
+}
+
+// ThemeAcquireRequest - 领取请求
+type ThemeAcquireRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Mode          string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"` // free（默认）/ trial（交易能力上线后开放）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeAcquireRequest) Reset() {
+	*x = ThemeAcquireRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeAcquireRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeAcquireRequest) ProtoMessage() {}
+
+func (x *ThemeAcquireRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeAcquireRequest.ProtoReflect.Descriptor instead.
+func (*ThemeAcquireRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *ThemeAcquireRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeAcquireRequest) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+// ThemeAcquireResponse - 领取响应
+type ThemeAcquireResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TicketJson    []byte                 `protobuf:"bytes,1,opt,name=ticket_json,json=ticketJson,proto3" json:"ticket_json,omitempty"` // 主题授权清单原始 JSON
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeAcquireResponse) Reset() {
+	*x = ThemeAcquireResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeAcquireResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeAcquireResponse) ProtoMessage() {}
+
+func (x *ThemeAcquireResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeAcquireResponse.ProtoReflect.Descriptor instead.
+func (*ThemeAcquireResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *ThemeAcquireResponse) GetTicketJson() []byte {
+	if x != nil {
+		return x.TicketJson
+	}
+	return nil
+}
+
+// ThemeReportRequest - 安装结果上报请求
+type ThemeReportRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	FromVersion   string                 `protobuf:"bytes,3,opt,name=from_version,json=fromVersion,proto3" json:"from_version,omitempty"`
+	TargetVersion string                 `protobuf:"bytes,4,opt,name=target_version,json=targetVersion,proto3" json:"target_version,omitempty"`
+	Active        bool                   `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
+	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"` // success / failed
+	Message       string                 `protobuf:"bytes,7,opt,name=message,proto3" json:"message,omitempty"`
+	Logs          []string               `protobuf:"bytes,8,rep,name=logs,proto3" json:"logs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeReportRequest) Reset() {
+	*x = ThemeReportRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeReportRequest) ProtoMessage() {}
+
+func (x *ThemeReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeReportRequest.ProtoReflect.Descriptor instead.
+func (*ThemeReportRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *ThemeReportRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetFromVersion() string {
+	if x != nil {
+		return x.FromVersion
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetTargetVersion() string {
+	if x != nil {
+		return x.TargetVersion
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *ThemeReportRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *ThemeReportRequest) GetLogs() []string {
+	if x != nil {
+		return x.Logs
+	}
+	return nil
+}
+
+// ThemeReportResponse - 安装结果上报响应
+type ThemeReportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeReportResponse) Reset() {
+	*x = ThemeReportResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeReportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeReportResponse) ProtoMessage() {}
+
+func (x *ThemeReportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeReportResponse.ProtoReflect.Descriptor instead.
+func (*ThemeReportResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *ThemeReportResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+// ThemeAppendLogsRequest - 过程日志请求
+type ThemeAppendLogsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	Logs          []string               `protobuf:"bytes,3,rep,name=logs,proto3" json:"logs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeAppendLogsRequest) Reset() {
+	*x = ThemeAppendLogsRequest{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeAppendLogsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeAppendLogsRequest) ProtoMessage() {}
+
+func (x *ThemeAppendLogsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeAppendLogsRequest.ProtoReflect.Descriptor instead.
+func (*ThemeAppendLogsRequest) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *ThemeAppendLogsRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ThemeAppendLogsRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ThemeAppendLogsRequest) GetLogs() []string {
+	if x != nil {
+		return x.Logs
+	}
+	return nil
+}
+
+// ThemeAppendLogsResponse - 过程日志响应
+type ThemeAppendLogsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThemeAppendLogsResponse) Reset() {
+	*x = ThemeAppendLogsResponse{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThemeAppendLogsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThemeAppendLogsResponse) ProtoMessage() {}
+
+func (x *ThemeAppendLogsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThemeAppendLogsResponse.ProtoReflect.Descriptor instead.
+func (*ThemeAppendLogsResponse) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *ThemeAppendLogsResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
 var File_licence_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_licence_v1_runtime_proto_rawDesc = "" +
@@ -5259,7 +6424,101 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1f\n" +
 	"\vserver_time\x18\x02 \x01(\x03R\n" +
 	"serverTime\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage2\xd7\a\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"u\n" +
+	"\x13ThemeCatalogRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x18\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\"\xb4\x02\n" +
+	"\x10ThemeCatalogItem\x12\x19\n" +
+	"\btheme_no\x18\x01 \x01(\tR\athemeNo\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
+	"\asummary\x18\x04 \x01(\tR\asummary\x12\x16\n" +
+	"\x06covers\x18\x05 \x03(\tR\x06covers\x12\x1a\n" +
+	"\bcategory\x18\x06 \x01(\tR\bcategory\x12\x17\n" +
+	"\ais_free\x18\a \x01(\bR\x06isFree\x12\x14\n" +
+	"\x05price\x18\b \x01(\x01R\x05price\x12%\n" +
+	"\x0elatest_version\x18\t \x01(\tR\rlatestVersion\x12#\n" +
+	"\rtrial_enabled\x18\n" +
+	" \x01(\bR\ftrialEnabled\x12\x14\n" +
+	"\x05owned\x18\v \x01(\bR\x05owned\"}\n" +
+	"\x14ThemeCatalogResponse\x12;\n" +
+	"\x05items\x18\x01 \x03(\v2%.licenhub.licence.v1.ThemeCatalogItemR\x05items\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x03R\x05count\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\"&\n" +
+	"\x10ThemeTakeRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\x8a\x01\n" +
+	"\x10ThemeTakeVersion\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1c\n" +
+	"\tchangelog\x18\x02 \x01(\tR\tchangelog\x12\x1f\n" +
+	"\vreleased_at\x18\x03 \x01(\x03R\n" +
+	"releasedAt\x12\x1d\n" +
+	"\n" +
+	"host_range\x18\x04 \x01(\tR\thostRange\"\xf4\x02\n" +
+	"\x11ThemeTakeResponse\x12\x19\n" +
+	"\btheme_no\x18\x01 \x01(\tR\athemeNo\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
+	"\asummary\x18\x04 \x01(\tR\asummary\x12\x18\n" +
+	"\acontent\x18\x05 \x01(\tR\acontent\x12\x16\n" +
+	"\x06covers\x18\x06 \x03(\tR\x06covers\x12\x1f\n" +
+	"\vpreview_url\x18\a \x01(\tR\n" +
+	"previewUrl\x12\x1a\n" +
+	"\bcategory\x18\b \x01(\tR\bcategory\x12!\n" +
+	"\flicense_note\x18\t \x01(\tR\vlicenseNote\x12\x17\n" +
+	"\ais_free\x18\n" +
+	" \x01(\bR\x06isFree\x12\x14\n" +
+	"\x05price\x18\v \x01(\x01R\x05price\x12A\n" +
+	"\bversions\x18\f \x03(\v2%.licenhub.licence.v1.ThemeTakeVersionR\bversions\"V\n" +
+	"\x0eThemeInstalled\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
+	"\x06active\x18\x03 \x01(\bR\x06active\"x\n" +
+	"\x10ThemeSyncRequest\x12!\n" +
+	"\fhost_version\x18\x01 \x01(\tR\vhostVersion\x12A\n" +
+	"\tinstalled\x18\x02 \x03(\v2#.licenhub.licence.v1.ThemeInstalledR\tinstalled\"W\n" +
+	"\n" +
+	"ThemeGrant\x12\x12\n" +
+	"\x04mode\x18\x01 \x01(\tR\x04mode\x12\x16\n" +
+	"\x06source\x18\x02 \x01(\tR\x06source\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\x03R\texpiresAt\"\xe8\x01\n" +
+	"\rThemeSyncItem\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\x125\n" +
+	"\x05grant\x18\x03 \x01(\v2\x1f.licenhub.licence.v1.ThemeGrantR\x05grant\x12'\n" +
+	"\x0finstalled_state\x18\x04 \x01(\tR\x0einstalledState\x12\x1f\n" +
+	"\vticket_json\x18\x05 \x01(\fR\n" +
+	"ticketJson\x12,\n" +
+	"\x12update_ticket_json\x18\x06 \x01(\fR\x10updateTicketJson\"p\n" +
+	"\x11ThemeSyncResponse\x12:\n" +
+	"\x06themes\x18\x01 \x03(\v2\".licenhub.licence.v1.ThemeSyncItemR\x06themes\x12\x1f\n" +
+	"\vkeyset_json\x18\x02 \x01(\fR\n" +
+	"keysetJson\"=\n" +
+	"\x13ThemeAcquireRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04mode\x18\x02 \x01(\tR\x04mode\"7\n" +
+	"\x14ThemeAcquireResponse\x12\x1f\n" +
+	"\vticket_json\x18\x01 \x01(\fR\n" +
+	"ticketJson\"\xea\x01\n" +
+	"\x12ThemeReportRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12!\n" +
+	"\ffrom_version\x18\x03 \x01(\tR\vfromVersion\x12%\n" +
+	"\x0etarget_version\x18\x04 \x01(\tR\rtargetVersion\x12\x16\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12\x18\n" +
+	"\amessage\x18\a \x01(\tR\amessage\x12\x12\n" +
+	"\x04logs\x18\b \x03(\tR\x04logs\"%\n" +
+	"\x13ThemeReportResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\"Z\n" +
+	"\x16ThemeAppendLogsRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x12\n" +
+	"\x04logs\x18\x03 \x03(\tR\x04logs\")\n" +
+	"\x17ThemeAppendLogsResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok2\xd7\a\n" +
 	"\x15LicenseRuntimeService\x12V\n" +
 	"\bActivate\x12$.licenhub.licence.v1.ActivateRequest\x1a$.licenhub.licence.v1.RuntimeResponse\x12V\n" +
 	"\bValidate\x12$.licenhub.licence.v1.ValidateRequest\x1a$.licenhub.licence.v1.RuntimeResponse\x12[\n" +
@@ -5296,7 +6555,15 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\rPlanOrderRows\x12).licenhub.licence.v1.PlanOrderRowsRequest\x1a*.licenhub.licence.v1.PlanOrderRowsResponse2\xd3\x01\n" +
 	"\x15CommandRuntimeService\x12Y\n" +
 	"\x04Pull\x12'.licenhub.licence.v1.CommandPullRequest\x1a(.licenhub.licence.v1.CommandPullResponse\x12_\n" +
-	"\x06Report\x12).licenhub.licence.v1.CommandReportRequest\x1a*.licenhub.licence.v1.CommandReportResponseB<Z:github.com/inis-io/aide/licence/proto/licence/v1;licencev1b\x06proto3"
+	"\x06Report\x12).licenhub.licence.v1.CommandReportRequest\x1a*.licenhub.licence.v1.CommandReportResponse2\xc9\x04\n" +
+	"\x13ThemeRuntimeService\x12^\n" +
+	"\aCatalog\x12(.licenhub.licence.v1.ThemeCatalogRequest\x1a).licenhub.licence.v1.ThemeCatalogResponse\x12U\n" +
+	"\x04Take\x12%.licenhub.licence.v1.ThemeTakeRequest\x1a&.licenhub.licence.v1.ThemeTakeResponse\x12U\n" +
+	"\x04Sync\x12%.licenhub.licence.v1.ThemeSyncRequest\x1a&.licenhub.licence.v1.ThemeSyncResponse\x12^\n" +
+	"\aAcquire\x12(.licenhub.licence.v1.ThemeAcquireRequest\x1a).licenhub.licence.v1.ThemeAcquireResponse\x12[\n" +
+	"\x06Report\x12'.licenhub.licence.v1.ThemeReportRequest\x1a(.licenhub.licence.v1.ThemeReportResponse\x12g\n" +
+	"\n" +
+	"AppendLogs\x12+.licenhub.licence.v1.ThemeAppendLogsRequest\x1a,.licenhub.licence.v1.ThemeAppendLogsResponseB<Z:github.com/inis-io/aide/licence/proto/licence/v1;licencev1b\x06proto3"
 
 var (
 	file_licence_v1_runtime_proto_rawDescOnce sync.Once
@@ -5310,7 +6577,7 @@ func file_licence_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_licence_v1_runtime_proto_rawDescData
 }
 
-var file_licence_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 72)
+var file_licence_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
 var file_licence_v1_runtime_proto_goTypes = []any{
 	(*ActivateRequest)(nil),                   // 0: licenhub.licence.v1.ActivateRequest
 	(*ValidateRequest)(nil),                   // 1: licenhub.licence.v1.ValidateRequest
@@ -5381,12 +6648,29 @@ var file_licence_v1_runtime_proto_goTypes = []any{
 	(*CommandPullResponse)(nil),               // 66: licenhub.licence.v1.CommandPullResponse
 	(*CommandReportRequest)(nil),              // 67: licenhub.licence.v1.CommandReportRequest
 	(*CommandReportResponse)(nil),             // 68: licenhub.licence.v1.CommandReportResponse
-	nil,                                       // 69: licenhub.licence.v1.ValidateRequest.UsageEntry
-	nil,                                       // 70: licenhub.licence.v1.TenantValidateRequest.UsageEntry
-	nil,                                       // 71: licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
+	(*ThemeCatalogRequest)(nil),               // 69: licenhub.licence.v1.ThemeCatalogRequest
+	(*ThemeCatalogItem)(nil),                  // 70: licenhub.licence.v1.ThemeCatalogItem
+	(*ThemeCatalogResponse)(nil),              // 71: licenhub.licence.v1.ThemeCatalogResponse
+	(*ThemeTakeRequest)(nil),                  // 72: licenhub.licence.v1.ThemeTakeRequest
+	(*ThemeTakeVersion)(nil),                  // 73: licenhub.licence.v1.ThemeTakeVersion
+	(*ThemeTakeResponse)(nil),                 // 74: licenhub.licence.v1.ThemeTakeResponse
+	(*ThemeInstalled)(nil),                    // 75: licenhub.licence.v1.ThemeInstalled
+	(*ThemeSyncRequest)(nil),                  // 76: licenhub.licence.v1.ThemeSyncRequest
+	(*ThemeGrant)(nil),                        // 77: licenhub.licence.v1.ThemeGrant
+	(*ThemeSyncItem)(nil),                     // 78: licenhub.licence.v1.ThemeSyncItem
+	(*ThemeSyncResponse)(nil),                 // 79: licenhub.licence.v1.ThemeSyncResponse
+	(*ThemeAcquireRequest)(nil),               // 80: licenhub.licence.v1.ThemeAcquireRequest
+	(*ThemeAcquireResponse)(nil),              // 81: licenhub.licence.v1.ThemeAcquireResponse
+	(*ThemeReportRequest)(nil),                // 82: licenhub.licence.v1.ThemeReportRequest
+	(*ThemeReportResponse)(nil),               // 83: licenhub.licence.v1.ThemeReportResponse
+	(*ThemeAppendLogsRequest)(nil),            // 84: licenhub.licence.v1.ThemeAppendLogsRequest
+	(*ThemeAppendLogsResponse)(nil),           // 85: licenhub.licence.v1.ThemeAppendLogsResponse
+	nil,                                       // 86: licenhub.licence.v1.ValidateRequest.UsageEntry
+	nil,                                       // 87: licenhub.licence.v1.TenantValidateRequest.UsageEntry
+	nil,                                       // 88: licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
 }
 var file_licence_v1_runtime_proto_depIdxs = []int32{
-	69, // 0: licenhub.licence.v1.ValidateRequest.usage:type_name -> licenhub.licence.v1.ValidateRequest.UsageEntry
+	86, // 0: licenhub.licence.v1.ValidateRequest.usage:type_name -> licenhub.licence.v1.ValidateRequest.UsageEntry
 	5,  // 1: licenhub.licence.v1.ProvisionResponse.customer:type_name -> licenhub.licence.v1.ProvisionCustomerView
 	7,  // 2: licenhub.licence.v1.ProvisionResponse.conflict:type_name -> licenhub.licence.v1.ProvisionConflictView
 	6,  // 3: licenhub.licence.v1.ProvisionConflictView.current_plan:type_name -> licenhub.licence.v1.ProvisionConflictPlan
@@ -5398,9 +6682,9 @@ var file_licence_v1_runtime_proto_depIdxs = []int32{
 	26, // 9: licenhub.licence.v1.TenantSyncResponse.platform_manifest:type_name -> licenhub.licence.v1.TenantManifest
 	26, // 10: licenhub.licence.v1.TenantSyncResponse.tenant_manifest:type_name -> licenhub.licence.v1.TenantManifest
 	30, // 11: licenhub.licence.v1.TenantSearchResponse.tenants:type_name -> licenhub.licence.v1.TenantSearchItem
-	70, // 12: licenhub.licence.v1.TenantValidateRequest.usage:type_name -> licenhub.licence.v1.TenantValidateRequest.UsageEntry
+	87, // 12: licenhub.licence.v1.TenantValidateRequest.usage:type_name -> licenhub.licence.v1.TenantValidateRequest.UsageEntry
 	39, // 13: licenhub.licence.v1.ConfigConsumptionReportRequest.items:type_name -> licenhub.licence.v1.ConfigConsumptionItem
-	71, // 14: licenhub.licence.v1.ConfigPushbackPushRequest.items:type_name -> licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
+	88, // 14: licenhub.licence.v1.ConfigPushbackPushRequest.items:type_name -> licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
 	46, // 15: licenhub.licence.v1.ConfigPushbackDefinitionsRequest.groups:type_name -> licenhub.licence.v1.ConfigDefinitionGroup
 	47, // 16: licenhub.licence.v1.ConfigPushbackDefinitionsRequest.configs:type_name -> licenhub.licence.v1.ConfigDefinitionItem
 	49, // 17: licenhub.licence.v1.ConfigPushbackDefinitionsResponse.groups:type_name -> licenhub.licence.v1.ConfigPushbackDiffStats
@@ -5411,67 +6695,84 @@ var file_licence_v1_runtime_proto_depIdxs = []int32{
 	60, // 22: licenhub.licence.v1.PlanOrderResponse.order:type_name -> licenhub.licence.v1.PlanOrderItem
 	60, // 23: licenhub.licence.v1.PlanOrderRowsResponse.records:type_name -> licenhub.licence.v1.PlanOrderItem
 	65, // 24: licenhub.licence.v1.CommandPullResponse.commands:type_name -> licenhub.licence.v1.CommandTask
-	0,  // 25: licenhub.licence.v1.LicenseRuntimeService.Activate:input_type -> licenhub.licence.v1.ActivateRequest
-	1,  // 26: licenhub.licence.v1.LicenseRuntimeService.Validate:input_type -> licenhub.licence.v1.ValidateRequest
-	2,  // 27: licenhub.licence.v1.LicenseRuntimeService.Current:input_type -> licenhub.licence.v1.CurrentLicenseRequest
-	3,  // 28: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:input_type -> licenhub.licence.v1.ProvisionRequest
-	8,  // 29: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:input_type -> licenhub.licence.v1.CustomerBindRequest
-	10, // 30: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:input_type -> licenhub.licence.v1.CustomerUnbindOptionsRequest
-	13, // 31: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:input_type -> licenhub.licence.v1.CustomerUnbindChallengeRequest
-	15, // 32: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:input_type -> licenhub.licence.v1.CustomerUnbindRequest
-	17, // 33: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:input_type -> licenhub.licence.v1.CustomerBindPrepareRequest
-	20, // 34: licenhub.licence.v1.UpdateRuntimeService.Check:input_type -> licenhub.licence.v1.UpdateCheckRequest
-	22, // 35: licenhub.licence.v1.UpdateRuntimeService.Report:input_type -> licenhub.licence.v1.UpdateReportRequest
-	23, // 36: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.UpdateLogsRequest
-	25, // 37: licenhub.licence.v1.SaasRuntimeService.Sync:input_type -> licenhub.licence.v1.TenantSyncRequest
-	29, // 38: licenhub.licence.v1.SaasRuntimeService.Search:input_type -> licenhub.licence.v1.TenantSearchRequest
-	32, // 39: licenhub.licence.v1.SaasRuntimeService.Validate:input_type -> licenhub.licence.v1.TenantValidateRequest
-	33, // 40: licenhub.licence.v1.SaasRuntimeService.Current:input_type -> licenhub.licence.v1.TenantCurrentRequest
-	37, // 41: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:input_type -> licenhub.licence.v1.PlatformConfigSyncRequest
-	40, // 42: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:input_type -> licenhub.licence.v1.ConfigConsumptionReportRequest
-	42, // 43: licenhub.licence.v1.EventRuntimeService.Subscribe:input_type -> licenhub.licence.v1.EventSubscribeRequest
-	44, // 44: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:input_type -> licenhub.licence.v1.ConfigPushbackPushRequest
-	48, // 45: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:input_type -> licenhub.licence.v1.ConfigPushbackDefinitionsRequest
-	51, // 46: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:input_type -> licenhub.licence.v1.PlanCatalogRequest
-	56, // 47: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:input_type -> licenhub.licence.v1.PlanOrderCreateRequest
-	58, // 48: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:input_type -> licenhub.licence.v1.PlanOrderQueryRequest
-	59, // 49: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:input_type -> licenhub.licence.v1.PlanOrderCancelRequest
-	62, // 50: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:input_type -> licenhub.licence.v1.PlanOrderRowsRequest
-	64, // 51: licenhub.licence.v1.CommandRuntimeService.Pull:input_type -> licenhub.licence.v1.CommandPullRequest
-	67, // 52: licenhub.licence.v1.CommandRuntimeService.Report:input_type -> licenhub.licence.v1.CommandReportRequest
-	19, // 53: licenhub.licence.v1.LicenseRuntimeService.Activate:output_type -> licenhub.licence.v1.RuntimeResponse
-	19, // 54: licenhub.licence.v1.LicenseRuntimeService.Validate:output_type -> licenhub.licence.v1.RuntimeResponse
-	19, // 55: licenhub.licence.v1.LicenseRuntimeService.Current:output_type -> licenhub.licence.v1.RuntimeResponse
-	4,  // 56: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:output_type -> licenhub.licence.v1.ProvisionResponse
-	9,  // 57: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:output_type -> licenhub.licence.v1.CustomerBindResponse
-	12, // 58: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:output_type -> licenhub.licence.v1.CustomerUnbindOptionsResponse
-	14, // 59: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:output_type -> licenhub.licence.v1.CustomerUnbindChallengeResponse
-	16, // 60: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:output_type -> licenhub.licence.v1.CustomerUnbindResponse
-	18, // 61: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:output_type -> licenhub.licence.v1.CustomerBindPrepareResponse
-	21, // 62: licenhub.licence.v1.UpdateRuntimeService.Check:output_type -> licenhub.licence.v1.UpdateCheckResponse
-	24, // 63: licenhub.licence.v1.UpdateRuntimeService.Report:output_type -> licenhub.licence.v1.UpdateReportResponse
-	24, // 64: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.UpdateReportResponse
-	28, // 65: licenhub.licence.v1.SaasRuntimeService.Sync:output_type -> licenhub.licence.v1.TenantSyncResponse
-	31, // 66: licenhub.licence.v1.SaasRuntimeService.Search:output_type -> licenhub.licence.v1.TenantSearchResponse
-	34, // 67: licenhub.licence.v1.SaasRuntimeService.Validate:output_type -> licenhub.licence.v1.TenantResponse
-	34, // 68: licenhub.licence.v1.SaasRuntimeService.Current:output_type -> licenhub.licence.v1.TenantResponse
-	38, // 69: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:output_type -> licenhub.licence.v1.PlatformConfigSyncResponse
-	41, // 70: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:output_type -> licenhub.licence.v1.ConfigConsumptionReportResponse
-	43, // 71: licenhub.licence.v1.EventRuntimeService.Subscribe:output_type -> licenhub.licence.v1.EventMessage
-	45, // 72: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:output_type -> licenhub.licence.v1.ConfigPushbackPushResponse
-	50, // 73: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:output_type -> licenhub.licence.v1.ConfigPushbackDefinitionsResponse
-	55, // 74: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:output_type -> licenhub.licence.v1.PlanCatalogResponse
-	57, // 75: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:output_type -> licenhub.licence.v1.PlanOrderCreateResponse
-	61, // 76: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:output_type -> licenhub.licence.v1.PlanOrderResponse
-	61, // 77: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:output_type -> licenhub.licence.v1.PlanOrderResponse
-	63, // 78: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:output_type -> licenhub.licence.v1.PlanOrderRowsResponse
-	66, // 79: licenhub.licence.v1.CommandRuntimeService.Pull:output_type -> licenhub.licence.v1.CommandPullResponse
-	68, // 80: licenhub.licence.v1.CommandRuntimeService.Report:output_type -> licenhub.licence.v1.CommandReportResponse
-	53, // [53:81] is the sub-list for method output_type
-	25, // [25:53] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	70, // 25: licenhub.licence.v1.ThemeCatalogResponse.items:type_name -> licenhub.licence.v1.ThemeCatalogItem
+	73, // 26: licenhub.licence.v1.ThemeTakeResponse.versions:type_name -> licenhub.licence.v1.ThemeTakeVersion
+	75, // 27: licenhub.licence.v1.ThemeSyncRequest.installed:type_name -> licenhub.licence.v1.ThemeInstalled
+	77, // 28: licenhub.licence.v1.ThemeSyncItem.grant:type_name -> licenhub.licence.v1.ThemeGrant
+	78, // 29: licenhub.licence.v1.ThemeSyncResponse.themes:type_name -> licenhub.licence.v1.ThemeSyncItem
+	0,  // 30: licenhub.licence.v1.LicenseRuntimeService.Activate:input_type -> licenhub.licence.v1.ActivateRequest
+	1,  // 31: licenhub.licence.v1.LicenseRuntimeService.Validate:input_type -> licenhub.licence.v1.ValidateRequest
+	2,  // 32: licenhub.licence.v1.LicenseRuntimeService.Current:input_type -> licenhub.licence.v1.CurrentLicenseRequest
+	3,  // 33: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:input_type -> licenhub.licence.v1.ProvisionRequest
+	8,  // 34: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:input_type -> licenhub.licence.v1.CustomerBindRequest
+	10, // 35: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:input_type -> licenhub.licence.v1.CustomerUnbindOptionsRequest
+	13, // 36: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:input_type -> licenhub.licence.v1.CustomerUnbindChallengeRequest
+	15, // 37: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:input_type -> licenhub.licence.v1.CustomerUnbindRequest
+	17, // 38: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:input_type -> licenhub.licence.v1.CustomerBindPrepareRequest
+	20, // 39: licenhub.licence.v1.UpdateRuntimeService.Check:input_type -> licenhub.licence.v1.UpdateCheckRequest
+	22, // 40: licenhub.licence.v1.UpdateRuntimeService.Report:input_type -> licenhub.licence.v1.UpdateReportRequest
+	23, // 41: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.UpdateLogsRequest
+	25, // 42: licenhub.licence.v1.SaasRuntimeService.Sync:input_type -> licenhub.licence.v1.TenantSyncRequest
+	29, // 43: licenhub.licence.v1.SaasRuntimeService.Search:input_type -> licenhub.licence.v1.TenantSearchRequest
+	32, // 44: licenhub.licence.v1.SaasRuntimeService.Validate:input_type -> licenhub.licence.v1.TenantValidateRequest
+	33, // 45: licenhub.licence.v1.SaasRuntimeService.Current:input_type -> licenhub.licence.v1.TenantCurrentRequest
+	37, // 46: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:input_type -> licenhub.licence.v1.PlatformConfigSyncRequest
+	40, // 47: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:input_type -> licenhub.licence.v1.ConfigConsumptionReportRequest
+	42, // 48: licenhub.licence.v1.EventRuntimeService.Subscribe:input_type -> licenhub.licence.v1.EventSubscribeRequest
+	44, // 49: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:input_type -> licenhub.licence.v1.ConfigPushbackPushRequest
+	48, // 50: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:input_type -> licenhub.licence.v1.ConfigPushbackDefinitionsRequest
+	51, // 51: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:input_type -> licenhub.licence.v1.PlanCatalogRequest
+	56, // 52: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:input_type -> licenhub.licence.v1.PlanOrderCreateRequest
+	58, // 53: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:input_type -> licenhub.licence.v1.PlanOrderQueryRequest
+	59, // 54: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:input_type -> licenhub.licence.v1.PlanOrderCancelRequest
+	62, // 55: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:input_type -> licenhub.licence.v1.PlanOrderRowsRequest
+	64, // 56: licenhub.licence.v1.CommandRuntimeService.Pull:input_type -> licenhub.licence.v1.CommandPullRequest
+	67, // 57: licenhub.licence.v1.CommandRuntimeService.Report:input_type -> licenhub.licence.v1.CommandReportRequest
+	69, // 58: licenhub.licence.v1.ThemeRuntimeService.Catalog:input_type -> licenhub.licence.v1.ThemeCatalogRequest
+	72, // 59: licenhub.licence.v1.ThemeRuntimeService.Take:input_type -> licenhub.licence.v1.ThemeTakeRequest
+	76, // 60: licenhub.licence.v1.ThemeRuntimeService.Sync:input_type -> licenhub.licence.v1.ThemeSyncRequest
+	80, // 61: licenhub.licence.v1.ThemeRuntimeService.Acquire:input_type -> licenhub.licence.v1.ThemeAcquireRequest
+	82, // 62: licenhub.licence.v1.ThemeRuntimeService.Report:input_type -> licenhub.licence.v1.ThemeReportRequest
+	84, // 63: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.ThemeAppendLogsRequest
+	19, // 64: licenhub.licence.v1.LicenseRuntimeService.Activate:output_type -> licenhub.licence.v1.RuntimeResponse
+	19, // 65: licenhub.licence.v1.LicenseRuntimeService.Validate:output_type -> licenhub.licence.v1.RuntimeResponse
+	19, // 66: licenhub.licence.v1.LicenseRuntimeService.Current:output_type -> licenhub.licence.v1.RuntimeResponse
+	4,  // 67: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:output_type -> licenhub.licence.v1.ProvisionResponse
+	9,  // 68: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:output_type -> licenhub.licence.v1.CustomerBindResponse
+	12, // 69: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:output_type -> licenhub.licence.v1.CustomerUnbindOptionsResponse
+	14, // 70: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:output_type -> licenhub.licence.v1.CustomerUnbindChallengeResponse
+	16, // 71: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:output_type -> licenhub.licence.v1.CustomerUnbindResponse
+	18, // 72: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:output_type -> licenhub.licence.v1.CustomerBindPrepareResponse
+	21, // 73: licenhub.licence.v1.UpdateRuntimeService.Check:output_type -> licenhub.licence.v1.UpdateCheckResponse
+	24, // 74: licenhub.licence.v1.UpdateRuntimeService.Report:output_type -> licenhub.licence.v1.UpdateReportResponse
+	24, // 75: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.UpdateReportResponse
+	28, // 76: licenhub.licence.v1.SaasRuntimeService.Sync:output_type -> licenhub.licence.v1.TenantSyncResponse
+	31, // 77: licenhub.licence.v1.SaasRuntimeService.Search:output_type -> licenhub.licence.v1.TenantSearchResponse
+	34, // 78: licenhub.licence.v1.SaasRuntimeService.Validate:output_type -> licenhub.licence.v1.TenantResponse
+	34, // 79: licenhub.licence.v1.SaasRuntimeService.Current:output_type -> licenhub.licence.v1.TenantResponse
+	38, // 80: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:output_type -> licenhub.licence.v1.PlatformConfigSyncResponse
+	41, // 81: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:output_type -> licenhub.licence.v1.ConfigConsumptionReportResponse
+	43, // 82: licenhub.licence.v1.EventRuntimeService.Subscribe:output_type -> licenhub.licence.v1.EventMessage
+	45, // 83: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:output_type -> licenhub.licence.v1.ConfigPushbackPushResponse
+	50, // 84: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:output_type -> licenhub.licence.v1.ConfigPushbackDefinitionsResponse
+	55, // 85: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:output_type -> licenhub.licence.v1.PlanCatalogResponse
+	57, // 86: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:output_type -> licenhub.licence.v1.PlanOrderCreateResponse
+	61, // 87: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:output_type -> licenhub.licence.v1.PlanOrderResponse
+	61, // 88: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:output_type -> licenhub.licence.v1.PlanOrderResponse
+	63, // 89: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:output_type -> licenhub.licence.v1.PlanOrderRowsResponse
+	66, // 90: licenhub.licence.v1.CommandRuntimeService.Pull:output_type -> licenhub.licence.v1.CommandPullResponse
+	68, // 91: licenhub.licence.v1.CommandRuntimeService.Report:output_type -> licenhub.licence.v1.CommandReportResponse
+	71, // 92: licenhub.licence.v1.ThemeRuntimeService.Catalog:output_type -> licenhub.licence.v1.ThemeCatalogResponse
+	74, // 93: licenhub.licence.v1.ThemeRuntimeService.Take:output_type -> licenhub.licence.v1.ThemeTakeResponse
+	79, // 94: licenhub.licence.v1.ThemeRuntimeService.Sync:output_type -> licenhub.licence.v1.ThemeSyncResponse
+	81, // 95: licenhub.licence.v1.ThemeRuntimeService.Acquire:output_type -> licenhub.licence.v1.ThemeAcquireResponse
+	83, // 96: licenhub.licence.v1.ThemeRuntimeService.Report:output_type -> licenhub.licence.v1.ThemeReportResponse
+	85, // 97: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.ThemeAppendLogsResponse
+	64, // [64:98] is the sub-list for method output_type
+	30, // [30:64] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_licence_v1_runtime_proto_init() }
@@ -5485,9 +6786,9 @@ func file_licence_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_licence_v1_runtime_proto_rawDesc), len(file_licence_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   72,
+			NumMessages:   89,
 			NumExtensions: 0,
-			NumServices:   8,
+			NumServices:   9,
 		},
 		GoTypes:           file_licence_v1_runtime_proto_goTypes,
 		DependencyIndexes: file_licence_v1_runtime_proto_depIdxs,

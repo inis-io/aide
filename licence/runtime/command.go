@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	goruntime "runtime"
+	"strings"
 	"time"
 
 	LicenceProtocol "github.com/inis-io/aide/licence/protocol"
@@ -29,6 +30,9 @@ const (
 	CommandActionConfigRefresh = "config_refresh"
 	// CommandActionUpdateCheck - 立即检查更新（只检查，不执行升级）
 	CommandActionUpdateCheck = "update_check"
+	// CommandActionThemeSync - 立即执行主题同步（权益变化：支付交付/赠送/吊销/迁移；
+	// 载荷 {themeCode}；宿主经 Options.ThemeSyncHandler 注入主题存储的 Sync）
+	CommandActionThemeSync = "theme_sync"
 )
 
 const (
@@ -230,8 +234,28 @@ func (this *Client) dispatchCommand(ctx context.Context, task CommandTask) (outp
 		return this.commandConfigRefresh(ctx)
 	case CommandActionUpdateCheck:
 		return this.commandUpdateCheck(ctx)
+	case CommandActionThemeSync:
+		return this.commandThemeSync(ctx, task)
 	}
 	return nil, errors.New("未知指令：" + task.Action)
+}
+
+// commandThemeSync - 内置指令 theme_sync：调用宿主注入的主题存储 Sync（08 设计方案 §6.10）。
+// 未注入 ThemeSyncHandler 时返回 skipped——权威状态以周期 Sync 为准，指令只是提示。
+func (this *Client) commandThemeSync(ctx context.Context, task CommandTask) (any, error) {
+	var params struct {
+		ThemeCode string `json:"themeCode"`
+	}
+	if strings.TrimSpace(task.ParamsJSON) != "" {
+		_ = json.Unmarshal([]byte(task.ParamsJSON), &params)
+	}
+	if this.options.ThemeSyncHandler == nil {
+		return map[string]any{"skipped": true, "themeCode": params.ThemeCode}, nil
+	}
+	if err := this.options.ThemeSyncHandler(ctx, params.ThemeCode); err != nil {
+		return nil, err
+	}
+	return map[string]any{"synced": true, "themeCode": params.ThemeCode}, nil
 }
 
 // commandRuntimeInfo - 内置指令 runtime_info：返回实时运行信息快照（仅采集客户端确实持有的字段，

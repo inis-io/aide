@@ -304,3 +304,30 @@ type (
 	PlanOrderRowsResult   = LicenceRuntime.PlanOrderRowsResult
 	PlansCatalogResult    = LicenceRuntime.PlansCatalogResult
 )
+
+// ---- 主题商城运行面（08 设计方案 §6.7） ----
+
+var ErrThemeNotActivated = LicenceRuntime.ErrThemeNotActivated
+
+type (
+	ThemeCatalogItem   = LicenceRuntime.ThemeCatalogItem
+	ThemeCatalogResult = LicenceRuntime.ThemeCatalogResult
+	ThemeTakeVersion   = LicenceRuntime.ThemeTakeVersion
+	ThemeTakeResult    = LicenceRuntime.ThemeTakeResult
+	ThemeInstalled     = LicenceRuntime.ThemeInstalled
+	ThemeGrant         = LicenceRuntime.ThemeGrant
+	ThemeSyncItem      = LicenceRuntime.ThemeSyncItem
+	ThemeSyncInput     = LicenceRuntime.ThemeSyncInput
+	ThemeSyncResult    = LicenceRuntime.ThemeSyncResult
+	ThemeReportInput   = LicenceRuntime.ThemeReportInput
+	ThemePackageTarget = LicenceRuntime.ThemePackageTarget
+	ThemePackage       = LicenceRuntime.ThemePackage
+)
+
+const (
+	ThemeStateOK                  = LicenceRuntime.ThemeStateOK
+	ThemeStateEntitlementRequired = LicenceRuntime.ThemeStateEntitlementRequired
+	ThemeStateRevoked             = LicenceRuntime.ThemeStateRevoked
+	ThemeStateIncompatible        = LicenceRuntime.ThemeStateIncompatible
+	ThemeStateNotFound            = LicenceRuntime.ThemeStateNotFound
+)

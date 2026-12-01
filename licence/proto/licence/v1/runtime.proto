@@ -674,3 +674,156 @@ message CommandReportResponse {
   int64 server_time = 2;
   string message = 3;
 }
+
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
+// ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+service ThemeRuntimeService {
+  // Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
+  rpc Catalog(ThemeCatalogRequest) returns (ThemeCatalogResponse);
+  // Take - 主题详情（介绍取当前生效档案修订）
+  rpc Take(ThemeTakeRequest) returns (ThemeTakeResponse);
+  // Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
+  rpc Sync(ThemeSyncRequest) returns (ThemeSyncResponse);
+  // Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+  rpc Acquire(ThemeAcquireRequest) returns (ThemeAcquireResponse);
+  // Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
+  rpc Report(ThemeReportRequest) returns (ThemeReportResponse);
+  // AppendLogs - 安装过程日志追加
+  rpc AppendLogs(ThemeAppendLogsRequest) returns (ThemeAppendLogsResponse);
+}
+
+// ThemeCatalogRequest - 主题目录请求
+message ThemeCatalogRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string category = 3;
+  string keyword = 4;
+}
+
+// ThemeCatalogItem - 主题目录项（不含正文）
+message ThemeCatalogItem {
+  string theme_no = 1;
+  string code = 2;
+  string name = 3;
+  string summary = 4;
+  repeated string covers = 5;
+  string category = 6;
+  bool is_free = 7;
+  double price = 8;            // 标价（元）
+  string latest_version = 9;
+  bool trial_enabled = 10;
+  bool owned = 11;             // 本证是否已拥有（含免费领取/已购）
+}
+
+// ThemeCatalogResponse - 主题目录响应
+message ThemeCatalogResponse {
+  repeated ThemeCatalogItem items = 1;
+  int64 count = 2;
+  int32 page = 3;
+}
+
+// ThemeTakeRequest - 主题详情请求
+message ThemeTakeRequest {
+  string code = 1;
+}
+
+// ThemeTakeVersion - 近期版本说明
+message ThemeTakeVersion {
+  string version = 1;
+  string changelog = 2;
+  int64 released_at = 3;
+  string host_range = 4;
+}
+
+// ThemeTakeResponse - 主题详情响应
+message ThemeTakeResponse {
+  string theme_no = 1;
+  string code = 2;
+  string name = 3;
+  string summary = 4;
+  string content = 5;
+  repeated string covers = 6;
+  string preview_url = 7;
+  string category = 8;
+  string license_note = 9;
+  bool is_free = 10;
+  double price = 11;           // 标价（元）
+  repeated ThemeTakeVersion versions = 12;
+}
+
+// ThemeInstalled - 已装主题上报项
+message ThemeInstalled {
+  string code = 1;
+  string version = 2;
+  bool active = 3;
+}
+
+// ThemeSyncRequest - 主题同步请求
+message ThemeSyncRequest {
+  string host_version = 1;
+  repeated ThemeInstalled installed = 2;
+}
+
+// ThemeGrant - 站点权益摘要
+message ThemeGrant {
+  string mode = 1;       // full / trial
+  string source = 2;     // purchase / free / grant / trial
+  int64 expires_at = 3;  // 试用到期（毫秒，0 = 永久）
+}
+
+// ThemeSyncItem - 逐主题同步结果
+message ThemeSyncItem {
+  string code = 1;
+  string state = 2;            // ok / entitlement_required / revoked / incompatible / not_found
+  ThemeGrant grant = 3;
+  string installed_state = 4;  // ok / yanked / blocked / deprecated
+  bytes ticket_json = 5;       // 已装版本授权清单原始 JSON（信封 {payload,signature,keyVersion}）
+  bytes update_ticket_json = 6;// 可升级版本授权清单原始 JSON
+}
+
+// ThemeSyncResponse - 主题同步响应
+message ThemeSyncResponse {
+  repeated ThemeSyncItem themes = 1;
+  bytes keyset_json = 2;  // bootstrap 根签名的 keyset 原始 JSON
+}
+
+// ThemeAcquireRequest - 领取请求
+message ThemeAcquireRequest {
+  string code = 1;
+  string mode = 2;  // free（默认）/ trial（交易能力上线后开放）
+}
+
+// ThemeAcquireResponse - 领取响应
+message ThemeAcquireResponse {
+  bytes ticket_json = 1;  // 主题授权清单原始 JSON
+}
+
+// ThemeReportRequest - 安装结果上报请求
+message ThemeReportRequest {
+  string code = 1;
+  string version = 2;
+  string from_version = 3;
+  string target_version = 4;
+  bool active = 5;
+  string status = 6;   // success / failed
+  string message = 7;
+  repeated string logs = 8;
+}
+
+// ThemeReportResponse - 安装结果上报响应
+message ThemeReportResponse {
+  bool ok = 1;
+}
+
+// ThemeAppendLogsRequest - 过程日志请求
+message ThemeAppendLogsRequest {
+  string code = 1;
+  string version = 2;
+  repeated string logs = 3;
+}
+
+// ThemeAppendLogsResponse - 过程日志响应
+message ThemeAppendLogsResponse {
+  bool ok = 1;
+}

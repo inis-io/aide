@@ -1692,3 +1692,315 @@ var CommandRuntimeService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "licence/v1/runtime.proto",
 }
+
+const (
+	ThemeRuntimeService_Catalog_FullMethodName    = "/licenhub.licence.v1.ThemeRuntimeService/Catalog"
+	ThemeRuntimeService_Take_FullMethodName       = "/licenhub.licence.v1.ThemeRuntimeService/Take"
+	ThemeRuntimeService_Sync_FullMethodName       = "/licenhub.licence.v1.ThemeRuntimeService/Sync"
+	ThemeRuntimeService_Acquire_FullMethodName    = "/licenhub.licence.v1.ThemeRuntimeService/Acquire"
+	ThemeRuntimeService_Report_FullMethodName     = "/licenhub.licence.v1.ThemeRuntimeService/Report"
+	ThemeRuntimeService_AppendLogs_FullMethodName = "/licenhub.licence.v1.ThemeRuntimeService/AppendLogs"
+)
+
+// ThemeRuntimeServiceClient is the client API for ThemeRuntimeService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
+// ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+type ThemeRuntimeServiceClient interface {
+	// Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
+	Catalog(ctx context.Context, in *ThemeCatalogRequest, opts ...grpc.CallOption) (*ThemeCatalogResponse, error)
+	// Take - 主题详情（介绍取当前生效档案修订）
+	Take(ctx context.Context, in *ThemeTakeRequest, opts ...grpc.CallOption) (*ThemeTakeResponse, error)
+	// Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
+	Sync(ctx context.Context, in *ThemeSyncRequest, opts ...grpc.CallOption) (*ThemeSyncResponse, error)
+	// Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+	Acquire(ctx context.Context, in *ThemeAcquireRequest, opts ...grpc.CallOption) (*ThemeAcquireResponse, error)
+	// Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
+	Report(ctx context.Context, in *ThemeReportRequest, opts ...grpc.CallOption) (*ThemeReportResponse, error)
+	// AppendLogs - 安装过程日志追加
+	AppendLogs(ctx context.Context, in *ThemeAppendLogsRequest, opts ...grpc.CallOption) (*ThemeAppendLogsResponse, error)
+}
+
+type themeRuntimeServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewThemeRuntimeServiceClient(cc grpc.ClientConnInterface) ThemeRuntimeServiceClient {
+	return &themeRuntimeServiceClient{cc}
+}
+
+func (c *themeRuntimeServiceClient) Catalog(ctx context.Context, in *ThemeCatalogRequest, opts ...grpc.CallOption) (*ThemeCatalogResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeCatalogResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_Catalog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) Take(ctx context.Context, in *ThemeTakeRequest, opts ...grpc.CallOption) (*ThemeTakeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeTakeResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_Take_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) Sync(ctx context.Context, in *ThemeSyncRequest, opts ...grpc.CallOption) (*ThemeSyncResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeSyncResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_Sync_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) Acquire(ctx context.Context, in *ThemeAcquireRequest, opts ...grpc.CallOption) (*ThemeAcquireResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeAcquireResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_Acquire_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) Report(ctx context.Context, in *ThemeReportRequest, opts ...grpc.CallOption) (*ThemeReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeReportResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_Report_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) AppendLogs(ctx context.Context, in *ThemeAppendLogsRequest, opts ...grpc.CallOption) (*ThemeAppendLogsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeAppendLogsResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_AppendLogs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ThemeRuntimeServiceServer is the server API for ThemeRuntimeService service.
+// All implementations must embed UnimplementedThemeRuntimeServiceServer
+// for forward compatibility.
+//
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
+// ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+type ThemeRuntimeServiceServer interface {
+	// Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
+	Catalog(context.Context, *ThemeCatalogRequest) (*ThemeCatalogResponse, error)
+	// Take - 主题详情（介绍取当前生效档案修订）
+	Take(context.Context, *ThemeTakeRequest) (*ThemeTakeResponse, error)
+	// Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
+	Sync(context.Context, *ThemeSyncRequest) (*ThemeSyncResponse, error)
+	// Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+	Acquire(context.Context, *ThemeAcquireRequest) (*ThemeAcquireResponse, error)
+	// Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
+	Report(context.Context, *ThemeReportRequest) (*ThemeReportResponse, error)
+	// AppendLogs - 安装过程日志追加
+	AppendLogs(context.Context, *ThemeAppendLogsRequest) (*ThemeAppendLogsResponse, error)
+	mustEmbedUnimplementedThemeRuntimeServiceServer()
+}
+
+// UnimplementedThemeRuntimeServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedThemeRuntimeServiceServer struct{}
+
+func (UnimplementedThemeRuntimeServiceServer) Catalog(context.Context, *ThemeCatalogRequest) (*ThemeCatalogResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Catalog not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) Take(context.Context, *ThemeTakeRequest) (*ThemeTakeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Take not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) Sync(context.Context, *ThemeSyncRequest) (*ThemeSyncResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Sync not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) Acquire(context.Context, *ThemeAcquireRequest) (*ThemeAcquireResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Acquire not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) Report(context.Context, *ThemeReportRequest) (*ThemeReportResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Report not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) AppendLogs(context.Context, *ThemeAppendLogsRequest) (*ThemeAppendLogsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AppendLogs not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) mustEmbedUnimplementedThemeRuntimeServiceServer() {}
+func (UnimplementedThemeRuntimeServiceServer) testEmbeddedByValue()                             {}
+
+// UnsafeThemeRuntimeServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ThemeRuntimeServiceServer will
+// result in compilation errors.
+type UnsafeThemeRuntimeServiceServer interface {
+	mustEmbedUnimplementedThemeRuntimeServiceServer()
+}
+
+func RegisterThemeRuntimeServiceServer(s grpc.ServiceRegistrar, srv ThemeRuntimeServiceServer) {
+	// If the following call pancis, it indicates UnimplementedThemeRuntimeServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ThemeRuntimeService_ServiceDesc, srv)
+}
+
+func _ThemeRuntimeService_Catalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeCatalogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).Catalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_Catalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).Catalog(ctx, req.(*ThemeCatalogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_Take_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeTakeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).Take(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_Take_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).Take(ctx, req.(*ThemeTakeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_Sync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeSyncRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).Sync(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_Sync_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).Sync(ctx, req.(*ThemeSyncRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_Acquire_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeAcquireRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).Acquire(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_Acquire_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).Acquire(ctx, req.(*ThemeAcquireRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_Report_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).Report(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_Report_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).Report(ctx, req.(*ThemeReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_AppendLogs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeAppendLogsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).AppendLogs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_AppendLogs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).AppendLogs(ctx, req.(*ThemeAppendLogsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// ThemeRuntimeService_ServiceDesc is the grpc.ServiceDesc for ThemeRuntimeService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ThemeRuntimeService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "licenhub.licence.v1.ThemeRuntimeService",
+	HandlerType: (*ThemeRuntimeServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Catalog",
+			Handler:    _ThemeRuntimeService_Catalog_Handler,
+		},
+		{
+			MethodName: "Take",
+			Handler:    _ThemeRuntimeService_Take_Handler,
+		},
+		{
+			MethodName: "Sync",
+			Handler:    _ThemeRuntimeService_Sync_Handler,
+		},
+		{
+			MethodName: "Acquire",
+			Handler:    _ThemeRuntimeService_Acquire_Handler,
+		},
+		{
+			MethodName: "Report",
+			Handler:    _ThemeRuntimeService_Report_Handler,
+		},
+		{
+			MethodName: "AppendLogs",
+			Handler:    _ThemeRuntimeService_AppendLogs_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "licence/v1/runtime.proto",
+}

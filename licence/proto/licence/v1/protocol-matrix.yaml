@@ -67,6 +67,23 @@ runtime:
   # runtime_info / license_refresh / config_refresh / update_check；回执幂等 = command_no 终态先入先赢。
   - [Client.PullCommands, POST, /api/v1/commands/pull, CommandRuntimeService/Pull, activation-sign-v1, "", instance_command, read, normal, true]
   - [Client.ReportCommand, POST, /api/v1/commands/report, CommandRuntimeService/Report, activation-sign-v1, "", instance_command, write, normal, true]
+  # 主题商城运行面（08 设计方案 §6.7 / 08-1 §4.6）：凭证与模糊 NotFound 同许可证口径；
+  # ThemeTicket 与 keyset 均为原始 JSON 字节（bytes 字段），禁止经 protobuf 重序列化后验签。
+  - [Client.ThemeCatalog, GET, /api/v1/themes/catalog, ThemeRuntimeService/Catalog, activation-sign-v1, "", theme, read, normal, true]
+  - [Client.ThemeTake, GET, /api/v1/themes/take, ThemeRuntimeService/Take, activation-sign-v1, "", theme, read, normal, true]
+  # Sync 兼心跳（回写安装态 last_seen_at），可重放；state=not_found 为不泄露存在性的模糊码。
+  - [Client.ThemeSync, POST, /api/v1/themes/sync, ThemeRuntimeService/Sync, activation-sign-v1, "", theme, write, normal, true, "keyset"]
+  # 领取免费主题：已有权益原样返回（可重放）；trial 随交易能力上线。
+  - [Client.ThemeAcquire, POST, /api/v1/themes/acquire, ThemeRuntimeService/Acquire, activation-sign-v1, "", theme, write, normal, true]
+  - [Client.ThemeReport, POST, /api/v1/themes/report, ThemeRuntimeService/Report, activation-sign-v1, "", theme, write, normal, true]
+  - [Client.ThemeAppendLogs, POST, /api/v1/themes/logs, ThemeRuntimeService/AppendLogs, activation-sign-v1, "", theme, write, normal, true]
+  # 主题包下载属文件传输例外（同发布物下载）：HTTP 走清单内 URL / GET /api/v1/themes/download
+  # （activation-sign-v1，权益校验后回二进制流），gRPC 豁免——不经 protobuf 包装二进制。
+  # 结构化登记见本文件末尾 http_only 段（不由 gRPC 服务承载，故不占运行面行）。
+http_only:
+  # 文件传输豁免（08-1 §4.7）：gRPC 传输的客户端同样走 HTTP；鉴权 activation-sign-v1，
+  # 响应 X-License-Sha256 与清单 package.sha256 双向复核。
+  - [Client.DownloadThemePackage, GET, /api/v1/themes/download, -, activation-sign-v1, "", theme, read, normal, true, "versionNo,sha256"]
 admin:
   # 管理面 gRPC 统一走通用 AdminRequest{json}/AdminResponse{code,message,data_json} 信封，
   # proto 不为单个业务动作建专用字段；菜单类参数（如 menuKind、projectId/tenantIds）经
