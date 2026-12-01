@@ -310,18 +310,22 @@ type (
 var ErrThemeNotActivated = LicenceRuntime.ErrThemeNotActivated
 
 type (
-	ThemeCatalogItem   = LicenceRuntime.ThemeCatalogItem
-	ThemeCatalogResult = LicenceRuntime.ThemeCatalogResult
-	ThemeTakeVersion   = LicenceRuntime.ThemeTakeVersion
-	ThemeTakeResult    = LicenceRuntime.ThemeTakeResult
-	ThemeInstalled     = LicenceRuntime.ThemeInstalled
-	ThemeGrant         = LicenceRuntime.ThemeGrant
-	ThemeSyncItem      = LicenceRuntime.ThemeSyncItem
-	ThemeSyncInput     = LicenceRuntime.ThemeSyncInput
-	ThemeSyncResult    = LicenceRuntime.ThemeSyncResult
-	ThemeReportInput   = LicenceRuntime.ThemeReportInput
-	ThemePackageTarget = LicenceRuntime.ThemePackageTarget
-	ThemePackage       = LicenceRuntime.ThemePackage
+	ThemeCatalogItem       = LicenceRuntime.ThemeCatalogItem
+	ThemeCatalogResult     = LicenceRuntime.ThemeCatalogResult
+	ThemeTakeVersion       = LicenceRuntime.ThemeTakeVersion
+	ThemeTakeResult        = LicenceRuntime.ThemeTakeResult
+	ThemeInstalled         = LicenceRuntime.ThemeInstalled
+	ThemeGrant             = LicenceRuntime.ThemeGrant
+	ThemeSyncItem          = LicenceRuntime.ThemeSyncItem
+	ThemeSyncInput         = LicenceRuntime.ThemeSyncInput
+	ThemeSyncResult        = LicenceRuntime.ThemeSyncResult
+	ThemeReportInput       = LicenceRuntime.ThemeReportInput
+	ThemePackageTarget     = LicenceRuntime.ThemePackageTarget
+	ThemePackage           = LicenceRuntime.ThemePackage
+	ThemeOrder             = LicenceRuntime.ThemeOrder
+	ThemeOrderCreateInput  = LicenceRuntime.ThemeOrderCreateInput
+	ThemeOrderCreateResult = LicenceRuntime.ThemeOrderCreateResult
+	ThemeOrderRowsResult   = LicenceRuntime.ThemeOrderRowsResult
 )
 
 const (
@@ -330,4 +334,10 @@ const (
 	ThemeStateRevoked             = LicenceRuntime.ThemeStateRevoked
 	ThemeStateIncompatible        = LicenceRuntime.ThemeStateIncompatible
 	ThemeStateNotFound            = LicenceRuntime.ThemeStateNotFound
+
+	ThemeOrderStatusPending   = LicenceRuntime.ThemeOrderStatusPending
+	ThemeOrderStatusPaid      = LicenceRuntime.ThemeOrderStatusPaid
+	ThemeOrderStatusCancelled = LicenceRuntime.ThemeOrderStatusCancelled
+	ThemeOrderStatusClosed    = LicenceRuntime.ThemeOrderStatusClosed
+	ThemeOrderStatusRefunded  = LicenceRuntime.ThemeOrderStatusRefunded
 )

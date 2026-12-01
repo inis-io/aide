@@ -1694,21 +1694,26 @@ var CommandRuntimeService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	ThemeRuntimeService_Catalog_FullMethodName    = "/licenhub.licence.v1.ThemeRuntimeService/Catalog"
-	ThemeRuntimeService_Take_FullMethodName       = "/licenhub.licence.v1.ThemeRuntimeService/Take"
-	ThemeRuntimeService_Sync_FullMethodName       = "/licenhub.licence.v1.ThemeRuntimeService/Sync"
-	ThemeRuntimeService_Acquire_FullMethodName    = "/licenhub.licence.v1.ThemeRuntimeService/Acquire"
-	ThemeRuntimeService_Report_FullMethodName     = "/licenhub.licence.v1.ThemeRuntimeService/Report"
-	ThemeRuntimeService_AppendLogs_FullMethodName = "/licenhub.licence.v1.ThemeRuntimeService/AppendLogs"
+	ThemeRuntimeService_Catalog_FullMethodName     = "/licenhub.licence.v1.ThemeRuntimeService/Catalog"
+	ThemeRuntimeService_Take_FullMethodName        = "/licenhub.licence.v1.ThemeRuntimeService/Take"
+	ThemeRuntimeService_Sync_FullMethodName        = "/licenhub.licence.v1.ThemeRuntimeService/Sync"
+	ThemeRuntimeService_Acquire_FullMethodName     = "/licenhub.licence.v1.ThemeRuntimeService/Acquire"
+	ThemeRuntimeService_Report_FullMethodName      = "/licenhub.licence.v1.ThemeRuntimeService/Report"
+	ThemeRuntimeService_AppendLogs_FullMethodName  = "/licenhub.licence.v1.ThemeRuntimeService/AppendLogs"
+	ThemeRuntimeService_OrderCreate_FullMethodName = "/licenhub.licence.v1.ThemeRuntimeService/OrderCreate"
+	ThemeRuntimeService_OrderQuery_FullMethodName  = "/licenhub.licence.v1.ThemeRuntimeService/OrderQuery"
+	ThemeRuntimeService_OrderCancel_FullMethodName = "/licenhub.licence.v1.ThemeRuntimeService/OrderCancel"
+	ThemeRuntimeService_OrderRows_FullMethodName   = "/licenhub.licence.v1.ThemeRuntimeService/OrderRows"
 )
 
 // ThemeRuntimeServiceClient is the client API for ThemeRuntimeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志 + 主题订单（下单/查单/取消/分页）。
 // 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
 // ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+// 金额线上一律 double 元（服务端内部为万分，边界换算由服务端负责），错误语义同套餐订单。
 type ThemeRuntimeServiceClient interface {
 	// Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
 	Catalog(ctx context.Context, in *ThemeCatalogRequest, opts ...grpc.CallOption) (*ThemeCatalogResponse, error)
@@ -1716,12 +1721,21 @@ type ThemeRuntimeServiceClient interface {
 	Take(ctx context.Context, in *ThemeTakeRequest, opts ...grpc.CallOption) (*ThemeTakeResponse, error)
 	// Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
 	Sync(ctx context.Context, in *ThemeSyncRequest, opts ...grpc.CallOption) (*ThemeSyncResponse, error)
-	// Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+	// Acquire - 领取免费主题（mode=free）/ 试用（mode=trial，随交易能力开放）
 	Acquire(ctx context.Context, in *ThemeAcquireRequest, opts ...grpc.CallOption) (*ThemeAcquireResponse, error)
 	// Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
 	Report(ctx context.Context, in *ThemeReportRequest, opts ...grpc.CallOption) (*ThemeReportResponse, error)
 	// AppendLogs - 安装过程日志追加
 	AppendLogs(ctx context.Context, in *ThemeAppendLogsRequest, opts ...grpc.CallOption) (*ThemeAppendLogsResponse, error)
+	// OrderCreate - 主题下单（付费主题购买，目标 = 本实例所属许可证；
+	// 幂等键 = request_id，同时经 metadata x-request-id 透传，重试返回既有订单）
+	OrderCreate(ctx context.Context, in *ThemeOrderCreateRequest, opts ...grpc.CallOption) (*ThemeOrderCreateResponse, error)
+	// OrderQuery - 查单（按订单号，仅本证订单；他证订单模糊 NotFound）
+	OrderQuery(ctx context.Context, in *ThemeOrderQueryRequest, opts ...grpc.CallOption) (*ThemeOrderResponse, error)
+	// OrderCancel - 取消订单（仅 pending；非 pending 返回 FailedPrecondition/INVALID_STATE）
+	OrderCancel(ctx context.Context, in *ThemeOrderCancelRequest, opts ...grpc.CallOption) (*ThemeOrderResponse, error)
+	// OrderRows - 本证订单分页（create_at 倒序）
+	OrderRows(ctx context.Context, in *ThemeOrderRowsRequest, opts ...grpc.CallOption) (*ThemeOrderRowsResponse, error)
 }
 
 type themeRuntimeServiceClient struct {
@@ -1792,13 +1806,54 @@ func (c *themeRuntimeServiceClient) AppendLogs(ctx context.Context, in *ThemeApp
 	return out, nil
 }
 
+func (c *themeRuntimeServiceClient) OrderCreate(ctx context.Context, in *ThemeOrderCreateRequest, opts ...grpc.CallOption) (*ThemeOrderCreateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeOrderCreateResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_OrderCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) OrderQuery(ctx context.Context, in *ThemeOrderQueryRequest, opts ...grpc.CallOption) (*ThemeOrderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeOrderResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_OrderQuery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) OrderCancel(ctx context.Context, in *ThemeOrderCancelRequest, opts ...grpc.CallOption) (*ThemeOrderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeOrderResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_OrderCancel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *themeRuntimeServiceClient) OrderRows(ctx context.Context, in *ThemeOrderRowsRequest, opts ...grpc.CallOption) (*ThemeOrderRowsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ThemeOrderRowsResponse)
+	err := c.cc.Invoke(ctx, ThemeRuntimeService_OrderRows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ThemeRuntimeServiceServer is the server API for ThemeRuntimeService service.
 // All implementations must embed UnimplementedThemeRuntimeServiceServer
 // for forward compatibility.
 //
-// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志 + 主题订单（下单/查单/取消/分页）。
 // 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
 // ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+// 金额线上一律 double 元（服务端内部为万分，边界换算由服务端负责），错误语义同套餐订单。
 type ThemeRuntimeServiceServer interface {
 	// Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
 	Catalog(context.Context, *ThemeCatalogRequest) (*ThemeCatalogResponse, error)
@@ -1806,12 +1861,21 @@ type ThemeRuntimeServiceServer interface {
 	Take(context.Context, *ThemeTakeRequest) (*ThemeTakeResponse, error)
 	// Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
 	Sync(context.Context, *ThemeSyncRequest) (*ThemeSyncResponse, error)
-	// Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+	// Acquire - 领取免费主题（mode=free）/ 试用（mode=trial，随交易能力开放）
 	Acquire(context.Context, *ThemeAcquireRequest) (*ThemeAcquireResponse, error)
 	// Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
 	Report(context.Context, *ThemeReportRequest) (*ThemeReportResponse, error)
 	// AppendLogs - 安装过程日志追加
 	AppendLogs(context.Context, *ThemeAppendLogsRequest) (*ThemeAppendLogsResponse, error)
+	// OrderCreate - 主题下单（付费主题购买，目标 = 本实例所属许可证；
+	// 幂等键 = request_id，同时经 metadata x-request-id 透传，重试返回既有订单）
+	OrderCreate(context.Context, *ThemeOrderCreateRequest) (*ThemeOrderCreateResponse, error)
+	// OrderQuery - 查单（按订单号，仅本证订单；他证订单模糊 NotFound）
+	OrderQuery(context.Context, *ThemeOrderQueryRequest) (*ThemeOrderResponse, error)
+	// OrderCancel - 取消订单（仅 pending；非 pending 返回 FailedPrecondition/INVALID_STATE）
+	OrderCancel(context.Context, *ThemeOrderCancelRequest) (*ThemeOrderResponse, error)
+	// OrderRows - 本证订单分页（create_at 倒序）
+	OrderRows(context.Context, *ThemeOrderRowsRequest) (*ThemeOrderRowsResponse, error)
 	mustEmbedUnimplementedThemeRuntimeServiceServer()
 }
 
@@ -1839,6 +1903,18 @@ func (UnimplementedThemeRuntimeServiceServer) Report(context.Context, *ThemeRepo
 }
 func (UnimplementedThemeRuntimeServiceServer) AppendLogs(context.Context, *ThemeAppendLogsRequest) (*ThemeAppendLogsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AppendLogs not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) OrderCreate(context.Context, *ThemeOrderCreateRequest) (*ThemeOrderCreateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OrderCreate not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) OrderQuery(context.Context, *ThemeOrderQueryRequest) (*ThemeOrderResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OrderQuery not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) OrderCancel(context.Context, *ThemeOrderCancelRequest) (*ThemeOrderResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OrderCancel not implemented")
+}
+func (UnimplementedThemeRuntimeServiceServer) OrderRows(context.Context, *ThemeOrderRowsRequest) (*ThemeOrderRowsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OrderRows not implemented")
 }
 func (UnimplementedThemeRuntimeServiceServer) mustEmbedUnimplementedThemeRuntimeServiceServer() {}
 func (UnimplementedThemeRuntimeServiceServer) testEmbeddedByValue()                             {}
@@ -1969,6 +2045,78 @@ func _ThemeRuntimeService_AppendLogs_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ThemeRuntimeService_OrderCreate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeOrderCreateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).OrderCreate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_OrderCreate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).OrderCreate(ctx, req.(*ThemeOrderCreateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_OrderQuery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeOrderQueryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).OrderQuery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_OrderQuery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).OrderQuery(ctx, req.(*ThemeOrderQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_OrderCancel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeOrderCancelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).OrderCancel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_OrderCancel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).OrderCancel(ctx, req.(*ThemeOrderCancelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThemeRuntimeService_OrderRows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThemeOrderRowsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThemeRuntimeServiceServer).OrderRows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThemeRuntimeService_OrderRows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThemeRuntimeServiceServer).OrderRows(ctx, req.(*ThemeOrderRowsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ThemeRuntimeService_ServiceDesc is the grpc.ServiceDesc for ThemeRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1999,6 +2147,22 @@ var ThemeRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AppendLogs",
 			Handler:    _ThemeRuntimeService_AppendLogs_Handler,
+		},
+		{
+			MethodName: "OrderCreate",
+			Handler:    _ThemeRuntimeService_OrderCreate_Handler,
+		},
+		{
+			MethodName: "OrderQuery",
+			Handler:    _ThemeRuntimeService_OrderQuery_Handler,
+		},
+		{
+			MethodName: "OrderCancel",
+			Handler:    _ThemeRuntimeService_OrderCancel_Handler,
+		},
+		{
+			MethodName: "OrderRows",
+			Handler:    _ThemeRuntimeService_OrderRows_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

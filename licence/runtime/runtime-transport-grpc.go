@@ -2025,6 +2025,29 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 	return this.roundTripTheme(ctx, method, path, requestURI, body, withSign)
 }
 
+// themeOrderCreateBody - 主题下单请求体（requestId 与凭证族的关系：体字段 + metadata 双通道同值）
+type themeOrderCreateBody struct {
+	Code      string `json:"code"`
+	RequestId string `json:"requestId"`
+}
+
+// themeOrderNoBody - 主题查单/取消请求体
+type themeOrderNoBody struct {
+	OrderNo string `json:"orderNo"`
+}
+
+// themeOrderItemMap - 主题订单 proto → 信封条目（8 字段恒全量输出，与 HTTP 侧订单对象同形）
+func themeOrderItemMap(item *licencev1.ThemeOrderItem) map[string]any {
+	if item == nil {
+		return nil
+	}
+	return map[string]any{
+		"orderNo": item.GetOrderNo(), "themeCode": item.GetThemeCode(), "themeName": item.GetThemeName(),
+		"amount": item.GetAmount(), "status": item.GetStatus(), "payUrl": item.GetPayUrl(),
+		"paidAt": item.GetPaidAt(), "createAt": item.GetCreateAt(),
+	}
+}
+
 // roundTripTheme - 主题商城运行面 gRPC 分支（RoundTrip → roundTripExtended → roundTripStar → roundTripPlan → 本函数）。
 func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, path, requestURI string, body []byte, withSign bool) (int, []byte, error) {
 	theme := licencev1.NewThemeRuntimeServiceClient(this.conn)
@@ -2202,6 +2225,84 @@ func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, pa
 			return planFailureEnvelope(err)
 		}
 		return planEnvelope(map[string]any{"ok": response.GetOk()})
+
+	case http.MethodPost + " /api/v1/theme-orders/create":
+		var input themeOrderCreateBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeOrderCreateRequest{Code: input.Code, RequestId: input.RequestId}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_OrderCreate_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.OrderCreate(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		return planEnvelope(map[string]any{
+			"orderNo": response.GetOrderNo(), "amount": response.GetAmount(),
+			"payUrl": response.GetPayUrl(), "expiredAt": response.GetExpiredAt(),
+			"status": response.GetStatus(),
+		})
+
+	case http.MethodPost + " /api/v1/theme-orders/query":
+		var input themeOrderNoBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeOrderQueryRequest{OrderNo: input.OrderNo}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_OrderQuery_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.OrderQuery(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		return planEnvelope(themeOrderItemMap(response.GetOrder()))
+
+	case http.MethodPost + " /api/v1/theme-orders/cancel":
+		var input themeOrderNoBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeOrderCancelRequest{OrderNo: input.OrderNo}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_OrderCancel_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.OrderCancel(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		return planEnvelope(themeOrderItemMap(response.GetOrder()))
+
+	case http.MethodGet + " /api/v1/theme-orders/rows":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.ThemeOrderRowsRequest{Page: int32(cast.ToInt(parsed.Query().Get("page")))}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_OrderRows_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := theme.OrderRows(callCtx, request)
+		if err != nil {
+			return planFailureEnvelope(err)
+		}
+		records := make([]map[string]any, 0, len(response.GetRecords()))
+		for _, item := range response.GetRecords() {
+			records = append(records, themeOrderItemMap(item))
+		}
+		return planEnvelope(map[string]any{
+			"records": records, "count": response.GetCount(), "page": response.GetPage(),
+		})
 	}
 	return 0, nil, errorsNewUnsupported(method, requestURI)
 }

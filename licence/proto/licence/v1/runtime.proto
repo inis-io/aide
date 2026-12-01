@@ -675,9 +675,10 @@ message CommandReportResponse {
   string message = 3;
 }
 
-// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志。
+// ThemeRuntimeService - 主题商城运行面（实例侧）：目录/详情/同步/领取/上报/过程日志 + 主题订单（下单/查单/取消/分页）。
 // 身份边界 = activation token 凭证闸门（同许可证/套餐运行面）；他证资源模糊 NotFound。
 // ThemeTicket 与 keyset 以原始 JSON 字节传递（bytes 字段），禁止经 protobuf 重序列化后验签。
+// 金额线上一律 double 元（服务端内部为万分，边界换算由服务端负责），错误语义同套餐订单。
 service ThemeRuntimeService {
   // Catalog - 本项目在售主题分页（附本证权益标记，不含正文）
   rpc Catalog(ThemeCatalogRequest) returns (ThemeCatalogResponse);
@@ -685,12 +686,21 @@ service ThemeRuntimeService {
   rpc Take(ThemeTakeRequest) returns (ThemeTakeResponse);
   // Sync - 上报已装主题，换取授权清单与可用更新（五件套：state/grant/installedState/ticket/update）
   rpc Sync(ThemeSyncRequest) returns (ThemeSyncResponse);
-  // Acquire - 领取免费主题（mode=free；trial 随交易能力上线）
+  // Acquire - 领取免费主题（mode=free）/ 试用（mode=trial，随交易能力开放）
   rpc Acquire(ThemeAcquireRequest) returns (ThemeAcquireResponse);
   // Report - 安装/升级/回滚/卸载结果上报（维护安装态与升级记录）
   rpc Report(ThemeReportRequest) returns (ThemeReportResponse);
   // AppendLogs - 安装过程日志追加
   rpc AppendLogs(ThemeAppendLogsRequest) returns (ThemeAppendLogsResponse);
+  // OrderCreate - 主题下单（付费主题购买，目标 = 本实例所属许可证；
+  // 幂等键 = request_id，同时经 metadata x-request-id 透传，重试返回既有订单）
+  rpc OrderCreate(ThemeOrderCreateRequest) returns (ThemeOrderCreateResponse);
+  // OrderQuery - 查单（按订单号，仅本证订单；他证订单模糊 NotFound）
+  rpc OrderQuery(ThemeOrderQueryRequest) returns (ThemeOrderResponse);
+  // OrderCancel - 取消订单（仅 pending；非 pending 返回 FailedPrecondition/INVALID_STATE）
+  rpc OrderCancel(ThemeOrderCancelRequest) returns (ThemeOrderResponse);
+  // OrderRows - 本证订单分页（create_at 倒序）
+  rpc OrderRows(ThemeOrderRowsRequest) returns (ThemeOrderRowsResponse);
 }
 
 // ThemeCatalogRequest - 主题目录请求
@@ -791,7 +801,7 @@ message ThemeSyncResponse {
 // ThemeAcquireRequest - 领取请求
 message ThemeAcquireRequest {
   string code = 1;
-  string mode = 2;  // free（默认）/ trial（交易能力上线后开放）
+  string mode = 2;  // free（默认）/ trial（主题开启试用时可用；每证每主题一次，仅预览）
 }
 
 // ThemeAcquireResponse - 领取响应
@@ -826,4 +836,59 @@ message ThemeAppendLogsRequest {
 // ThemeAppendLogsResponse - 过程日志响应
 message ThemeAppendLogsResponse {
   bool ok = 1;
+}
+
+// ThemeOrderCreateRequest - 主题下单请求（目标许可证 = 凭证定位的本实例所属许可证）
+message ThemeOrderCreateRequest {
+  string code = 1;        // 主题 code（付费主题）
+  string request_id = 2;  // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按许可证+request_id 去重）
+}
+
+// ThemeOrderCreateResponse - 主题下单回执
+message ThemeOrderCreateResponse {
+  string order_no = 1;
+  double amount = 2;      // 应付金额（元）
+  string pay_url = 3;     // inis-pay 收银台链接
+  int64 expired_at = 4;   // 收银台过期时间（毫秒）
+  string status = 5;      // 订单状态（request_id 幂等重放返回既有订单时可能已是 paid；v0.9.49 追加）
+}
+
+// ThemeOrderQueryRequest - 查单请求
+message ThemeOrderQueryRequest {
+  string order_no = 1;
+}
+
+// ThemeOrderCancelRequest - 取消订单请求（幂等键取 order_no，经 metadata x-request-id 透传）
+message ThemeOrderCancelRequest {
+  string order_no = 1;
+}
+
+// ThemeOrderItem - 主题订单条目（query/cancel/rows 共用）
+message ThemeOrderItem {
+  string order_no = 1;
+  string theme_code = 2;
+  string theme_name = 3;
+  double amount = 4;      // 金额（元）
+  string status = 5;      // pending / paid / cancelled / closed / refunded
+  string pay_url = 6;     // 收银台链接（仅 pending 有值）
+  int64 paid_at = 7;      // 支付时间（毫秒，0 = 未支付）
+  int64 create_at = 8;    // 下单时间（毫秒）
+}
+
+// ThemeOrderResponse - 单订单响应（query/cancel 共用）
+message ThemeOrderResponse {
+  ThemeOrderItem order = 1;
+}
+
+// ThemeOrderRowsRequest - 订单分页请求
+message ThemeOrderRowsRequest {
+  int32 page = 1;   // 页码（1 起）
+  int32 limit = 2;  // 每页条数（0 = 服务端默认）
+}
+
+// ThemeOrderRowsResponse - 订单分页响应
+message ThemeOrderRowsResponse {
+  repeated ThemeOrderItem records = 1;
+  int64 count = 2;
+  int32 page = 3;
 }

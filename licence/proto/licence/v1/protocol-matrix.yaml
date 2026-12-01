@@ -73,10 +73,17 @@ runtime:
   - [Client.ThemeTake, GET, /api/v1/themes/take, ThemeRuntimeService/Take, activation-sign-v1, "", theme, read, normal, true]
   # Sync 兼心跳（回写安装态 last_seen_at），可重放；state=not_found 为不泄露存在性的模糊码。
   - [Client.ThemeSync, POST, /api/v1/themes/sync, ThemeRuntimeService/Sync, activation-sign-v1, "", theme, write, normal, true, "keyset"]
-  # 领取免费主题：已有权益原样返回（可重放）；trial 随交易能力上线。
+  # 领取免费主题：已有权益原样返回（可重放）；mode=trial 为主题开启试用时的试用领取（每证每主题一次）。
   - [Client.ThemeAcquire, POST, /api/v1/themes/acquire, ThemeRuntimeService/Acquire, activation-sign-v1, "", theme, write, normal, true]
   - [Client.ThemeReport, POST, /api/v1/themes/report, ThemeRuntimeService/Report, activation-sign-v1, "", theme, write, normal, true]
   - [Client.ThemeAppendLogs, POST, /api/v1/themes/logs, ThemeRuntimeService/AppendLogs, activation-sign-v1, "", theme, write, normal, true]
+  # 主题订单四接口（08-1 §6.5 下单交付链路）：licen-hub 为收款商户（inis-pay 收银台）；
+  # 下单幂等键 = requestId（请求体字段与 X-Request-Id 头/metadata 双通道同值），取消幂等键 = 订单号；
+  # 目标许可证 = 凭证定位的本实例所属许可证，他证订单模糊 NotFound。
+  - [Client.ThemeOrderCreate, POST, /api/v1/theme-orders/create, ThemeRuntimeService/OrderCreate, activation-sign-v1, "", theme, write, normal, true]
+  - [Client.ThemeOrderQuery, POST, /api/v1/theme-orders/query, ThemeRuntimeService/OrderQuery, activation-sign-v1, "", theme, read, normal, true]
+  - [Client.ThemeOrderCancel, POST, /api/v1/theme-orders/cancel, ThemeRuntimeService/OrderCancel, activation-sign-v1, "", theme, write, normal, true]
+  - [Client.ThemeOrderRows, GET, /api/v1/theme-orders/rows, ThemeRuntimeService/OrderRows, activation-sign-v1, "", theme, read, normal, true]
   # 主题包下载属文件传输例外（同发布物下载）：HTTP 走清单内 URL / GET /api/v1/themes/download
   # （activation-sign-v1，权益校验后回二进制流），gRPC 豁免——不经 protobuf 包装二进制。
   # 结构化登记见本文件末尾 http_only 段（不由 gRPC 服务承载，故不占运行面行）。

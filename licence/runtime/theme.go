@@ -20,10 +20,13 @@ import (
 )
 
 // 本文件承载主题商城运行面的 SDK 公开方法（08 设计方案 §6.7 / 08-1 §4.8）：
-// 目录 / 详情 / 同步 / 领取 / 上报 / 过程日志 + 主题包下载。业务语义只写一份：
-// 公开方法 → themeCall（未激活本地闸门）→ 根 Client doRequest（withSign=true）→
+// 目录 / 详情 / 同步 / 领取 / 上报 / 过程日志 / 主题订单（下单/查单/取消/分页）+ 主题包下载。
+// 业务语义只写一份：公开方法 → themeCall（未激活本地闸门）→ 根 Client doRequest（withSign=true）→
 // 传输层 switch 双侧 case（HTTP 直发 / gRPC 映射为同形信封）。
 // ThemeTicket 与 keyset 在 gRPC 侧以原始 JSON 字节传递，SDK 不做重序列化。
+// 主题订单幂等键：下单 = requestId（显式传入优先，缺省经 core.ResolveRequestID 自动生成 req_ 前缀键
+// 并在结果中回显供对账），取消 = 订单号；均经 X-Request-Id 头 / metadata x-request-id 透传，
+// 不进任何签名 canonical。金额线上一律 float64 元（服务端内部为万分，边界换算由服务端负责）。
 //
 // 下载（DownloadThemePackage）属文件传输例外（同发布物下载，08-1 §4.7）：不经传输层 switch，
 // gRPC 传输的客户端同样走 HTTP；清单内相对路径按平台代理签名，绝对 URL（OSS/CDN 预签名）裸 GET。
@@ -296,6 +299,207 @@ func (this *Client) ThemeAppendLogs(ctx context.Context, code, version string, l
 	}
 	_, err = this.themeCall(ctx, http.MethodPost, "/api/v1/themes/logs", body)
 	return err
+}
+
+// ============================= 主题订单（站内直购） =============================
+
+// 主题订单状态机（与平台逐字一致）
+const (
+	// ThemeOrderStatusPending - 待支付（仅该状态可取消）
+	ThemeOrderStatusPending = "pending"
+	// ThemeOrderStatusPaid - 已支付（权益生效，实例下轮同步即获得授权清单）
+	ThemeOrderStatusPaid = "paid"
+	// ThemeOrderStatusCancelled - 已取消（仅 pending 可流转到此态）
+	ThemeOrderStatusCancelled = "cancelled"
+	// ThemeOrderStatusClosed - 已关闭（超期未支付由服务端先查后关）
+	ThemeOrderStatusClosed = "closed"
+	// ThemeOrderStatusRefunded - 已退款（运营在支付平台侧处理后登记，权益吊销）
+	ThemeOrderStatusRefunded = "refunded"
+)
+
+// ThemeOrderCreateInput - 主题下单入参（目标许可证 = 凭证定位的本实例所属许可证）
+type ThemeOrderCreateInput struct {
+	// Code - 主题键（必填，付费主题；免费主题不产生订单，走 ThemeAcquire）
+	Code string
+	// RequestId - 幂等键（可选；缺省自动生成 req_ 前缀键并在结果中回显。
+	// 同一许可证同一 requestId 重复下单返回既有订单，不重复建单）
+	RequestId string
+}
+
+// ThemeOrderCreateResult - 主题下单回执
+type ThemeOrderCreateResult struct {
+	// OrderNo - 订单号（后续 ThemeOrderQuery / ThemeOrderCancel 使用同一单号）
+	OrderNo string
+	// Amount - 应付金额（元）
+	Amount float64
+	// PayUrl - inis-pay 收银台链接（引导站点管理员跳转完成支付；仅 pending 有值）
+	PayUrl string
+	// ExpiredAt - 收银台过期时间（毫秒；超期未支付服务端先查单再关单）
+	ExpiredAt int64
+	// Status - 订单状态（requestId 幂等重放返回既有订单时可能已是 paid）
+	Status string
+	// RequestId - 实际生效的幂等键（显式传入的原样回显，缺省的为自动生成值；对账依据）
+	RequestId string
+}
+
+// themeOrderCreateData - 下单响应 data
+type themeOrderCreateData struct {
+	OrderNo   string  `json:"orderNo"`
+	Amount    float64 `json:"amount"`
+	PayUrl    string  `json:"payUrl"`
+	ExpiredAt int64   `json:"expiredAt"`
+	Status    string  `json:"status"`
+}
+
+// ThemeOrderCreate - 主题下单：创建订单并返回 inis-pay 收银台链接（站内直购主渠道）。
+// 目标许可证固定为凭证定位的本实例所属许可证；幂等键 requestId 同时写入请求体与
+// X-Request-Id 头 / metadata（服务端防呆：两者不一致即 INVALID_ARGUMENT）。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param input ThemeOrderCreateInput - 主题键 / 幂等键
+ * @return ThemeOrderCreateResult - 订单号 / 金额（元）/ 收银台链接 / 过期时间 / 状态
+ * @example：
+ * 	result, err := client.ThemeOrderCreate(ctx, licence.ThemeOrderCreateInput{Code: "aurora"})
+ */
+func (this *Client) ThemeOrderCreate(ctx context.Context, input ThemeOrderCreateInput) (ThemeOrderCreateResult, error) {
+	code := strings.TrimSpace(input.Code)
+	if code == "" {
+		return ThemeOrderCreateResult{}, errors.New("theme: 主题键不能为空")
+	}
+	requestId := core.ResolveRequestID(input.RequestId)
+	body, err := json.Marshal(map[string]any{"code": code, "requestId": requestId})
+	if err != nil {
+		return ThemeOrderCreateResult{}, err
+	}
+	data, err := this.themeCall(withApisRequestID(ctx, requestId), http.MethodPost, "/api/v1/theme-orders/create", body)
+	if err != nil {
+		return ThemeOrderCreateResult{}, err
+	}
+	var payload themeOrderCreateData
+	if err = json.Unmarshal(data, &payload); err != nil {
+		return ThemeOrderCreateResult{}, fmt.Errorf("theme: order create 响应解析失败：%w", err)
+	}
+	return ThemeOrderCreateResult{
+		OrderNo: payload.OrderNo, Amount: payload.Amount, PayUrl: payload.PayUrl,
+		ExpiredAt: payload.ExpiredAt, Status: payload.Status, RequestId: requestId,
+	}, nil
+}
+
+// ThemeOrder - 主题订单条目
+type ThemeOrder struct {
+	// OrderNo - 订单号
+	OrderNo string `json:"orderNo"`
+	// ThemeCode - 主题键（快照）
+	ThemeCode string `json:"themeCode"`
+	// ThemeName - 主题名称（快照）
+	ThemeName string `json:"themeName"`
+	// Amount - 金额（元）
+	Amount float64 `json:"amount"`
+	// Status - 订单状态（pending / paid / cancelled / closed / refunded）
+	Status string `json:"status"`
+	// PayUrl - 收银台链接（仅 pending 有值）
+	PayUrl string `json:"payUrl"`
+	// PaidAt - 支付时间（毫秒，0 = 未支付）
+	PaidAt int64 `json:"paidAt"`
+	// CreateAt - 下单时间（毫秒）
+	CreateAt int64 `json:"createAt"`
+}
+
+// ThemeOrderQuery - 查单：按订单号查询本证订单（支付后轮询用；他证订单按 NOT_FOUND 模糊处理）。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param orderNo string - 订单号（ThemeOrderCreate 返回值）
+ * @return ThemeOrder - 订单快照
+ * @example：
+ * 	order, err := client.ThemeOrderQuery(ctx, "TO-20261126-0001")
+ */
+func (this *Client) ThemeOrderQuery(ctx context.Context, orderNo string) (ThemeOrder, error) {
+	orderNo = strings.TrimSpace(orderNo)
+	if orderNo == "" {
+		return ThemeOrder{}, errors.New("theme: 订单号不能为空")
+	}
+	body, err := json.Marshal(map[string]any{"orderNo": orderNo})
+	if err != nil {
+		return ThemeOrder{}, err
+	}
+	data, err := this.themeCall(ctx, http.MethodPost, "/api/v1/theme-orders/query", body)
+	if err != nil {
+		return ThemeOrder{}, err
+	}
+	var order ThemeOrder
+	if err = json.Unmarshal(data, &order); err != nil {
+		return ThemeOrder{}, fmt.Errorf("theme: order query 响应解析失败：%w", err)
+	}
+	return order, nil
+}
+
+// ThemeOrderCancel - 取消订单（仅 pending 可取消；非 pending 返回 *apis.Error{INVALID_STATE}）。
+// 幂等键取订单号：重复取消返回既有订单快照，不产生二次副作用。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param orderNo string - 订单号（必须指向既有的本证订单）
+ * @return ThemeOrder - 取消后的订单快照（status=cancelled）
+ * @example：
+ * 	order, err := client.ThemeOrderCancel(ctx, "TO-20261126-0001")
+ */
+func (this *Client) ThemeOrderCancel(ctx context.Context, orderNo string) (ThemeOrder, error) {
+	orderNo = strings.TrimSpace(orderNo)
+	if orderNo == "" {
+		return ThemeOrder{}, errors.New("theme: 订单号不能为空")
+	}
+	body, err := json.Marshal(map[string]any{"orderNo": orderNo})
+	if err != nil {
+		return ThemeOrder{}, err
+	}
+	data, err := this.themeCall(withApisRequestID(ctx, orderNo), http.MethodPost, "/api/v1/theme-orders/cancel", body)
+	if err != nil {
+		return ThemeOrder{}, err
+	}
+	var order ThemeOrder
+	if err = json.Unmarshal(data, &order); err != nil {
+		return ThemeOrder{}, fmt.Errorf("theme: order cancel 响应解析失败：%w", err)
+	}
+	return order, nil
+}
+
+// ThemeOrderRowsResult - 主题订单分页回执
+type ThemeOrderRowsResult struct {
+	// Records - 本页订单（createAt 倒序）
+	Records []ThemeOrder
+	// Count - 本证订单总数
+	Count int64
+	// Page - 当前页码（回显）
+	Page int
+}
+
+// themeOrderRowsData - 订单分页响应 data
+type themeOrderRowsData struct {
+	Records []ThemeOrder `json:"records"`
+	Count   int64        `json:"count"`
+	Page    int          `json:"page"`
+}
+
+// ThemeOrderRows - 本证订单分页（只读，不带幂等键；createAt 倒序，每页条数取服务端默认）。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param page int - 页码（1 起）
+ * @return ThemeOrderRowsResult - 订单页 + 总数
+ * @example：
+ * 	rows, err := client.ThemeOrderRows(ctx, 1)
+ */
+func (this *Client) ThemeOrderRows(ctx context.Context, page int) (ThemeOrderRowsResult, error) {
+	if page < 1 {
+		return ThemeOrderRowsResult{}, errors.New("theme: 页码必须大于 0")
+	}
+	data, err := this.themeCall(ctx, http.MethodGet, fmt.Sprintf("/api/v1/theme-orders/rows?page=%d", page), nil)
+	if err != nil {
+		return ThemeOrderRowsResult{}, err
+	}
+	var payload themeOrderRowsData
+	if err = json.Unmarshal(data, &payload); err != nil {
+		return ThemeOrderRowsResult{}, fmt.Errorf("theme: order rows 响应解析失败：%w", err)
+	}
+	return ThemeOrderRowsResult{Records: payload.Records, Count: payload.Count, Page: payload.Page}, nil
 }
 
 // ============================= 主题包下载（文件传输例外） =============================
