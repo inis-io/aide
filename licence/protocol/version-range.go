@@ -16,13 +16,15 @@ func parseRFC3339Milli(text string) (int64, error) {
 }
 
 // VersionInRange - 判断版本号是否落在版本范围表达式内
-// 与 licen-hub 平台 app/common/version-range.go 语义完全一致：
+// 与 licen-hub 平台版本范围语义完全一致：
 // 表达式为空 = 不限制（true）；空格或逗号分隔的比较子（如 ">=2.0.0 <3.0.0"），
 // 支持 >= > <= < = != == 算子；版本号按 a.b.c 数值比较（缺段补 0，前导 v/V 容忍）；
+// 表达式以 "||" 分隔为多个或组，任一组全部比较子满足即命中（组内仍是 AND，
+// 空组视为拒绝，"a || " 的尾部空组不会 vacuously true）；
 // 表达式非法或版本号无法解析 = 拒绝（false，安全兜底）。
 /**
  * @param version string - 待判定版本号，如 "2.3.1"
- * @param rangeExpr string - 版本范围表达式，如 ">=2.0.0 <3.0.0"
+ * @param rangeExpr string - 版本范围表达式，如 ">=2.0.0 <3.0.0" 或 ">=2.0.0 <3.0.0 || >=5.0.0"
  * @return bool - 是否在范围内
  * @example：
  * 	licence.VersionInRange("2.3.1", ">=2.0.0 <3.0.0") // true
@@ -38,19 +40,46 @@ func VersionInRange(version string, rangeExpr string) bool {
 		return false
 	}
 
-	// 空格与逗号都算分隔符（">=2.0.0, <3.0.0" 与 ">=2.0.0 <3.0.0" 等价）
-	fields := strings.FieldsFunc(rangeExpr, func(r rune) bool { return r == ' ' || r == ',' })
-	for _, field := range fields {
-		op, text := splitComparator(field)
-		bound, ok := parseSemver(text)
-		if op == "" || !ok {
+	// "||" 分隔的多个或组：任一组命中即通过；无 "||" 时只有一组，行为与纯 AND 完全一致。
+	// 先逐组解析比较子，任一组为空或存在非法子整个表达式即拒绝（fail-closed），
+	// 防止前置命中组掩盖后续非法组（如 ">=5.0.0 || " 不得 vacuously true）。
+	groups := strings.Split(rangeExpr, "||")
+	type clause struct {
+		op    string
+		bound [3]int
+	}
+	parsed := make([][]clause, 0, len(groups))
+	for _, group := range groups {
+
+		// 空格与逗号都算分隔符（">=2.0.0, <3.0.0" 与 ">=2.0.0 <3.0.0" 等价）
+		fields := strings.FieldsFunc(group, func(r rune) bool { return r == ' ' || r == ',' })
+		if len(fields) == 0 {
 			return false
 		}
-		if !matchComparator(compareSemver(target, bound), op) {
-			return false
+		clauses := make([]clause, 0, len(fields))
+		for _, field := range fields {
+			op, text := splitComparator(field)
+			bound, ok := parseSemver(text)
+			if op == "" || !ok {
+				return false
+			}
+			clauses = append(clauses, clause{op: op, bound: bound})
+		}
+		parsed = append(parsed, clauses)
+	}
+	for _, clauses := range parsed {
+		groupOK := true
+		for _, item := range clauses {
+			if !matchComparator(compareSemver(target, item.bound), item.op) {
+				groupOK = false
+				break
+			}
+		}
+		if groupOK {
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // splitComparator - 拆分比较子为算子与版本号（缺省算子按 = 处理）

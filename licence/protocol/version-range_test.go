@@ -26,6 +26,14 @@ func TestVersionInRange(t *testing.T) {
 		{"2.3", ">=2.0.0 <3.0.0", true},
 		{"abc", ">=2.0.0", false},
 		{"2.0.0", "=>2.0.0", false},
+		// || 或组：任一组命中即通过，组内仍为 AND
+		{"5.2.0", ">=2.0.0 <3.0.0 || >=5.0.0", true},
+		{"2.5.0", ">=2.0.0 <3.0.0 || >=5.0.0", true},
+		{"4.0.0", ">=2.0.0 <3.0.0 || >=5.0.0", false},
+		{"5.0.0", ">=5.0.0 || ", false},   // 尾部空组不得 vacuously true
+		{"5.0.0", " || >=5.0.0", false},   // 头部空组同样拒绝
+		{"5.0.0", "||", false},            // 裸 || 非法
+		{"2.5.0", ">=2.0.0 <3.0.0||>=5.0.0", true}, // 无空格同样识别
 	}
 	for _, item := range cases {
 		if got := VersionInRange(item.version, item.expr); got != item.expect {
