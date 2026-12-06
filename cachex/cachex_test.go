@@ -1561,3 +1561,134 @@ func TestFileStoreUnsafeKeyFilename(t *testing.T) {
 		t.Fatal("DeleteByTag(含冒号标签) 应删除成员键")
 	}
 }
+
+// TestFileStoreSweep - 验证过期文件单轮清扫：过期/损坏/崩溃残留临时文件被删除，
+// 有效/永不过期/新鲜临时文件/非本驱动产物一律保留（nonce 类「写一次永不重读」键的堆积事故回归）
+func TestFileStoreSweep(t *testing.T) {
+
+	store := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json"}}
+	past := time.Now().Add(-time.Hour).Unix()
+
+	// 直接落盘一个已过期的缓存文件（模拟「写入后再也没被读取」的键）
+	expiredBody := fmt.Sprintf(`{"expired":%d,"value":"v"}`, past)
+	if err := afero.WriteFile(store.Fs, "cache/expired.json", []byte(expiredBody), 0755); err != nil {
+		t.Fatal(err)
+	}
+	// 损坏文件（非 JSON）
+	if err := afero.WriteFile(store.Fs, "cache/corrupt.json", []byte("not-json"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	// 崩溃残留的陈旧临时文件（修改时间超过容忍阈值）
+	if err := afero.WriteFile(store.Fs, "cache/stale.json.tmp", []byte("{}"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	staleAt := time.Now().Add(-staleTmpMaxAge - time.Minute)
+	if err := store.Fs.Chtimes("cache/stale.json.tmp", staleAt, staleAt); err != nil {
+		t.Fatal(err)
+	}
+	// 正在写入的新鲜临时文件（不得删除，否则破坏原子写入）
+	if err := afero.WriteFile(store.Fs, "cache/fresh.json.tmp", []byte("{}"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	// 非本驱动产物（其它后缀），不得触碰
+	if err := afero.WriteFile(store.Fs, "cache/keep.txt", []byte("keep"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	// 有效缓存与永不过期缓存
+	store.Set("alive", "v", time.Hour)
+	store.Set("forever", "v", 0)
+
+	store.sweep()
+
+	for _, name := range []string{"expired.json", "corrupt.json", "stale.json.tmp"} {
+		if exist, _ := afero.Exists(store.Fs, "cache/"+name); exist {
+			t.Errorf("%s 应被清扫删除", name)
+		}
+	}
+	for _, name := range []string{"fresh.json.tmp", "keep.txt", "alive.json", "forever.json"} {
+		if exist, _ := afero.Exists(store.Fs, "cache/"+name); !exist {
+			t.Errorf("%s 不应被清扫删除", name)
+		}
+	}
+}
+
+// TestFileStoreClose - 验证 Close 幂等且字面量构造（无清扫器）实例调用安全
+func TestFileStoreClose(t *testing.T) {
+
+	// 字面量构造：无后台 goroutine，Close 不得 panic
+	literal := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json"}}
+	if err := literal.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := literal.Close(); err != nil {
+		t.Fatal("Close 应幂等")
+	}
+
+	// 工厂构造：Close 停止清扫器，重复调用不得重复 close channel
+	store, err := newFileStore(normConfig(Config{Engine: "file", File: FileConfig{Root: filepath.Join(t.TempDir(), "cache")}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	closer, ok := store.(interface{ Close() error })
+	if !ok {
+		t.Fatal("FileStore 应实现 io.Closer")
+	}
+	if err = closer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = closer.Close(); err != nil {
+		t.Fatal("Close 应幂等")
+	}
+}
+
+// TestFileStoreJanitor - 验证后台清扫器真实运转：启动首轮清扫删除存量过期文件，周期 tick 删除新增过期文件
+// 必须用真实 OsFs + 临时目录，对齐「全新根目录」类回归的测试约定
+func TestFileStoreJanitor(t *testing.T) {
+
+	root := filepath.Join(t.TempDir(), "cache")
+	fs := afero.NewOsFs()
+	past := time.Now().Add(-time.Hour).Unix()
+	expiredBody := fmt.Sprintf(`{"expired":%d,"value":"v"}`, past)
+
+	// 建厂前放入存量过期文件：应由 janitor 启动时的首轮清扫删除（OsFs 不会自动补父目录）
+	if err := fs.MkdirAll(root, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := afero.WriteFile(fs, filepath.Join(root, "boot-expired.json"), []byte(expiredBody), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	conf := normConfig(Config{Engine: "file", File: FileConfig{Root: root, SweepInterval: 1}})
+	store, err := newFileStore(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.(interface{ Close() error }).Close() }()
+
+	// 等首轮清扫生效（最多 3 秒）
+	bootGone := false
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if exist, _ := afero.Exists(fs, filepath.Join(root, "boot-expired.json")); !exist {
+			bootGone = true
+			break
+		}
+	}
+	if !bootGone {
+		t.Fatal("启动首轮清扫应删除存量过期文件")
+	}
+
+	// 清扫器运行期间新增过期文件：应由周期 tick（间隔 1 秒）删除
+	if err = afero.WriteFile(fs, filepath.Join(root, "tick-expired.json"), []byte(expiredBody), 0755); err != nil {
+		t.Fatal(err)
+	}
+	tickGone := false
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if exist, _ := afero.Exists(fs, filepath.Join(root, "tick-expired.json")); !exist {
+			tickGone = true
+			break
+		}
+	}
+	if !tickGone {
+		t.Fatal("周期清扫应删除新增过期文件")
+	}
+}

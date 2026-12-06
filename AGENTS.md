@@ -58,7 +58,7 @@
 - `Driver` 是 `Store` 之上的链式包装（`Tag` / `Key` / `Expired` / `Has` / `Get` / `Set` / `Remember` / `Delete` / `DeleteByTag` / `Clear` / `Incr` / `IncrBy` / `Decr` / `SetNX` / `TTL`），**值语义**：每次链式调用返回副本，天然隔离上下文。**标签簿记统一收敛在 Driver 层**（标签列表键 `前缀-TAG-大写标签名`，成员列表永不过期；簿记读-改-写带**键控锁**，进程内并发安全），后端不感知标签，新后端接入即免费获得标签能力；`Incr`/`IncrBy`/`Decr`/`SetNX` 不参与标签簿记。`cachex.New("redis", config)` 创建独立实例，`Driver.Store()` 可取底层驱动做类型断言。
 - 配置自包含在包内：`cachex.Config`（含 `file` / `memory` / `redis` 三组内置驱动配置，外部扩展驱动的自定义配置放 `Config.Options`）；`normConfig()` 补齐默认值（引擎名未注册时回退 `file`，默认前缀 `AIDE`、默认过期 7200 秒），`defaultContext()` 按引擎取对应分段的前缀与过期时间。
 - 全局门面与其他子包同构：控制器单例 `cachex.Inst`（`Init` / `ReloadIfChanged`，`sync.RWMutex` 保护）+ 全局实例 `cachex.Cache`。驱动初始化失败时全局位用 `storeError` 占位，所有操作返回失败。
-- 内置驱动文件：`file.go`（afero 文件缓存，落盘 `存储目录/键名.后缀` JSON，过期为秒级时间戳，**目录创建收敛在 `write` 内**（Set/Incr/IncrBy/Decr 首次写全新根目录自动建目录），**临时文件 + Rename 原子写入**，Windows 下 Rename 不允许覆盖会删目标重试，可注入 `afero.NewMemMapFs` 测试）、`memory.go`（ristretto v2，`MaxCost` 语义 = 最大条目数，写路径 `Wait()` 同步可见）、`layered.go`（L1 内存 + L2 文件，cache-aside：读回源回灌、写权威层后失效 L1，重启不丢）、`redis.go`（go-redis，`Clear` 按前缀扫描删除，前缀为空时回退 `FlushDB`）。
+- 内置驱动文件：`file.go`（afero 文件缓存，落盘 `存储目录/键名.后缀` JSON，过期为秒级时间戳，**目录创建收敛在 `write` 内**（Set/Incr/IncrBy/Decr 首次写全新根目录自动建目录），**临时文件 + Rename 原子写入**，Windows 下 Rename 不允许覆盖会删目标重试，**后台 janitor 按 `File.SweepInterval`（默认 300 秒）定期清扫过期/损坏/残留临时文件**，实现 `io.Closer` 供门面热重载停止清扫器，可注入 `afero.NewMemMapFs` 测试）、`memory.go`（ristretto v2，`MaxCost` 语义 = 最大条目数，写路径 `Wait()` 同步可见）、`layered.go`（L1 内存 + L2 文件，cache-aside：读回源回灌、写权威层后失效 L1，重启不丢）、`redis.go`（go-redis，`Clear` 按前缀扫描删除，前缀为空时回退 `FlushDB`）。
 
 ### pushx 包约定（消息推送）
 

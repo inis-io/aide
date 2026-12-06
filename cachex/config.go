@@ -49,6 +49,8 @@ type FileConfig struct {
 	Root string `json:"root"    comment:"文件缓存根目录" default:"./runtime/cache"`
 	// Suffix  - 文件后缀
 	Suffix string `json:"suffix"  comment:"文件后缀" default:"json"`
+	// SweepInterval - 过期文件清扫间隔（秒），<= 0 按默认值处理
+	SweepInterval int `json:"sweep_interval" comment:"过期文件清扫间隔（秒）" validate:"numeric" default:"300"`
 }
 
 // MemoryConfig - 内存缓存配置
@@ -103,6 +105,9 @@ func normConfig(config Config) Config {
 	}
 	if utils.Is.Empty(config.File.Prefix) {
 		config.File.Prefix = "AIDE"
+	}
+	if config.File.SweepInterval <= 0 {
+		config.File.SweepInterval = 300
 	}
 
 	if config.Memory.MaxEntries <= 0 {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/inis-io/aide/utils"
@@ -13,6 +14,12 @@ import (
 
 // ================================== 文件缓存 - 开始 ==================================
 
+// defaultSweepInterval - 过期文件默认清扫间隔（未走 normConfig 时的兜底）
+const defaultSweepInterval = 300 * time.Second
+
+// staleTmpMaxAge - 残留临时文件的最大存活时间：超过即视为崩溃遗留，清扫时删除
+const staleTmpMaxAge = 10 * time.Minute
+
 // FileStore - 文件缓存驱动（基于 afero，可注入内存文件系统便于测试）
 type FileStore struct {
 	// 文件系统对象
@@ -21,14 +28,32 @@ type FileStore struct {
 	Config FileConfig
 	// 原子方法（Incr/SetNX）的分段锁：按 key 哈希分片，同键串行、异键并行
 	locks shardLocks
+	// 清扫器停止信号（仅 newFileStore 工厂创建的实例持有，字面量构造为 nil）
+	stopCh chan struct{}
+	// 保证 Close 幂等
+	stopOnce sync.Once
 }
 
 // newFileStore - 文件缓存驱动工厂
 func newFileStore(config Config) (Store, error) {
-	return &FileStore{
+
+	interval := time.Duration(config.File.SweepInterval) * time.Second
+	if interval <= 0 {
+		interval = defaultSweepInterval
+	}
+
+	this := &FileStore{
 		Fs:     afero.NewOsFs(),
 		Config: config.File,
-	}, nil
+		stopCh: make(chan struct{}),
+	}
+
+	// 过期文件原本只在「同键再次被读取」时才顺带删除——nonce、票据这类
+	// 「写一次、永不重读」的键会让过期文件永久堆积，必须由后台清扫器兑现
+	// 「过期即消失」的语义，对齐 redis 驱动的 TTL 行为
+	go this.janitor(interval)
+
+	return this, nil
 }
 
 // fileBody - 文件缓存内容结构
@@ -255,7 +280,83 @@ func (this *FileStore) read(dest string) (row fileBody, err error) {
 	return row, nil
 }
 
+// janitor - 后台清扫循环：启动即清扫一次（回收停机期间堆积的过期文件），之后按间隔周期清扫
+func (this *FileStore) janitor(interval time.Duration) {
+
+	this.sweep()
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			this.sweep()
+		case <-this.stopCh:
+			return
+		}
+	}
+}
+
+// sweep - 单轮清扫：删除过期缓存文件、损坏文件与崩溃残留的临时文件（只触碰本驱动产物，目录不存在直接跳过）
+func (this *FileStore) sweep() {
+
+	entries, err := afero.ReadDir(this.Fs, this.Config.Root)
+	if err != nil {
+		return
+	}
+
+	now := time.Now()
+	suffix := "." + this.Config.Suffix
+
+	for _, entry := range entries {
+
+		if entry.IsDir() {
+			continue
+		}
+
+		name := entry.Name()
+		dest := path.Join(this.Config.Root, name)
+
+		// 崩溃残留的临时文件（写入中途进程被杀）：超过容忍时间直接删除，
+		// 未超过的可能是正在写入的临时文件，删除会破坏原子写入
+		if strings.HasSuffix(name, suffix+".tmp") {
+			if now.Sub(entry.ModTime()) > staleTmpMaxAge {
+				_ = this.Fs.Remove(dest)
+			}
+			continue
+		}
+
+		if !strings.HasSuffix(name, suffix) {
+			continue
+		}
+
+		row, readErr := this.read(dest)
+		if readErr != nil {
+			// 解析失败的损坏文件永远是缓存未命中，删除避免永久占位
+			_ = this.Fs.Remove(dest)
+			continue
+		}
+		if row.Expired < now.Unix() {
+			_ = this.Fs.Remove(dest)
+		}
+	}
+}
+
+// Close - 关闭文件缓存实例：停止后台清扫 goroutine（幂等；字面量构造的实例无清扫器，调用安全）
+func (this *FileStore) Close() error {
+	this.stopOnce.Do(func() {
+		if this.stopCh != nil {
+			close(this.stopCh)
+		}
+	})
+	return nil
+}
+
 // 编译期接口校验
 var _ Store = (*FileStore)(nil)
+
+// 编译期接口校验：实现 io.Closer，门面热重载时统一停止清扫器
+var _ interface{ Close() error } = (*FileStore)(nil)
 
 // ================================== 文件缓存 - 结束 ==================================

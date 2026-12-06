@@ -61,8 +61,8 @@ func (this *Controller) setActive(config Config) {
 	Cache = NewDriver(store, ctx.prefix, ctx.expired)
 	this.Mutex.Unlock()
 
-	// 临界区外关闭旧实例：memory 驱动释放 ristretto 后台 goroutine 与清理 ticker；
-	// redis / file / storeError 不实现 io.Closer，断言自然落空，行为不变
+	// 临界区外关闭旧实例：memory 驱动释放 ristretto 后台 goroutine 与清理 ticker，
+	// file / layered 驱动停止过期文件清扫器；redis / storeError 不实现 io.Closer，断言自然落空，行为不变
 	if closer, ok := old.(interface{ Close() error }); ok {
 		_ = closer.Close()
 	}

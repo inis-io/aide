@@ -126,8 +126,11 @@ func (this *LayeredStore) TTL(key string) (seconds int64, err error) {
 	return this.L2.TTL(key)
 }
 
-// Close - 关闭分层实例：释放 L1 的 ristretto 后台 goroutine（L2 无 Close 概念）
+// Close - 关闭分层实例：释放 L1 的 ristretto 后台 goroutine，并停止 L2 文件层的过期清扫器
 func (this *LayeredStore) Close() error {
+	if closer, ok := this.L2.(interface{ Close() error }); ok {
+		_ = closer.Close()
+	}
 	if closer, ok := this.L1.(interface{ Close() error }); ok {
 		return closer.Close()
 	}
