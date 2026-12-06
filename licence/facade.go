@@ -294,6 +294,9 @@ const (
 
 var ErrPlanNotActivated = LicenceRuntime.ErrPlanNotActivated
 
+// ErrPlatformUnavailable - 授权平台暂不可用（网关返回非 JSON 响应，如 HTML 错误页）：可恢复故障。
+var ErrPlatformUnavailable = LicenceRuntime.ErrPlatformUnavailable
+
 type (
 	PlanCatalogItem       = LicenceRuntime.PlanCatalogItem
 	PlanCatalogOption     = LicenceRuntime.PlanCatalogOption

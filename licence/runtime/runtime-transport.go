@@ -68,6 +68,20 @@ func newRuntimeTransport(client *Client) (runtimeTransport, error) {
 
 // ============================= HTTP 传输实现 =============================
 
+// ErrPlatformUnavailable - 授权平台暂不可用：网关/代理返回非 JSON 响应（HTML 错误页、SPA 兜底页），
+// 通常意味着平台进程不在或正在重启。属可恢复故障，调用方按既有退避/自愈策略重试。
+var ErrPlatformUnavailable = errors.New("licence: 授权平台暂不可用（网关返回非 JSON 响应），请稍后重试")
+
+// ensureJSONResponse - 运行面 HTTP 响应须为 JSON 信封：HTML 错误页归一化为 ErrPlatformUnavailable，
+// 避免把 "invalid character '<'" 一类解析错误原文透传给业务方与终端用户。
+func ensureJSONResponse(raw []byte) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || (trimmed[0] != '{' && trimmed[0] != '[') {
+		return ErrPlatformUnavailable
+	}
+	return nil
+}
+
 // httpRuntimeTransport - HTTP JSON 运行面传输。
 type httpRuntimeTransport struct {
 	client *Client
@@ -105,7 +119,15 @@ func (this *httpRuntimeTransport) RoundTrip(ctx context.Context, method, request
 	}
 	defer func() { _ = response.Body.Close() }()
 	raw, err := io.ReadAll(response.Body)
-	return response.StatusCode, raw, err
+	if err != nil {
+		return response.StatusCode, raw, err
+	}
+	// 404 保持既有「凭证/路由模糊」语义（空 body 也归一为无效凭证，见 404 用例）；
+	// 其余非 JSON 响应（网关 HTML 错误页/SPA 兜底）归一化为平台暂不可用，按可恢复故障重试
+	if response.StatusCode == http.StatusNotFound {
+		return response.StatusCode, raw, nil
+	}
+	return response.StatusCode, raw, ensureJSONResponse(raw)
 }
 
 // UploadSuggestionImage - 建议图片上传 HTTP multipart 实现：
@@ -154,7 +176,10 @@ func (this *httpRuntimeTransport) UploadSuggestionImage(ctx context.Context, met
 	}
 	defer func() { _ = response.Body.Close() }()
 	raw, err := io.ReadAll(response.Body)
-	return response.StatusCode, raw, err
+	if err != nil {
+		return 0, nil, err
+	}
+	return response.StatusCode, raw, ensureJSONResponse(raw)
 }
 
 // SubscribeEvents - 事件订阅 HTTP 长轮询实现。
@@ -209,6 +234,9 @@ func (this *httpRuntimeTransport) SubscribeEvents(ctx context.Context, licenseNo
 	}
 	if response.StatusCode == http.StatusNotFound {
 		return subscribeResult{}, errors.New("许可证或项目信息无效")
+	}
+	if err = ensureJSONResponse(raw); err != nil {
+		return subscribeResult{}, err
 	}
 	var result struct {
 		Status     string            `json:"status"`
@@ -283,6 +311,9 @@ func (this *httpRuntimeTransport) PullCommands(ctx context.Context, licenseNo st
 	if response.StatusCode == http.StatusNotFound {
 		return commandPullResult{}, ErrNotFound
 	}
+	if err = ensureJSONResponse(raw); err != nil {
+		return commandPullResult{}, err
+	}
 	var result struct {
 		Status     string        `json:"status"`
 		ServerTime int64         `json:"serverTime"`
@@ -332,6 +363,9 @@ func (this *httpRuntimeTransport) ReportCommand(ctx context.Context, licenseNo s
 	}
 	if response.StatusCode == http.StatusNotFound {
 		return commandReportResult{Status: LicenceProtocol.StatusNotFound}, nil
+	}
+	if err = ensureJSONResponse(raw); err != nil {
+		return commandReportResult{}, err
 	}
 	var parsed struct {
 		Status     string `json:"status"`
