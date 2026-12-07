@@ -124,6 +124,8 @@ var (
 // ============================= 客户端 - 开始 =============================
 
 const (
+	// DefaultEndpoint - 默认平台地址（WithEndpoint 缺省/留空时使用）
+	DefaultEndpoint = "https://tp.inis.cn"
 	// defaultTimeout - 单次调用的整体超时
 	defaultTimeout = 10 * time.Second
 	// defaultUserAgent - 默认请求 User-Agent
@@ -159,7 +161,7 @@ type Client struct {
 // Option - Client 构造选项（直接作用于接收者）
 type Option func(*Client)
 
-// WithEndpoint - 平台地址（必填，无默认）；gRPC 链路自动剥离 scheme 与路径作为拨号目标
+// WithEndpoint - 平台地址（可选，留空默认 DefaultEndpoint）；gRPC 链路自动剥离 scheme 与路径作为拨号目标
 /**
  * @param addr string - 平台地址，如 https://pay.example.com
  */
@@ -250,7 +252,7 @@ func WithSigner(signer Signer) Option {
 /**
  * @param mchId string - 商户号
  * @param secret string - 商户密钥（运行时注入，勿硬编码）
- * @param opts ...Option - 构造选项（WithEndpoint 必填）
+ * @param opts ...Option - 构造选项（WithEndpoint 可选，缺省用 DefaultEndpoint）
  * @return *Client - 客户端实例
  * @return error - 参数缺失或链路装配失败（包装 ErrInvalidRequest / ErrTransport）
  * @example：
@@ -278,10 +280,10 @@ func NewClient(mchId, secret string, opts ...Option) (*Client, error) {
 	}
 
 	this.endpoint = strings.TrimRight(strings.TrimSpace(this.endpoint), "/")
-
 	if this.endpoint == "" {
-		return nil, fmt.Errorf("%w：endpoint 不能为空（使用 WithEndpoint 指定平台地址）", ErrInvalidRequest)
+		this.endpoint = DefaultEndpoint
 	}
+
 	if this.mchId == "" {
 		return nil, fmt.Errorf("%w：mchId 不能为空", ErrInvalidRequest)
 	}

@@ -98,15 +98,26 @@ func TestNewClientTransportHTTP(t *testing.T) {
 	}
 }
 
-// TestNewClientValidation - 必填参数校验（构造不发起业务请求）
+// TestNewClientValidation - 参数校验与默认值（构造不发起业务请求）
 func TestNewClientValidation(t *testing.T) {
 
-	if _, err := NewClient("M1000001", "secret-abc"); !errors.Is(err, ErrInvalidRequest) {
-		t.Fatalf("缺少 endpoint 应返回 ErrInvalidRequest，实际：%v", err)
+	// endpoint 缺省/空白 → 回落 DefaultEndpoint
+	client, err := NewClient("M1000001", "secret-abc")
+	if err != nil {
+		t.Fatalf("缺省 endpoint 应回落默认地址，实际报错：%v", err)
 	}
-	if _, err := NewClient("M1000001", "secret-abc", WithEndpoint("   ")); !errors.Is(err, ErrInvalidRequest) {
-		t.Fatalf("endpoint 为空白应返回 ErrInvalidRequest，实际：%v", err)
+	if client.endpoint != DefaultEndpoint {
+		t.Fatalf("缺省 endpoint 应为 %s，实际：%s", DefaultEndpoint, client.endpoint)
 	}
+	_ = client.Close()
+	blank, err := NewClient("M1000001", "secret-abc", WithEndpoint("   "))
+	if err != nil {
+		t.Fatalf("空白 endpoint 应回落默认地址，实际报错：%v", err)
+	}
+	if blank.endpoint != DefaultEndpoint {
+		t.Fatalf("空白 endpoint 应为 %s，实际：%s", DefaultEndpoint, blank.endpoint)
+	}
+	_ = blank.Close()
 	if _, err := NewClient("", "secret-abc", WithEndpoint("http://127.0.0.1:2000")); !errors.Is(err, ErrInvalidRequest) {
 		t.Fatalf("缺少商户号应返回 ErrInvalidRequest，实际：%v", err)
 	}

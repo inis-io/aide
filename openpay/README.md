@@ -44,7 +44,7 @@ func main() {
 }
 ```
 
-`NewClient` 只做参数校验与链路装配，不发起任何业务请求。`Client` 无内部可变状态，可并发使用。
+`NewClient` 只做参数校验与链路装配，不发起任何业务请求。`Client` 无内部可变状态，可并发使用。`WithEndpoint` 可省略——缺省或留空时回落 `openpay.DefaultEndpoint`（`https://tp.inis.cn`）。
 
 接入方保存凭据前建议先验证一次有效性（以只读的通道列表为探针，无资金副作用）：
 
