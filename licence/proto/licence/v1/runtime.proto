@@ -540,6 +540,7 @@ message PlanCatalogOption {
   string discount_tag = 4;  // 折扣/创始标签（如 "8折·试用期内"、"创始价"，无折扣为空串）
   int32 founder_left = 5;   // 创始价剩余名额（-1 = 非创始价）
   double credit_amount = 6; // 升级抵扣预览（元，0 = 无）：升级视角下旧套餐剩余价值的预估抵扣，随剩余期限逐日变化，结算以 PlanOrderCreate 为准
+  int64 discount_expire_at = 7; // 折扣截止（毫秒，0 = 无时限或该项无折扣）：period=限时窗口结束 / trial=体验期结束 / recall=召回窗口结束；创始价与长期折扣为 0
 }
 
 // PlanCatalogItem - 在售套餐目录项

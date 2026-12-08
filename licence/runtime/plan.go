@@ -84,6 +84,10 @@ type PlanCatalogOption struct {
 	// CreditAmount - 升级抵扣预览（元，0 = 无）：升级视角下旧套餐剩余价值的预估抵扣，
 	// 随剩余期限逐日变化，仅供展示参考，结算以 PlanOrderCreate 为准
 	CreditAmount float64 `json:"creditAmount"`
+	// DiscountExpireAt - 折扣截止（毫秒，0 = 无时限或该项无折扣）：
+	// period = 限时窗口结束 / trial = 体验期结束 / recall = 召回窗口结束；创始价与长期折扣恒为 0。
+	// 仅供展示倒计时，服务端计价按自身时钟判定
+	DiscountExpireAt int64 `json:"discountExpireAt"`
 }
 
 // PlanCatalogItem - 套餐目录项（含停售套餐：SaleStatus=off 时仍带计费选项用于正常展示价格，
