@@ -424,7 +424,17 @@ func (this *shardLocks) lock(key string) *sync.Mutex {
 	return &this[h.Sum32()&(shardCount-1)]
 }
 
-// setTags - 把成员键写入各标签的成员列表（标签列表永不过期）
+// tagMembersMax - 单标签成员簿记上限：超过即改写为溢出哨兵，不再逐成员簿记。
+// 高基数键族（如按 IP 一个键）挂标签会让成员列表无限膨胀——每次带标签写入都要
+// 读-改-写一个不断变大的列表（文件引擎下是 O(n²) 的磁盘写放大），且标签列表永不过期。
+// （用变量是为了让测试可临时调低上限）
+var tagMembersMax = 10000
+
+// tagOverflowSentinel - 标签簿记溢出哨兵：成员列表被替换为该哨兵后，
+// DeleteByTag 退化为整库清空（缓存是易失语义，过度删除只是缓存未命中，可接受）
+const tagOverflowSentinel = "*"
+
+// setTags - 把成员键写入各标签的成员列表（标签列表永不过期；超出 tagMembersMax 改写为溢出哨兵）
 func (this Driver) setTags(member string) {
 	for _, tag := range this.tags {
 		name := this.tagName(tag)
@@ -434,14 +444,22 @@ func (this Driver) setTags(member string) {
 		if existing := this.store.Get(name); existing != nil {
 			keys = cast.ToStringSlice(existing)
 		}
+		if len(keys) == 1 && keys[0] == tagOverflowSentinel {
+			// 已溢出：簿记失去意义，等 DeleteByTag 整清
+			lock.Unlock()
+			continue
+		}
 		keys = append(keys, member)
 		keys = cast.ToStringSlice(utils.ArrayUnique(keys))
+		if len(keys) > tagMembersMax {
+			keys = []string{tagOverflowSentinel}
+		}
 		this.store.Set(name, keys, 0)
 		lock.Unlock()
 	}
 }
 
-// delTags - 删除各标签下的全部成员键与标签列表
+// delTags - 删除各标签下的全部成员键与标签列表（溢出哨兵标签退化为整库清空）
 func (this Driver) delTags() {
 	for _, tag := range this.tags {
 		name := this.tagName(tag)
@@ -452,7 +470,15 @@ func (this Driver) delTags() {
 			lock.Unlock()
 			continue
 		}
-		if keys := cast.ToStringSlice(existing); len(keys) > 0 {
+		keys := cast.ToStringSlice(existing)
+		if len(keys) == 1 && keys[0] == tagOverflowSentinel {
+			// 簿记溢出：成员已不可枚举，整库清空兜底（否则溢出前写入的键将永久残留）
+			this.store.Delete(name)
+			this.store.Clear()
+			lock.Unlock()
+			continue
+		}
+		if len(keys) > 0 {
 			this.store.Delete(keys...)
 		}
 		this.store.Delete(name)

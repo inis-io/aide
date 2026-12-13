@@ -51,6 +51,8 @@ type FileConfig struct {
 	Suffix string `json:"suffix"  comment:"文件后缀" default:"json"`
 	// SweepInterval - 过期文件清扫间隔（秒），<= 0 按默认值处理
 	SweepInterval int `json:"sweep_interval" comment:"过期文件清扫间隔（秒）" validate:"numeric" default:"300"`
+	// MaxFiles - 缓存文件总量硬上限：超出后清扫器按写入时间从最旧强制淘汰到 90%，<= 0 按默认值处理
+	MaxFiles int `json:"max_files" comment:"缓存文件总量硬上限" validate:"numeric" default:"100000"`
 }
 
 // MemoryConfig - 内存缓存配置
@@ -108,6 +110,9 @@ func normConfig(config Config) Config {
 	}
 	if config.File.SweepInterval <= 0 {
 		config.File.SweepInterval = 300
+	}
+	if config.File.MaxFiles <= 0 {
+		config.File.MaxFiles = 100000
 	}
 
 	if config.Memory.MaxEntries <= 0 {

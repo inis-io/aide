@@ -3,6 +3,7 @@ package cachex
 import (
 	"errors"
 	"fmt"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -459,9 +460,12 @@ func TestFileStore(t *testing.T) {
 		t.Fatal("Set 后应能读到写入的值")
 	}
 
-	// 落盘文件应追加后缀（与历史格式一致）
-	if exist, _ := afero.Exists(store.Fs, "cache/k.json"); !exist {
-		t.Fatal("落盘文件应为 键名.后缀 格式")
+	// 落盘文件应追加后缀并写入分片子目录（分片稀释单目录条目数）
+	if exist, _ := afero.Exists(store.Fs, store.dest("k")); !exist {
+		t.Fatal("落盘文件应为 根目录/分片/键名.后缀 格式")
+	}
+	if shard := path.Base(path.Dir(store.dest("k"))); !isShardDir(shard) {
+		t.Fatalf("分片目录应为 2 位小写十六进制，实际: %s", shard)
 	}
 
 	// 对象值应 JSON 往返
@@ -1605,9 +1609,15 @@ func TestFileStoreSweep(t *testing.T) {
 			t.Errorf("%s 应被清扫删除", name)
 		}
 	}
-	for _, name := range []string{"fresh.json.tmp", "keep.txt", "alive.json", "forever.json"} {
+	// 根目录产物原位断言；有效/永不过期缓存经 Set 落入分片目录，按分片路径断言
+	for _, name := range []string{"fresh.json.tmp", "keep.txt"} {
 		if exist, _ := afero.Exists(store.Fs, "cache/"+name); !exist {
 			t.Errorf("%s 不应被清扫删除", name)
+		}
+	}
+	for _, key := range []string{"alive", "forever"} {
+		if exist, _ := afero.Exists(store.Fs, store.dest(key)); !exist {
+			t.Errorf("%s 不应被清扫删除", path.Base(store.dest(key)))
 		}
 	}
 }
@@ -1690,5 +1700,151 @@ func TestFileStoreJanitor(t *testing.T) {
 	}
 	if !tickGone {
 		t.Fatal("周期清扫应删除新增过期文件")
+	}
+}
+
+// TestFileStoreLegacyCompat - 验证分片改造对旧版平铺存量的兼容：
+// 旧路径可读、同键写入后旧文件被清理、Delete 两条路径一并删除
+func TestFileStoreLegacyCompat(t *testing.T) {
+
+	store := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json"}}
+
+	// 手工落一个旧版平铺文件（分片改造前写入的存量）
+	body := fmt.Sprintf(`{"expired":%d,"value":"legacy"}`, time.Now().Add(time.Hour).Unix())
+	if err := afero.WriteFile(store.Fs, "cache/old.json", []byte(body), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	// 旧路径可读
+	if got := store.Get("old"); got != "legacy" {
+		t.Fatalf("旧版平铺文件应可读，实际: %+v", got)
+	}
+	if ttl, _ := store.TTL("old"); ttl <= 0 {
+		t.Fatalf("旧版平铺文件 TTL 应有效，实际: %d", ttl)
+	}
+
+	// 同键写入走分片路径，旧平铺文件被顺带清理
+	if !store.Set("old", "new", time.Hour) {
+		t.Fatal("Set 不应失败")
+	}
+	if got := store.Get("old"); got != "new" {
+		t.Fatalf("同键写入后应读到新值，实际: %+v", got)
+	}
+	if exist, _ := afero.Exists(store.Fs, "cache/old.json"); exist {
+		t.Fatal("同键写入后旧版平铺文件应被清理")
+	}
+	if exist, _ := afero.Exists(store.Fs, store.dest("old")); !exist {
+		t.Fatal("新值应落在分片路径")
+	}
+
+	// 两条路径并存时 Delete 一并删除
+	if err := afero.WriteFile(store.Fs, "cache/old.json", []byte(body), 0755); err != nil {
+		t.Fatal(err)
+	}
+	store.Delete("old")
+	if exist, _ := afero.Exists(store.Fs, "cache/old.json"); exist {
+		t.Fatal("Delete 应删除旧版平铺文件")
+	}
+	if exist, _ := afero.Exists(store.Fs, store.dest("old")); exist {
+		t.Fatal("Delete 应删除分片文件")
+	}
+}
+
+// TestFileStoreSweepSharded - 验证清扫器下沉分片目录：分片内过期文件删除、有效文件保留
+func TestFileStoreSweepSharded(t *testing.T) {
+
+	store := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json"}}
+
+	// 过期键与有效键都经正常写入落入分片
+	store.Set("gone", "v", time.Second)
+	time.Sleep(2100 * time.Millisecond) // 落盘为秒级时间戳，等待需越过秒边界
+	store.Set("keep", "v", time.Hour)
+
+	store.sweep()
+
+	if exist, _ := afero.Exists(store.Fs, store.dest("gone")); exist {
+		t.Error("分片内过期文件应被清扫删除")
+	}
+	if exist, _ := afero.Exists(store.Fs, store.dest("keep")); !exist {
+		t.Error("分片内有效文件不应被清扫删除")
+	}
+}
+
+// TestFileStoreSweepMaxFiles - 验证总量硬上限：超过 MaxFiles 时按写入时间从最旧强制淘汰到 90%，
+// 未过期文件也会被逐出（缓存易失语义，磁盘安全优先）
+func TestFileStoreSweepMaxFiles(t *testing.T) {
+
+	store := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json", MaxFiles: 10}}
+
+	// 20 个永不过期文件，修改时间依次递增（淘汰数 = 20 - 10 + 10/10 = 11，保留最新 9 个）
+	body := fmt.Sprintf(`{"expired":%d,"value":"v"}`, time.Now().Add(time.Hour).Unix())
+	base := time.Now().Add(-time.Hour)
+	for i := 0; i < 20; i++ {
+		name := fmt.Sprintf("cache/f%02d.json", i)
+		if err := afero.WriteFile(store.Fs, name, []byte(body), 0755); err != nil {
+			t.Fatal(err)
+		}
+		at := base.Add(time.Duration(i) * time.Minute)
+		if err := store.Fs.Chtimes(name, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	store.sweep()
+
+	remain := 0
+	for i := 0; i < 20; i++ {
+		if exist, _ := afero.Exists(store.Fs, fmt.Sprintf("cache/f%02d.json", i)); exist {
+			remain++
+			if i < 11 {
+				t.Errorf("f%02d.json 为最旧批次，应被强制淘汰", i)
+			}
+		}
+	}
+	if remain != 9 {
+		t.Fatalf("淘汰后应保留最新 9 个文件，实际: %d", remain)
+	}
+}
+
+// TestTagOverflow - 验证标签簿记溢出保护：成员数超上限改写为溢出哨兵并停止簿记，
+// DeleteByTag 退化为整库清空（溢出前写入的键也被清掉，标签列表不再无界增长）
+func TestTagOverflow(t *testing.T) {
+
+	restore := tagMembersMax
+	tagMembersMax = 3
+	t.Cleanup(func() { tagMembersMax = restore })
+
+	store := &FileStore{Fs: afero.NewMemMapFs(), Config: FileConfig{Root: "cache", Suffix: "json"}}
+	driver := NewDriver(store, "AIDE", time.Hour)
+
+	// 4 个成员超过上限 3：标签列表应坍缩为溢出哨兵
+	for i := 0; i < 4; i++ {
+		driver.Tag("hot").Set(fmt.Sprintf("k%d", i), "v")
+	}
+	tagName := driver.tagName("hot")
+	keys := cast.ToStringSlice(store.Get(tagName))
+	if len(keys) != 1 || keys[0] != tagOverflowSentinel {
+		t.Fatalf("超限后标签列表应为溢出哨兵，实际: %+v", keys)
+	}
+
+	// 溢出后继续簿记不报错、列表保持哨兵
+	driver.Tag("hot").Set("k4", "v")
+	keys = cast.ToStringSlice(store.Get(tagName))
+	if len(keys) != 1 || keys[0] != tagOverflowSentinel {
+		t.Fatalf("溢出后簿记应保持哨兵，实际: %+v", keys)
+	}
+
+	// 无关联键（验证整库清空语义）
+	driver.Set("other", "v")
+
+	// DeleteByTag 退化为整库清空：成员、无关联键、标签列表全部消失
+	driver.DeleteByTag("hot")
+	for _, key := range []string{"k0", "k3", "k4", "other"} {
+		if driver.Has(key) {
+			t.Errorf("溢出标签 DeleteByTag 应整库清空，%s 不应存在", key)
+		}
+	}
+	if store.Get(tagName) != nil {
+		t.Error("溢出标签列表应被删除")
 	}
 }
