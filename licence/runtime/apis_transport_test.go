@@ -429,7 +429,7 @@ func apisCannedAccountData() map[string]any {
 	return map[string]any{
 		"balance": int64(1234500), "frozen": int64(500),
 		"pointsBalance": int64(67890000), "pointsFrozen": int64(0),
-		"status": "normal",
+		"status": "normal", "avatar": "https://hub.example.com/storage/avatar/u1.png",
 	}
 }
 
@@ -437,6 +437,7 @@ func apisCannedAccountData() map[string]any {
 func apisExpectedAccountView() apis.AccountView {
 	return apis.AccountView{
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
+		Avatar: "https://hub.example.com/storage/avatar/u1.png",
 	}
 }
 
@@ -648,6 +649,7 @@ func (this *apisFakeGRPCServer) Account(ctx context.Context, request *apisv1.Acc
 	}
 	return &apisv1.AccountResponse{
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
+		Avatar: "https://hub.example.com/storage/avatar/u1.png",
 	}, nil
 }
 

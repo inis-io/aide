@@ -1467,4 +1467,6 @@ type WalletAdjustUserOption struct {
 	Nickname string `json:"nickname"`
 	// Avatar - 头像
 	Avatar string `json:"avatar"`
+	// HasAccount - 是否已开通钱包账户（未开户用户同样可选，调账执行端惰性建户）
+	HasAccount bool `json:"hasAccount"`
 }

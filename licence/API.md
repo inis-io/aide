@@ -439,13 +439,13 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 |---|---|---|
 | `Client.Invoke` | `func (this *Client) Invoke(ctx context.Context, input InvokeInput) (json.RawMessage, Receipt, error)` | 通用能力调用（`POST /api/v1/apis/invoke` / `ApisRuntimeService.Invoke`）；出参 JSON 返回（HTTP 原文直传 / gRPC 经 `google.protobuf.Struct` 重新序列化的等价 JSON，键序不保证一致），客户按 JSON 解析自解 |
 | `Client.Usage` | `func (this *Client) Usage(ctx context.Context, query UsageQuery) (UsagePage, error)` | 调用流水自助查询（`GET /api/v1/apis/usage` / `ApisRuntimeService.Usage`）；只读，不计量不收费，**无回执** |
-| `Client.Account` | `func (this *Client) Account(ctx context.Context) (AccountView, error)` | 账户总览自助查询（`GET /api/v1/apis/account` / `ApisRuntimeService.Account`）；只读，不计量不收费，**无回执**；身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态 |
+| `Client.Account` | `func (this *Client) Account(ctx context.Context) (AccountView, error)` | 账户总览自助查询（`GET /api/v1/apis/account` / `ApisRuntimeService.Account`）；只读，不计量不收费，**无回执**；身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态、账号头像 |
 | `Client.IPLocate.Query` | `func (this *Resource) Query(ctx context.Context, ip string, requestId ...string) (iplocate.Result, Receipt, error)` | IP 归属地查询（`POST /api/v1/apis/ip-locate/query` / `ApisRuntimeService.IPLocate`）；能力/动作/计量数由服务端固定 |
 | `Client.Email.Send` | `func (this *Resource) Send(ctx context.Context, input email.Input, requestId ...string) (email.Result, Receipt, error)` | 邮件代发（`POST /api/v1/apis/mail-send/send` / `ApisRuntimeService.MailSend`）；按实际收件人数计量（每封计 1），全部成功才算交付 |
 
 配套类型：`Receipt`（计量回执：`RequestId/ChargeMode/CacheHit/Quantity/Amount/QuotaRemaining/BalanceAfter/ServerTime`，
 `apis.Receipt = core.Receipt` 别名）、`iplocate.Result`（归属地 10 字段）、`email.Result`（sent/recipients/subject 3 字段）、
-`UsagePage{Records, Count, Page}` / `UsageRecord`（14 字段）、`AccountView{Balance, Frozen, PointsBalance, PointsFrozen, Status}`
+`UsagePage{Records, Count, Page}` / `UsageRecord`（14 字段）、`AccountView{Balance, Frozen, PointsBalance, PointsFrozen, Status, Avatar}`
 （单位：Balance/Frozen 万分，PointsBalance/PointsFrozen 万分之一积分）、`Error` + `ErrNotActivated` + `ErrorCode*`（17 个业务码常量）
 + `HTTPStatusByCode(code) int`（以上四者由 `apis` 根包 re-export，既有引用零改动）。
 

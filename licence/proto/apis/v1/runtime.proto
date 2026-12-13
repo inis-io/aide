@@ -177,4 +177,5 @@ message AccountResponse {
   int64 points_balance = 3;  // 积分余额（万分之一积分）
   int64 points_frozen = 4;   // 积分预扣冻结（万分之一积分）
   string status = 5;         // 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
+  string avatar = 6;         // 账号头像完整 URL（空 = 未设置，客户端回落默认图标）
 }

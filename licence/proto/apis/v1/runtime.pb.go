@@ -1030,6 +1030,7 @@ type AccountResponse struct {
 	PointsBalance int64                  `protobuf:"varint,3,opt,name=points_balance,json=pointsBalance,proto3" json:"points_balance,omitempty"` // 积分余额（万分之一积分）
 	PointsFrozen  int64                  `protobuf:"varint,4,opt,name=points_frozen,json=pointsFrozen,proto3" json:"points_frozen,omitempty"`    // 积分预扣冻结（万分之一积分）
 	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                                     // 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
+	Avatar        string                 `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty"`                                     // 账号头像完整 URL（空 = 未设置，客户端回落默认图标）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1095,6 +1096,13 @@ func (x *AccountResponse) GetPointsFrozen() int64 {
 func (x *AccountResponse) GetStatus() string {
 	if x != nil {
 		return x.Status
+	}
+	return ""
+}
+
+func (x *AccountResponse) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
 	}
 	return ""
 }
@@ -1202,13 +1210,14 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x10MailSendResponse\x128\n" +
 	"\x06result\x18\x01 \x01(\v2 .licenhub.apis.v1.MailSendResultR\x06result\x123\n" +
 	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\x10\n" +
-	"\x0eAccountRequest\"\xa7\x01\n" +
+	"\x0eAccountRequest\"\xbf\x01\n" +
 	"\x0fAccountResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x03R\abalance\x12\x16\n" +
 	"\x06frozen\x18\x02 \x01(\x03R\x06frozen\x12%\n" +
 	"\x0epoints_balance\x18\x03 \x01(\x03R\rpointsBalance\x12#\n" +
 	"\rpoints_frozen\x18\x04 \x01(\x03R\fpointsFrozen\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status2\xa1\x03\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x16\n" +
+	"\x06avatar\x18\x06 \x01(\tR\x06avatar2\xa1\x03\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +

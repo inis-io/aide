@@ -24,6 +24,8 @@ type AccountView struct {
 	PointsFrozen int64 `json:"pointsFrozen"`
 	// Status - 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
 	Status string `json:"status"`
+	// Avatar - 账号头像完整 URL（空 = 未设置，调用方回落默认图标）
+	Avatar string `json:"avatar"`
 }
 
 // Account - 账户总览自助查询（只读：不占闸门、不计量、不收费，故无计量回执；

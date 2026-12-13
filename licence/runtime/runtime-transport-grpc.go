@@ -1412,14 +1412,14 @@ func apisUsageData(response *apisv1.UsageResponse) map[string]any {
 	return data
 }
 
-// apisAccountData - AccountResponse → 信封 data（{balance, frozen, pointsBalance, pointsFrozen, status}，
+// apisAccountData - AccountResponse → 信封 data（{balance, frozen, pointsBalance, pointsFrozen, status, avatar}，
 // 只读查询无 receipt；字段与 HTTP 侧信封 data 本体逐一对应）。
 func apisAccountData(response *apisv1.AccountResponse) map[string]any {
 
 	return map[string]any{
 		"balance": response.GetBalance(), "frozen": response.GetFrozen(),
 		"pointsBalance": response.GetPointsBalance(), "pointsFrozen": response.GetPointsFrozen(),
-		"status": response.GetStatus(),
+		"status": response.GetStatus(), "avatar": response.GetAvatar(),
 	}
 }
 
