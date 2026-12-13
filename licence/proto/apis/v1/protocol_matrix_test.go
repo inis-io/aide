@@ -56,6 +56,7 @@ var (
 		"IPLocate": ApisRuntimeService_IPLocate_FullMethodName,
 		"Usage":    ApisRuntimeService_Usage_FullMethodName,
 		"MailSend": ApisRuntimeService_MailSend_FullMethodName,
+		"Account":  ApisRuntimeService_Account_FullMethodName,
 	}
 )
 

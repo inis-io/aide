@@ -42,6 +42,9 @@ runtime:
   # 即 INVALID_ARGUMENT）。正文原样投递（不做模板替换、不自动追加验证码），全部收件人投递成功才算交付，
   # 任一失败即 UPSTREAM_ERROR（预扣全额释放、不收费）。INVALID_ARGUMENT 覆盖非法收件人/超长主题正文/上送超限。
   - [Client.Apis.MailSend, POST, /api/v1/apis/mail-send/send, licenhub.apis.v1.ApisRuntimeService/MailSend, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  # Account（账户总览自助查询，2026-12）：只读路径（幂等列 read-only），不占闸门、不计量不收费；
+  # 身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态（万分/万分之一积分口径）。
+  - [Client.Apis.Account, GET, /api/v1/apis/account, licenhub.apis.v1.ApisRuntimeService/Account, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
 # ────────────────────────────────────────────────────────────────────────────
 # 例外登记：llm-gateway（API 商城第三个能力，2026-11）
 # LLM 统一网关的运行面是行业标准协议兼容端点（一期 POST /v1/chat/completions，

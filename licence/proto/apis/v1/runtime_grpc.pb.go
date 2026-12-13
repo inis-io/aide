@@ -23,6 +23,7 @@ const (
 	ApisRuntimeService_IPLocate_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/IPLocate"
 	ApisRuntimeService_Usage_FullMethodName    = "/licenhub.apis.v1.ApisRuntimeService/Usage"
 	ApisRuntimeService_MailSend_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/MailSend"
+	ApisRuntimeService_Account_FullMethodName  = "/licenhub.apis.v1.ApisRuntimeService/Account"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -66,6 +67,8 @@ type ApisRuntimeServiceClient interface {
 	// MailSend - 邮件代发（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑）。
 	// 正文原样投递（不做模板替换、不自动追加验证码），按实际收件人数计量（每封计 1）。
 	MailSend(ctx context.Context, in *MailSendRequest, opts ...grpc.CallOption) (*MailSendResponse, error)
+	// Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
+	Account(ctx context.Context, in *AccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -116,6 +119,16 @@ func (c *apisRuntimeServiceClient) MailSend(ctx context.Context, in *MailSendReq
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) Account(ctx context.Context, in *AccountRequest, opts ...grpc.CallOption) (*AccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AccountResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_Account_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -157,6 +170,8 @@ type ApisRuntimeServiceServer interface {
 	// MailSend - 邮件代发（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑）。
 	// 正文原样投递（不做模板替换、不自动追加验证码），按实际收件人数计量（每封计 1）。
 	MailSend(context.Context, *MailSendRequest) (*MailSendResponse, error)
+	// Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
+	Account(context.Context, *AccountRequest) (*AccountResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -178,6 +193,9 @@ func (UnimplementedApisRuntimeServiceServer) Usage(context.Context, *UsageReques
 }
 func (UnimplementedApisRuntimeServiceServer) MailSend(context.Context, *MailSendRequest) (*MailSendResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method MailSend not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) Account(context.Context, *AccountRequest) (*AccountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Account not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -272,6 +290,24 @@ func _ApisRuntimeService_MailSend_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_Account_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).Account(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_Account_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).Account(ctx, req.(*AccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -294,6 +330,10 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MailSend",
 			Handler:    _ApisRuntimeService_MailSend_Handler,
+		},
+		{
+			MethodName: "Account",
+			Handler:    _ApisRuntimeService_Account_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

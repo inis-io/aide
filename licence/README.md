@@ -906,6 +906,10 @@ page, err := lic.Apis.Usage(ctx, apis.UsageQuery{
     CreateAt:   []int64{startMs, endMs}, // 调用时间区间 [起, 止]（毫秒，最多两个元素）
 })
 fmt.Println(page.Count, page.Page, len(page.Records))
+
+// 5) 账户总览自助查询（只读：不计量、不收费；只能查自己——余额/积分与冻结、账户状态）
+view, err := lic.Apis.Account(ctx)
+fmt.Println(float64(view.Balance)/10000, float64(view.PointsBalance)/10000, view.Status) // 元 / 积分
 ```
 
 | 能力 | SDK 方法 | HTTP | gRPC |
@@ -914,6 +918,7 @@ fmt.Println(page.Count, page.Page, len(page.Records))
 | IP 定位 | `lic.Apis.IPLocate.Query(ctx, ip, requestId…)` | `POST /api/v1/apis/ip-locate/query` | `ApisRuntimeService.IPLocate` |
 | 邮件代发 | `lic.Apis.Email.Send(ctx, email.Input{…}, requestId…)` | `POST /api/v1/apis/mail-send/send` | `ApisRuntimeService.MailSend` |
 | 流水查询 | `lic.Apis.Usage(ctx, apis.UsageQuery{…})` | `GET /api/v1/apis/usage` | `ApisRuntimeService.Usage` |
+| 账户总览 | `lic.Apis.Account(ctx)` | `GET /api/v1/apis/account` | `ApisRuntimeService.Account` |
 
 要点：
 

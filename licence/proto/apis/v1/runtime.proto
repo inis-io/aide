@@ -43,6 +43,8 @@ service ApisRuntimeService {
   // MailSend - 邮件代发（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑）。
   // 正文原样投递（不做模板替换、不自动追加验证码），按实际收件人数计量（每封计 1）。
   rpc MailSend(MailSendRequest) returns (MailSendResponse);
+  // Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
+  rpc Account(AccountRequest) returns (AccountResponse);
 }
 
 // InvokeRequest - 通用调用入参（镜像运行面 InvokeParams，凭证族 Proof 与 requestId 走 metadata）。
@@ -158,4 +160,21 @@ message MailSendResult {
 message MailSendResponse {
   MailSendResult result = 1;
   Receipt receipt = 2;
+}
+
+// AccountRequest - 账户总览查询请求：无业务入参——身份完全由凭证推导（只能查自己），
+// 与 Usage 同口径；凭证族（token/时间戳/nonce/签名）走 metadata x-license-*。
+// 消息体恒为空，未来扩展只允许追加字段。
+message AccountRequest {
+}
+
+// AccountResponse - 账户总览响应（对应 HTTP 运行面信封 data 本体；只读查询无计量回执）。
+// 单位口径与平台钱包模型一致：balance/frozen 为万分（1 元 = 10000），
+// points_balance/points_frozen 为万分之一积分（1 积分 = 10000，保留 4 位小数）。
+message AccountResponse {
+  int64 balance = 1;         // 余额（万分）
+  int64 frozen = 2;          // 预扣冻结金额（万分）
+  int64 points_balance = 3;  // 积分余额（万分之一积分）
+  int64 points_frozen = 4;   // 积分预扣冻结（万分之一积分）
+  string status = 5;         // 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
 }

@@ -777,6 +777,19 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisUsageData(response))
 
+	case http.MethodGet + " /api/v1/apis/account":
+		request := &apisv1.AccountRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_Account_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.Account(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisAccountData(response))
+
 	case http.MethodPost + " /api/v1/apis/mail-send/send":
 		var input apisMailSendBody
 		if err := json.Unmarshal(body, &input); err != nil {
@@ -1397,6 +1410,17 @@ func apisUsageData(response *apisv1.UsageResponse) map[string]any {
 		data["records"] = nil
 	}
 	return data
+}
+
+// apisAccountData - AccountResponse → 信封 data（{balance, frozen, pointsBalance, pointsFrozen, status}，
+// 只读查询无 receipt；字段与 HTTP 侧信封 data 本体逐一对应）。
+func apisAccountData(response *apisv1.AccountResponse) map[string]any {
+
+	return map[string]any{
+		"balance": response.GetBalance(), "frozen": response.GetFrozen(),
+		"pointsBalance": response.GetPointsBalance(), "pointsFrozen": response.GetPointsFrozen(),
+		"status": response.GetStatus(),
+	}
 }
 
 // apisReceiptMap - 计量回执 → 信封 data.receipt（8 字段恒全量输出，与 HTTP 侧 Receipt 结构

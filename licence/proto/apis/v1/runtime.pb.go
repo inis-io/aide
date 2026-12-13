@@ -981,6 +981,124 @@ func (x *MailSendResponse) GetReceipt() *Receipt {
 	return nil
 }
 
+// AccountRequest - 账户总览查询请求：无业务入参——身份完全由凭证推导（只能查自己），
+// 与 Usage 同口径；凭证族（token/时间戳/nonce/签名）走 metadata x-license-*。
+// 消息体恒为空，未来扩展只允许追加字段。
+type AccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountRequest) Reset() {
+	*x = AccountRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountRequest) ProtoMessage() {}
+
+func (x *AccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountRequest.ProtoReflect.Descriptor instead.
+func (*AccountRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{12}
+}
+
+// AccountResponse - 账户总览响应（对应 HTTP 运行面信封 data 本体；只读查询无计量回执）。
+// 单位口径与平台钱包模型一致：balance/frozen 为万分（1 元 = 10000），
+// points_balance/points_frozen 为万分之一积分（1 积分 = 10000，保留 4 位小数）。
+type AccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Balance       int64                  `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`                                  // 余额（万分）
+	Frozen        int64                  `protobuf:"varint,2,opt,name=frozen,proto3" json:"frozen,omitempty"`                                    // 预扣冻结金额（万分）
+	PointsBalance int64                  `protobuf:"varint,3,opt,name=points_balance,json=pointsBalance,proto3" json:"points_balance,omitempty"` // 积分余额（万分之一积分）
+	PointsFrozen  int64                  `protobuf:"varint,4,opt,name=points_frozen,json=pointsFrozen,proto3" json:"points_frozen,omitempty"`    // 积分预扣冻结（万分之一积分）
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                                     // 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountResponse) Reset() {
+	*x = AccountResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountResponse) ProtoMessage() {}
+
+func (x *AccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountResponse.ProtoReflect.Descriptor instead.
+func (*AccountResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AccountResponse) GetBalance() int64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+func (x *AccountResponse) GetFrozen() int64 {
+	if x != nil {
+		return x.Frozen
+	}
+	return 0
+}
+
+func (x *AccountResponse) GetPointsBalance() int64 {
+	if x != nil {
+		return x.PointsBalance
+	}
+	return 0
+}
+
+func (x *AccountResponse) GetPointsFrozen() int64 {
+	if x != nil {
+		return x.PointsFrozen
+	}
+	return 0
+}
+
+func (x *AccountResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -1083,12 +1201,20 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\asubject\x18\x03 \x01(\tR\asubject\"\x81\x01\n" +
 	"\x10MailSendResponse\x128\n" +
 	"\x06result\x18\x01 \x01(\v2 .licenhub.apis.v1.MailSendResultR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xd1\x02\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\x10\n" +
+	"\x0eAccountRequest\"\xa7\x01\n" +
+	"\x0fAccountResponse\x12\x18\n" +
+	"\abalance\x18\x01 \x01(\x03R\abalance\x12\x16\n" +
+	"\x06frozen\x18\x02 \x01(\x03R\x06frozen\x12%\n" +
+	"\x0epoints_balance\x18\x03 \x01(\x03R\rpointsBalance\x12#\n" +
+	"\rpoints_frozen\x18\x04 \x01(\x03R\fpointsFrozen\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status2\xa1\x03\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
 	"\x05Usage\x12\x1e.licenhub.apis.v1.UsageRequest\x1a\x1f.licenhub.apis.v1.UsageResponse\x12Q\n" +
-	"\bMailSend\x12!.licenhub.apis.v1.MailSendRequest\x1a\".licenhub.apis.v1.MailSendResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\bMailSend\x12!.licenhub.apis.v1.MailSendRequest\x1a\".licenhub.apis.v1.MailSendResponse\x12N\n" +
+	"\aAccount\x12 .licenhub.apis.v1.AccountRequest\x1a!.licenhub.apis.v1.AccountResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -1102,7 +1228,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),    // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),   // 1: licenhub.apis.v1.InvokeResponse
@@ -1116,11 +1242,13 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*MailSendRequest)(nil),  // 9: licenhub.apis.v1.MailSendRequest
 	(*MailSendResult)(nil),   // 10: licenhub.apis.v1.MailSendResult
 	(*MailSendResponse)(nil), // 11: licenhub.apis.v1.MailSendResponse
-	(*structpb.Struct)(nil),  // 12: google.protobuf.Struct
+	(*AccountRequest)(nil),   // 12: licenhub.apis.v1.AccountRequest
+	(*AccountResponse)(nil),  // 13: licenhub.apis.v1.AccountResponse
+	(*structpb.Struct)(nil),  // 14: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	12, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	12, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	14, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	14, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -1131,12 +1259,14 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	2,  // 9: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
 	6,  // 10: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
 	9,  // 11: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	1,  // 12: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 13: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 14: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 15: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	12, // [12:16] is the sub-list for method output_type
-	8,  // [8:12] is the sub-list for method input_type
+	12, // 12: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	1,  // 13: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,  // 14: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,  // 15: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11, // 16: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13, // 17: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
 	8,  // [8:8] is the sub-list for extension extendee
 	0,  // [0:8] is the sub-list for field type_name
@@ -1153,7 +1283,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

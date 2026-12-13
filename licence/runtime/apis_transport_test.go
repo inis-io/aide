@@ -359,6 +359,8 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 			filter.CreateAt = cast.ToInt64(values[0])
 		}
 		this.writeSuccessEnvelope(writer, apisCannedUsageData(filter))
+	case "/api/v1/apis/account":
+		this.writeSuccessEnvelope(writer, apisCannedAccountData())
 	default:
 		writer.WriteHeader(http.StatusNotFound)
 	}
@@ -418,6 +420,23 @@ func apisCannedUsageData(filter apisUsageFilter) map[string]any {
 	return map[string]any{
 		"records": []apisCannedUsageRow{apisCannedUsageRowOf(filter)},
 		"count":   apisCannedCount, "page": page,
+	}
+}
+
+// apisCannedAccountData - 罐头账户总览（信封 data 本体；字段与 proto AccountResponse /
+// 平台 RuntimeAccountView 逐字对齐，单位：万分 / 万分之一积分）
+func apisCannedAccountData() map[string]any {
+	return map[string]any{
+		"balance": int64(1234500), "frozen": int64(500),
+		"pointsBalance": int64(67890000), "pointsFrozen": int64(0),
+		"status": "normal",
+	}
+}
+
+// apisExpectedAccountView - 客户端应解析出的账户总览（与 apisCannedAccountData 同值）
+func apisExpectedAccountView() apis.AccountView {
+	return apis.AccountView{
+		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 	}
 }
 
@@ -618,6 +637,17 @@ func (this *apisFakeGRPCServer) Usage(ctx context.Context, request *apisv1.Usage
 			Amount: canned.Amount, Result: canned.Result, UpstreamMs: canned.UpstreamMs, CreateAt: canned.CreateAt,
 		}},
 		Count: apisCannedCount, Page: page,
+	}, nil
+}
+
+// Account - 账户总览自助查询：罐头总览原样返回（只读，无计量回执）
+func (this *apisFakeGRPCServer) Account(ctx context.Context, request *apisv1.AccountRequest) (*apisv1.AccountResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/account", apisv1.ApisRuntimeService_Account_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.AccountResponse{
+		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 	}, nil
 }
 
@@ -853,6 +883,27 @@ func TestApisDualUsagePagination(t *testing.T) {
 		}
 		request := fake.lastRequest(t)
 		if request.method != http.MethodGet || request.path != "/api/v1/apis/usage" {
+			t.Fatalf("请求路由不符：%+v", request)
+		}
+		if request.requestId != "" {
+			t.Fatalf("只读调用不应下发调用级幂等键：%+v", request)
+		}
+	})
+}
+
+// TestApisDualAccount - 双协议 Account：账户总览五字段跨协议一致 + 只读调用不下发调用级幂等键
+func TestApisDualAccount(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		view, err := client.Apis.Account(t.Context())
+		if err != nil {
+			t.Fatalf("Account 失败: %v", err)
+		}
+		if want := apisExpectedAccountView(); view != want {
+			t.Fatalf("账户总览不符：%+v（期望 %+v）", view, want)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodGet || request.path != "/api/v1/apis/account" {
 			t.Fatalf("请求路由不符：%+v", request)
 		}
 		if request.requestId != "" {
