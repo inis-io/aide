@@ -443,8 +443,9 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 | `Client.IPLocate.Query` | `func (this *Resource) Query(ctx context.Context, ip string, requestId ...string) (iplocate.Result, Receipt, error)` | IP 归属地查询（`POST /api/v1/apis/ip-locate/query` / `ApisRuntimeService.IPLocate`）；能力/动作/计量数由服务端固定 |
 | `Client.Email.Send` | `func (this *Resource) Send(ctx context.Context, input email.Input, requestId ...string) (email.Result, Receipt, error)` | 邮件代发（`POST /api/v1/apis/mail-send/send` / `ApisRuntimeService.MailSend`）；按实际收件人数计量（每封计 1），全部成功才算交付 |
 
-配套类型：`Receipt`（计量回执：`RequestId/ChargeMode/CacheHit/Quantity/Amount/QuotaRemaining/BalanceAfter/ServerTime`，
-`apis.Receipt = core.Receipt` 别名）、`iplocate.Result`（归属地 10 字段）、`email.Result`（sent/recipients/subject 3 字段）、
+配套类型：`Receipt`（计量回执：`RequestId/ChargeMode/CacheHit/Quantity/Amount/QuotaRemaining/BalanceAfter/ServerTime/Asset/PointsAmount`，
+`apis.Receipt = core.Receipt` 别名；`Asset` 为扣费资产 amount/points（空 = amount），`PointsAmount` 为积分轨实收积分、
+单位万分之一积分，amount 轨恒为 0——产品开启「允许积分抵扣」且积分充足时按量层优先扣积分，100 积分 = 1 元）、`iplocate.Result`（归属地 10 字段）、`email.Result`（sent/recipients/subject 3 字段）、
 `UsagePage{Records, Count, Page}` / `UsageRecord`（14 字段）、`AccountView{Balance, Frozen, PointsBalance, PointsFrozen, Status, Avatar}`
 （单位：Balance/Frozen 万分，PointsBalance/PointsFrozen 万分之一积分）、`Error` + `ErrNotActivated` + `ErrorCode*`（17 个业务码常量）
 + `HTTPStatusByCode(code) int`（以上四者由 `apis` 根包 re-export，既有引用零改动）。

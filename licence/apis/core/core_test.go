@@ -145,7 +145,8 @@ func TestResolveRequestID(t *testing.T) {
 	}
 }
 
-// TestReceiptFieldAlignment - 计量回执 8 字段与 04 §2.3 信封 data.receipt 逐字对齐
+// TestReceiptFieldAlignment - 计量回执 10 字段与 04 §2.3 信封 data.receipt 逐字对齐
+// （v0.9.55 起追加 asset/pointsAmount：积分抵扣轨回执透出）
 func TestReceiptFieldAlignment(t *testing.T) {
 
 	encoded, err := json.Marshal(Receipt{})
@@ -156,7 +157,7 @@ func TestReceiptFieldAlignment(t *testing.T) {
 	if err = json.Unmarshal(encoded, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 8 {
-		t.Fatalf("Receipt 应为 8 字段，实际 %d：%s", len(fields), string(encoded))
+	if len(fields) != 10 {
+		t.Fatalf("Receipt 应为 10 字段，实际 %d：%s", len(fields), string(encoded))
 	}
 }

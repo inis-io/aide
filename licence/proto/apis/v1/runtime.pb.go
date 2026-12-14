@@ -378,6 +378,8 @@ type Receipt struct {
 	QuotaRemaining int64                  `protobuf:"varint,6,opt,name=quota_remaining,json=quotaRemaining,proto3" json:"quota_remaining,omitempty"` // 主计费模式对应的剩余额度（按量与不限量时为 0）
 	BalanceAfter   int64                  `protobuf:"varint,7,opt,name=balance_after,json=balanceAfter,proto3" json:"balance_after,omitempty"`       // 余额账户可用余额（万分；未开户为 0）
 	ServerTime     int64                  `protobuf:"varint,8,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`             // 服务端时间（毫秒，供客户校时）
+	Asset          string                 `protobuf:"bytes,9,opt,name=asset,proto3" json:"asset,omitempty"`                                          // 扣费资产：amount（余额，空 = amount）/ points（积分）
+	PointsAmount   int64                  `protobuf:"varint,10,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`      // 积分轨实收积分（积分记账单位，10000 积分单位 = 1 积分；amount 轨恒为 0）
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -464,6 +466,20 @@ func (x *Receipt) GetBalanceAfter() int64 {
 func (x *Receipt) GetServerTime() int64 {
 	if x != nil {
 		return x.ServerTime
+	}
+	return 0
+}
+
+func (x *Receipt) GetAsset() string {
+	if x != nil {
+		return x.Asset
+	}
+	return ""
+}
+
+func (x *Receipt) GetPointsAmount() int64 {
+	if x != nil {
+		return x.PointsAmount
 	}
 	return 0
 }
@@ -1140,7 +1156,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	" \x01(\bR\x05stale\"\x81\x01\n" +
 	"\x10IPLocateResponse\x128\n" +
 	"\x06result\x18\x01 \x01(\v2 .licenhub.apis.v1.IPLocateResultR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\x89\x02\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\xc4\x02\n" +
 	"\aReceipt\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1f\n" +
@@ -1152,7 +1168,10 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x0fquota_remaining\x18\x06 \x01(\x03R\x0equotaRemaining\x12#\n" +
 	"\rbalance_after\x18\a \x01(\x03R\fbalanceAfter\x12\x1f\n" +
 	"\vserver_time\x18\b \x01(\x03R\n" +
-	"serverTime\"\x9f\x02\n" +
+	"serverTime\x12\x14\n" +
+	"\x05asset\x18\t \x01(\tR\x05asset\x12#\n" +
+	"\rpoints_amount\x18\n" +
+	" \x01(\x03R\fpointsAmount\"\x9f\x02\n" +
 	"\fUsageRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +

@@ -1435,6 +1435,7 @@ func apisReceiptMap(receipt *apisv1.Receipt) map[string]any {
 		"cacheHit": receipt.GetCacheHit(), "quantity": receipt.GetQuantity(),
 		"amount": receipt.GetAmount(), "quotaRemaining": receipt.GetQuotaRemaining(),
 		"balanceAfter": receipt.GetBalanceAfter(), "serverTime": receipt.GetServerTime(),
+		"asset": receipt.GetAsset(), "pointsAmount": receipt.GetPointsAmount(),
 	}
 }
 

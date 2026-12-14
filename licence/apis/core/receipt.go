@@ -19,4 +19,8 @@ type Receipt struct {
 	BalanceAfter int64 `json:"balanceAfter"`
 	// ServerTime - 服务端时间（毫秒时间戳，供校时）
 	ServerTime int64 `json:"serverTime"`
+	// Asset - 扣费资产：amount（余额，空 = amount）/ points（积分，产品开启积分抵扣且积分充足时）
+	Asset string `json:"asset"`
+	// PointsAmount - 积分轨实收积分（积分记账单位，10000 积分单位 = 1 积分；amount 轨恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
 }

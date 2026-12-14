@@ -53,6 +53,8 @@ type ApisProduct struct {
 	MeteredConcurrencyLimit int64 `json:"meteredConcurrencyLimit"`
 	// MeteredQpsLimit - 按量 QPS 上限（0=平台默认）
 	MeteredQpsLimit int64 `json:"meteredQpsLimit"`
+	// PointsDeduct - 按量兜底允许积分抵扣（开 = 按量消费优先扣积分，100 积分 = 1 元，积分不足回落余额）
+	PointsDeduct bool `json:"pointsDeduct"`
 	// Sort - 商城展示排序
 	Sort int `json:"sort"`
 	// Tags - 商城展示标签
@@ -181,6 +183,8 @@ type ApisOfferPlanItem struct {
 	CacheDiscount int `json:"cacheDiscount"`
 	// MeteredPrice - 产品按量兜底单价（万分/次，0=不提供按量计费；订阅超量/无订阅按钱包按量扣费）
 	MeteredPrice int64 `json:"meteredPrice"`
+	// PointsDeduct - 按量兜底允许积分抵扣（100 积分 = 1 元，积分不足回落余额）
+	PointsDeduct bool `json:"pointsDeduct"`
 	// Quota - 订阅制周期内包含调用次数（0=不限量）
 	Quota int64 `json:"quota"`
 	// QuotaDaily - 订阅制每日调用量上限（0=不限）
@@ -228,6 +232,8 @@ type ApisProductInput struct {
 	MeteredConcurrencyLimit int64 `json:"meteredConcurrencyLimit"`
 	// MeteredQpsLimit - 按量 QPS 上限（0=平台默认）
 	MeteredQpsLimit int64 `json:"meteredQpsLimit"`
+	// PointsDeduct - 按量兜底允许积分抵扣（开 = 按量消费优先扣积分，积分不足回落余额）
+	PointsDeduct bool `json:"pointsDeduct"`
 	// Sort - 商城展示排序
 	Sort int `json:"sort"`
 	// Tags - 商城展示标签
@@ -768,8 +774,12 @@ type ApisUsageRecord struct {
 	ChargeMode string `json:"chargeMode"`
 	// CacheHit - 是否命中平台缓存（命中按 cacheDiscount 折扣计费）
 	CacheHit bool `json:"cacheHit"`
-	// Amount - 本次扣费（万分；免费、体验与订阅额度内为 0）
+	// Amount - 本次扣费（万分；免费、体验与订阅额度内为 0；积分轨为金额等值口径）
 	Amount int64 `json:"amount"`
+	// Asset - 扣费资产（amount=余额 / points=积分）
+	Asset string `json:"asset"`
+	// PointsAmount - 积分轨实收积分（积分记账单位；amount 轨为 0）
+	PointsAmount int64 `json:"pointsAmount"`
 	// Result - 结果（success/provider_error/rejected/settle_error）
 	Result string `json:"result"`
 	// UpstreamMs - 上游耗时（毫秒）
@@ -823,6 +833,8 @@ type ApisUsageDaily struct {
 	ChargeMode string `json:"chargeMode"`
 	// CacheHit - 是否命中平台缓存
 	CacheHit bool `json:"cacheHit"`
+	// Asset - 扣费资产（amount=余额 / points=积分；入聚合维度，按资产分行）
+	Asset string `json:"asset"`
 	// TotalQuantity - 日总量
 	TotalQuantity int64 `json:"totalQuantity"`
 	// TotalAmount - 日总扣费（万分）
