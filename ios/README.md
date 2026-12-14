@@ -94,7 +94,7 @@ client, err = ios.NewClient(accessKey, secret,
 
 ## 4. 能力一览
 
-### 控制面（13 个方法，全部签名）
+### 控制面（14 个方法，全部签名）
 
 | 方法 | gRPC | HTTP | 说明 |
 |---|---|---|---|
@@ -111,6 +111,7 @@ client, err = ios.NewClient(accessKey, secret,
 | `GetUsageOverview` | `OpenService/GetUsageOverview` | `GET /api/open-usage/overview` | 用量总览 + 有效配额视图 |
 | `ListBucketUsage` | `OpenService/ListBucketUsage` | `GET /api/open-usage/buckets` | 按桶用量列表 |
 | `GetEgressTrend` | `OpenService/GetEgressTrend` | `GET /api/open-usage/egress-trend` | 出口流量按日序列（近 30 天） |
+| `GetPlayInfo` | `OpenService/GetPlayInfo` | `GET /api/open-object/play-info` | 播放助手：HLS 状态与分档地址 + MP4 兜底直链（`Prefer=hls` 未就绪时补投懒触发转码） |
 
 ### 数据面（S3 网关，SigV4 签名）
 
@@ -350,7 +351,36 @@ fullSigned, _ := client.PresignGetObjectWith(ctx, "my-bucket", "photos/cover.jpg
 - **生效时机**：上传完成后由异步任务处理（通常秒级），期间旧文件完整可读；
   重封装失败保留原文件，功能不受损。碎片化 MP4（fMP4）与多 mdat 等冷门形态自动跳过。
 
-范围说明：本期不做多码率 HLS 转码与封面抽帧（封面图可配合 §5.8 的图片处理管线按需缩放）。
+范围说明：封面抽帧未做（封面图可配合 §5.8 的图片处理管线按需缩放）；多码率 HLS 转码见下节。
+
+### 5.9.1 多码率播放（HLS 可选转码）
+
+平台支持把视频转码为多档 HLS（1080p/720p/480p…，管理端配置档位，默认不转码、零存储膨胀）。
+`GetPlayInfo` 一次拿到「HLS 状态 + 分档地址 + MP4 兜底直链」，调用方按状态二选一：
+
+```go
+info, err := client.GetPlayInfo(ctx, &ios.PlayInfoRequest{
+    Bucket: "videos", Key: "a/b.mp4",
+    Prefer: ios.PlayPreferHls, // 未就绪时补投懒触发转码（配额记调用方；不传则纯查询）
+})
+if err != nil {
+    return err
+}
+
+if info.Hls.Status == ios.HlsStatusReady {
+    // 自适应播放：info.Hls.MasterURL 交给 hls.js / 原生 HLS 播放器
+    // 手动清晰度菜单：遍历 info.Hls.Variants（Name/Height/URL）
+} else {
+    // off / pending / processing / failed：一律用 MP4 兜底直链（预签名，1 小时有效）
+    play(info.Mp4)
+}
+```
+
+注意两点：
+
+- **转码是可选能力**：仅「上传打标 / 桶级开启 / 懒触发」三种入口会发起转码，其余对象 `Status=off` 直接用 MP4；
+- **gRPC 链路的地址基址**：HTTP 链路按请求 Host 拼装绝对地址；gRPC 无请求 Host，
+  由平台按 S3 Endpoint 配置回落推导（都未配置时返回站点相对路径 `/hls/...`）。
 
 ### 5.10 公共桶写入（备注名 + 长缓存）
 
@@ -609,7 +639,7 @@ A：控制面单次调用默认 10 秒（`WithTimeout` 可调）。数据面是�
 
 | 路径 | 作用 |
 |---|---|
-| `ios.go` | 唯一入口：包注释 + `Client` / `Option` / `NewClient` / `Close` + 控制面 13 方法 + 数据面 36 方法 + 全部别名与转发 |
+| `ios.go` | 唯一入口：包注释 + `Client` / `Option` / `NewClient` / `Close` + 控制面 14 方法 + 数据面 36 方法 + 全部别名与转发 |
 | `types/` | 控制面公开数据模型与错误模型（`Normalize` 默认值、`APIError`、哨兵错误；零依赖） |
 | `sign/` | 公开控制面签名器：`Signer` 接口 + MD5 实现（`sign.New()`），供 `WithSigner` 使用 |
 | `notify/` | 公开事件通知接收件：`ParseEvent`（解析 + 验签）与 `VerifyEvent`（仅验签），constant-time 比对 |

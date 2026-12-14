@@ -509,6 +509,27 @@ func (this *fakeOpenService) GetEgressTrend(ctx context.Context, req *openv1.Get
 	}, nil
 }
 
+// GetPlayInfo - 播放助手
+func (this *fakeOpenService) GetPlayInfo(ctx context.Context, req *openv1.GetPlayInfoRequest) (*openv1.GetPlayInfoResponse, error) {
+
+	if err := this.capture(ctx, openv1.OpenService_GetPlayInfo_FullMethodName, req); err != nil {
+		return nil, err
+	}
+
+	return &openv1.GetPlayInfoResponse{
+		Envelope: &openv1.Envelope{Code: 200, Msg: "OK"},
+		Hls: &openv1.HlsInfo{
+			Status:    "ready",
+			MasterUrl: "https://storage.example.com/hls/tok/master.m3u8",
+			Variants: []*openv1.HlsVariant{
+				{Name: "720p", Height: 720, Url: "https://storage.example.com/hls/tok/v720/index.m3u8"},
+				{Name: "480p", Height: 480, Url: "https://storage.example.com/hls/tok/v480/index.m3u8"},
+			},
+		},
+		Mp4: "https://storage.example.com/videos/a/b.mp4?X-Amz-Signature=abc",
+	}, nil
+}
+
 // startFakeGRPC - 用 bufconn 起内存 gRPC 服务并返回挂载真实链路实现的 Transport（固定时间来源）
 func startFakeGRPC(t *testing.T, fake *fakeOpenService) Transport {
 

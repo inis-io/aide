@@ -5,7 +5,7 @@
 ## 模块定位
 
 - 模块路径 `github.com/inis-io/aide/ios`（见 `go.mod`），**嵌套独立模块**：不参与父模块 `go build ./...`。
-- 定位：inis 对象存储平台（Inis Object Storage）的**接入方 SDK**，一个模块覆盖两个平面——控制面（密钥自检 / 桶管理 / 分享 / 回收站 / 用量，HTTP+gRPC 双链路签名）与数据面（桶与对象读写删列、秒传探测、分片上传、批量与拷贝、断点续传、桶配置族、事件通知、STS、预签名，直连 S3 兼容网关）。
+- 定位：inis 对象存储平台（Inis Object Storage）的**接入方 SDK**，一个模块覆盖两个平面——控制面（密钥自检 / 桶管理 / 分享 / 回收站 / 用量 / 播放助手，HTTP+gRPC 双链路签名）与数据面（桶与对象读写删列、秒传探测、分片上传、批量与拷贝、断点续传、桶配置族、事件通知、STS、预签名，直连 S3 兼容网关）。
 - 直接依赖仅 `google.golang.org/grpc` + `google.golang.org/protobuf`（默认 gRPC 链路所需）；HTTP 链路、签名器与数据面为纯标准库实现。**新增依赖前先确认是否真的必要**。
 - 控制面契约唯一事实源：`proto/ios/open/v1/open.proto`（平台后端复制同一份文件生成服务端桩）；生成的客户端桩 `proto/gen/ios/open/v1/*.pb.go`（包名 `openv1`）**提交入库**，接入方 `go get` 后无需安装 protoc。
 - **接入方只 import 根包**：根目录仅保留 `ios.go` 一个入口文件，全部公开类型以别名、哨兵与函数转发的方式从根包导出；实现按职责拆在 `types` / `sign` / `notify` / `internal/transport` / `internal/s3`。
@@ -13,7 +13,7 @@
 ## 目录结构
 
 ```
-├── ios.go              # 唯一入口：包注释 + Client/Option/NewClient/Close + 控制面 13 方法 + 数据面 36 方法 + 全部别名与转发
+├── ios.go              # 唯一入口：包注释 + Client/Option/NewClient/Close + 控制面 14 方法 + 数据面 36 方法 + 全部别名与转发
 ├── ios_test.go         # 门面测试：别名编译期等价、默认链路、选项、参数校验、Close 幂等、数据面同源派生
 ├── types/              # 公开：控制面请求/响应模型 + 错误模型（零依赖）
 │   ├── accesskey.go    # AccessKeyInfo（Secret 永不下发）
@@ -21,6 +21,7 @@
 │   ├── share.go        # Share/ShareCreate*/ShareListRequest + Normalize
 │   ├── recycle.go      # RecycleEntry/RecycleList*/RecycleRestoreResult/RecyclePurgeResult + Normalize
 │   ├── usage.go        # QuotaView/UsageOverview/BucketUsage/EgressPoint
+│   ├── playinfo.go     # PlayInfoRequest/PlayInfo/HlsInfo/HlsVariant + HLS 状态与播放偏好常量
 │   └── errors.go       # APIError + 哨兵错误 ErrInvalidRequest/ErrInvalidSign/ErrTransport
 ├── sign/               # 公开：Signer 接口 + MD5 实现 + 值格式化（Value）
 ├── notify/             # 公开：事件通知接收件（P3）
@@ -76,7 +77,7 @@ internal/s3（纯标准库，不依赖 types/sign/transport） ← 根包
 - **签名器禁止复用 `aide/utils`**：`utils.Md5` 是带可变字段的包级全局单例（`SetFields`/`SetOmitEmpty` 会污染全局状态、并发不安全）。`sign` 包为标准库纯函数实现，可并发、可独立测试。
 - **HTTP 信封**：控制面 HTTP 状态恒 `200`，业务结果只看 `body.code`（`200` 成功）；`code != 200` → `*types.APIError{Code,Msg,Raw}`；body 非法 JSON → 普通错误（协议违例，不归 `ErrTransport`）。
 - **gRPC 错误映射**：`Unauthenticated` → `ErrInvalidSign`；其余 RPC 失败 → `ErrTransport`（文案带 `codes.Code`）；`OK + envelope.code != 200` → `*APIError`（`Raw` 为空）。
-- **控制面 13 端点不可自造**（与平台 `app/api/control/open-*.go` 逐一对齐）：`GET /api/open-accesskey/info`、`GET /api/open-bucket/list`、`POST /api/open-bucket/empty`、`POST /api/open-share/create`、`GET /api/open-share/list`、`POST /api/open-share/remove`、`GET /api/open-object/recycle`、`POST /api/open-object/restore`、`POST /api/open-object/purge`、`POST /api/open-object/clear`、`GET /api/open-usage/overview`、`GET /api/open-usage/buckets`、`GET /api/open-usage/egress-trend`。全部必签。
+- **控制面 14 端点不可自造**（与平台 `app/api/control/open-*.go` 逐一对齐）：`GET /api/open-accesskey/info`、`GET /api/open-bucket/list`、`POST /api/open-bucket/empty`、`POST /api/open-share/create`、`GET /api/open-share/list`、`POST /api/open-share/remove`、`GET /api/open-object/recycle`、`POST /api/open-object/restore`、`POST /api/open-object/purge`、`POST /api/open-object/clear`、`GET /api/open-usage/overview`、`GET /api/open-usage/buckets`、`GET /api/open-usage/egress-trend`、`GET /api/open-object/play-info`。全部必签。
 - **gRPC metadata**：写 `x-ios-sign`（签名）；`accessKey`/`timestamp` 在消息体内，拦截器直接取。
 - **数据面约定**：SigV4 + `UNSIGNED-PAYLOAD`（请求体不预读哈希，流式直通）；`x-amz-meta-*` 键统一小写并按字典序装配（`PutInput` / `UploadInput` / `CreateInput` 的 `Meta`，`CacheControl` 原样写入 `Cache-Control`；`ObjectMeta.CacheControl` 回读）；分片初始化带元数据用 `CreateMultipartUploadEx`，旧 `CreateMultipartUpload` 保留为薄封装；`Upload` 分片编排固定「顺序读片 + 有界并发 + 任一失败自动 Abort」；预签名有效期硬上限 7 天（超出返回 `ErrInvalidRequest`），`PresignGetObjectWith` 可把额外查询参数（如网关图片处理串 `x-inis-process`）签入 canonical query（私有桶 blur-up 双 URL 必须走它，事后拼接会破坏签名），`ImageProcessURL` 纯本地拼公开桶处理链接零往返；数据面不套整体超时，`ctx` 由调用方全权控制。
 - **秒传探测（P2）**：`PutObject` 默认先走秒传——`PutInput.InstantUpload` 为 nil 即开启（显式 `false` 关闭），仅当 `Body` 实现 `io.Seeker` 时生效：保存原偏移 → 流式 SHA-256 + size → Seek 复位 → 签名 `POST /{bucket}/{key}?instant`（头 `x-inis-sha256` / `x-inis-size`，并透传 `Content-Type` / `x-amz-meta-*` / `Cache-Control`）。`200 + InstantResult.Hit=true` 直接返回（ETag 取 XML，Size 取本地长度，VersionId 取响应头或 `null`，触发 `OnInstantHit(key)`）；未命中 / 404 / 403 / 旧网关 / 网络 / 协议错误一律静默回退原上传，不得把探测失败抛给调用方。不可 Seek 的纯流跳过探测；探测后无法复位流属本地流错误，返回 `ErrTransport`（不能带着已消费的流继续上传）。`Upload` / `ResumeUpload` 的小文件单 PUT 路径复用 `PutObject`，自动继承该能力。

@@ -176,6 +176,52 @@ func TestHTTPRecycleRestore(t *testing.T) {
 	}
 }
 
+// TestHTTPPlayInfo - 播放助手：GET 走 query，hls 地址族 + mp4 兜底直链解码
+func TestHTTPPlayInfo(t *testing.T) {
+
+	server, capture := startHTTPPlatform(t, func(capture *httpCapture) (int, string) {
+		return 200, jsonReply(t, 200, "OK", map[string]any{
+			"hls": map[string]any{
+				"status":    "ready",
+				"masterUrl": "https://storage.example.com/hls/tok/master.m3u8",
+				"variants": []map[string]any{
+					{"name": "720p", "height": 720, "url": "https://storage.example.com/hls/tok/v720/index.m3u8"},
+					{"name": "480p", "height": 480, "url": "https://storage.example.com/hls/tok/v480/index.m3u8"},
+				},
+			},
+			"mp4": "https://storage.example.com/videos/a/b.mp4?X-Amz-Signature=abc",
+		})
+	})
+	link := startHTTPTransport(t, server.URL)
+
+	var result types.PlayInfo
+	err := link.Invoke(context.Background(), OpObjectPlayInfo, &types.PlayInfoRequest{
+		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls,
+	}, &result)
+	if err != nil {
+		t.Fatalf("调用失败：%v", err)
+	}
+
+	if capture.method != "GET" || capture.path != "/api/open-object/play-info" {
+		t.Fatalf("端点或方法不符合预期：%s %s", capture.method, capture.path)
+	}
+	if capture.query.Get("bucket") != "videos" || capture.query.Get("key") != "a/b.mp4" || capture.query.Get("prefer") != "hls" {
+		t.Fatalf("query 参数不符合预期：%v", capture.query)
+	}
+	if got := referenceSign(capture.params(), testSecret); got != capture.sign() {
+		t.Fatalf("签名复算不一致：got=%s want=%s", got, capture.sign())
+	}
+	if result.Hls.Status != types.HlsStatusReady || result.Hls.MasterURL == "" || len(result.Hls.Variants) != 2 {
+		t.Fatalf("hls 解码不符合预期：%+v", result.Hls)
+	}
+	if result.Hls.Variants[0].Name != "720p" || result.Hls.Variants[0].Height != 720 || result.Hls.Variants[0].URL == "" {
+		t.Fatalf("档位解码不符合预期：%+v", result.Hls.Variants[0])
+	}
+	if result.Mp4 == "" {
+		t.Fatalf("mp4 兜底直链不应为空：%+v", result)
+	}
+}
+
 // TestHTTPAllRoutes - 全量路由对账（方法 + 路径，禁止漂移）
 func TestHTTPAllRoutes(t *testing.T) {
 
@@ -207,6 +253,7 @@ func TestHTTPAllRoutes(t *testing.T) {
 		{OpUsageOverview, nil, "GET", "/api/open-usage/overview"},
 		{OpUsageBucketList, nil, "GET", "/api/open-usage/find"},
 		{OpUsageEgressTrend, nil, "GET", "/api/open-usage/trend"},
+		{OpObjectPlayInfo, &types.PlayInfoRequest{Bucket: "videos", Key: "a/b.mp4"}, "GET", "/api/open-object/play-info"},
 	}
 
 	for _, item := range cases {

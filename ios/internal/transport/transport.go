@@ -67,6 +67,8 @@ const (
 	OpUsageBucketList Operation = "usage.bucket.list"
 	// OpUsageEgressTrend - 出口流量按日序列（GET /api/open-usage/trend；OpenService/GetEgressTrend）
 	OpUsageEgressTrend Operation = "usage.egress.trend"
+	// OpObjectPlayInfo - 播放助手（GET /api/open-object/play-info；OpenService/GetPlayInfo）
+	OpObjectPlayInfo Operation = "object.play.info"
 )
 
 // Transport - 传输链路抽象（HTTP / gRPC）

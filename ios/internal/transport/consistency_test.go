@@ -49,6 +49,7 @@ func TestConsistentSignature(t *testing.T) {
 		{name: "用量总览", op: OpUsageOverview, req: nil, golden: "5FDFB63422549D89EDBED2E73FDC77F6"},
 		{name: "按桶用量列表", op: OpUsageBucketList, req: nil, golden: "5FDFB63422549D89EDBED2E73FDC77F6"},
 		{name: "出口流量趋势", op: OpUsageEgressTrend, req: nil, golden: "5FDFB63422549D89EDBED2E73FDC77F6"},
+		{name: "播放助手", op: OpObjectPlayInfo, req: &types.PlayInfoRequest{Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls}, golden: "D03E200DF95F8525D542F4708CF43FF9"},
 	}
 
 	for _, item := range cases {

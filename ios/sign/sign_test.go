@@ -41,6 +41,8 @@ const (
 	goldenClearRecycle = "9B3034217A86D8B156309458C8544B2B"
 	// goldenUsageOverview - 用量总览（与凭据验证同参数集）
 	goldenUsageOverview = "5FDFB63422549D89EDBED2E73FDC77F6"
+	// goldenGetPlayInfo - 播放助手（bucket + key + prefer=hls）
+	goldenGetPlayInfo = "D03E200DF95F8525D542F4708CF43FF9"
 	// goldenProbeEmptyValue - 探测：0 与 false 参与签名，空串与 nil 被剔除
 	goldenProbeEmptyValue = "131BBCB26F7B5AED6794CB2D76C300F0"
 	// goldenProbeOrder - 探测：多键字典序（A/a/b/c）
@@ -139,6 +141,14 @@ func TestGoldenVectors(t *testing.T) {
 			name:   "探测-空参数集",
 			params: map[string]any{},
 			want:   goldenProbeEmpty,
+		},
+		{
+			name: "播放助手-prefer-hls",
+			params: map[string]any{
+				"accessKey": "INIS0123456789ABCDEF", "timestamp": int64(1763568000000),
+				"bucket": "videos", "key": "a/b.mp4", "prefer": "hls",
+			},
+			want: goldenGetPlayInfo,
 		},
 		{
 			name: "探测-protojson形态与HTTP形态同签名",

@@ -28,6 +28,7 @@ service OpenService {
   rpc GetUsageOverview(GetUsageOverviewRequest) returns (GetUsageOverviewResponse); // 用量总览
   rpc ListBucketUsage(ListBucketUsageRequest) returns (ListBucketUsageResponse);   // 按桶用量列表
   rpc GetEgressTrend(GetEgressTrendRequest) returns (GetEgressTrendResponse);      // 出口流量按日序列
+  rpc GetPlayInfo(GetPlayInfoRequest) returns (GetPlayInfoResponse);               // 播放助手（HLS 优先 + mp4 兜底）
 }
 
 // ============================= 公共结构 =============================
@@ -284,4 +285,36 @@ message GetEgressTrendRequest {
 message GetEgressTrendResponse {
   Envelope              envelope = 1;  // 业务信封
   repeated EgressPoint  points   = 2;  // 趋势点（日期升序）
+}
+
+// GetPlayInfoRequest - 播放助手请求（17 文档 §3.6：HLS 优先 + mp4 兜底）
+message GetPlayInfoRequest {
+  string access_key = 1;  // AccessKey
+  int64  timestamp  = 2;  // 毫秒时间戳
+  string bucket     = 3;  // 桶名（必填，限调用方本人）
+  string key        = 4;  // 对象键（必填）
+  string prefer     = 5;  // 播放偏好：hls = 未转码时补投懒触发（可选）
+  // base_url - 对外可达的站点基址（可选）。gRPC 链路没有请求 Host，
+  // 缺省按配置的 S3 Endpoint 推导；两者都没有时返回站点相对路径（/hls/...）。
+  string base_url   = 6;
+}
+
+// HlsVariant - 单档清晰度地址
+message HlsVariant {
+  string name   = 1;  // 档位名（1080p/720p/480p…）
+  int32  height = 2;  // 竖直分辨率
+  string url    = 3;  // 该档 index.m3u8 地址
+}
+
+// HlsInfo - HLS 播放信息（status != ready 时调用方一律用 mp4）
+message HlsInfo {
+  string             status     = 1;  // off/pending/processing/ready/failed
+  string             master_url = 2;  // 主播放列表（ready 才有）
+  repeated HlsVariant variants  = 3;  // 各档地址（手动清晰度菜单用）
+}
+
+message GetPlayInfoResponse {
+  Envelope envelope = 1;  // 业务信封
+  HlsInfo  hls      = 2;  // HLS 播放信息
+  string   mp4      = 3;  // MP4 兜底直链（预签名）
 }

@@ -119,6 +119,34 @@ type BucketUsage = types.BucketUsage
 // EgressPoint - 流量趋势点
 type EgressPoint = types.EgressPoint
 
+// PlayInfoRequest - 播放助手请求
+type PlayInfoRequest = types.PlayInfoRequest
+
+// PlayInfo - 播放助手结果（HLS 优先 + MP4 兜底直链）
+type PlayInfo = types.PlayInfo
+
+// HlsInfo - HLS 播放信息（Status != ready 时一律用 Mp4 兜底）
+type HlsInfo = types.HlsInfo
+
+// HlsVariant - 单档清晰度地址
+type HlsVariant = types.HlsVariant
+
+// HLS 转码状态常量（PlayInfo.Hls.Status 取值）
+const (
+	// HlsStatusOff - 未开启/未转码
+	HlsStatusOff = types.HlsStatusOff
+	// HlsStatusPending - 转码排队中
+	HlsStatusPending = types.HlsStatusPending
+	// HlsStatusProcessing - 转码中
+	HlsStatusProcessing = types.HlsStatusProcessing
+	// HlsStatusReady - 已就绪
+	HlsStatusReady = types.HlsStatusReady
+	// HlsStatusFailed - 转码失败
+	HlsStatusFailed = types.HlsStatusFailed
+	// PlayPreferHls - 播放偏好：HLS 未就绪时补投懒触发转码
+	PlayPreferHls = types.PlayPreferHls
+)
+
 // APIError - 平台业务错误（Code 为业务码，Msg 为中文文案，Raw 为原始响应体）
 type APIError = types.APIError
 
@@ -896,6 +924,50 @@ func (this *Client) GetEgressTrend(ctx context.Context) ([]EgressPoint, error) {
 }
 
 // ============================= 控制面：用量 - 结束 =============================
+
+// ============================= 控制面：播放助手 - 开始 =============================
+
+// GetPlayInfo - 播放助手（HLS 优先 + MP4 兜底直链）
+// HLS 已就绪（Hls.Status == HlsStatusReady）时用 Hls.MasterURL 自适应播放，
+// 或按 Hls.Variants 提供手动清晰度菜单；其余状态一律用 Mp4 直链兜底。
+// Prefer 传 PlayPreferHls 时，未就绪对象会补投懒触发转码（配额记调用方）。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param req *PlayInfoRequest - 播放请求（Bucket 与 Key 必填）
+ * @return *PlayInfo - hls 状态与地址族 + mp4 预签名直链（有效期 1 小时）
+ * @return error - ErrInvalidRequest / ErrTransport / ErrInvalidSign / *APIError
+ * @example：
+ * 	info, err := client.GetPlayInfo(ctx, &ios.PlayInfoRequest{
+ * 	    Bucket: "videos", Key: "a/b.mp4", Prefer: ios.PlayPreferHls,
+ * 	})
+ * 	if err == nil && info.Hls.Status == ios.HlsStatusReady {
+ * 	    // 用 info.Hls.MasterURL 播放（hls.js / 原生 HLS）
+ * 	}
+ */
+func (this *Client) GetPlayInfo(ctx context.Context, req *PlayInfoRequest) (*PlayInfo, error) {
+
+	if req == nil {
+		return nil, fmt.Errorf("%w：播放助手请求不能为空", ErrInvalidRequest)
+	}
+	if strings.TrimSpace(req.Bucket) == "" {
+		return nil, fmt.Errorf("%w：bucket 不能为空", ErrInvalidRequest)
+	}
+	if strings.TrimSpace(req.Key) == "" {
+		return nil, fmt.Errorf("%w：key 不能为空", ErrInvalidRequest)
+	}
+	if strings.HasSuffix(req.Key, "/") {
+		return nil, fmt.Errorf("%w：文件夹不支持播放", ErrInvalidRequest)
+	}
+
+	result := &PlayInfo{}
+	if err := this.invoke(ctx, transport.OpObjectPlayInfo, req, result); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// ============================= 控制面：播放助手 - 结束 =============================
 
 // ============================= 数据面：桶 - 开始 =============================
 

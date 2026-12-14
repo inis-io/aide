@@ -44,6 +44,10 @@ var (
 	_ types.UsageOverview        = UsageOverview{}
 	_ types.BucketUsage          = BucketUsage{}
 	_ types.EgressPoint          = EgressPoint{}
+	_ types.PlayInfoRequest      = PlayInfoRequest{}
+	_ types.PlayInfo             = PlayInfo{}
+	_ types.HlsInfo              = HlsInfo{}
+	_ types.HlsVariant           = HlsVariant{}
 	_ types.APIError             = APIError{}
 
 	// 数据面模型（internal/s3）
@@ -86,6 +90,14 @@ var (
 	// 事件名常量同源
 	_ = EventObjectCreated
 	_ = EventObjectRemoved
+
+	// HLS 状态与播放偏好常量同源
+	_ = HlsStatusOff
+	_ = HlsStatusPending
+	_ = HlsStatusProcessing
+	_ = HlsStatusReady
+	_ = HlsStatusFailed
+	_ = PlayPreferHls
 
 	// 哨兵错误双平面同源（根包导出唯一一套）
 	_ = error(ErrInvalidRequest)
@@ -454,6 +466,18 @@ func TestControlPlaneValidation(t *testing.T) {
 	}
 	if _, err = client.PurgeObjects(ctx, []int64{}); !errors.Is(err, ErrInvalidRequest) {
 		t.Fatalf("空 ids 应报错：%v", err)
+	}
+	if _, err = client.GetPlayInfo(ctx, nil); !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("空播放请求应报错：%v", err)
+	}
+	if _, err = client.GetPlayInfo(ctx, &PlayInfoRequest{Bucket: "videos"}); !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("缺 key 应报错：%v", err)
+	}
+	if _, err = client.GetPlayInfo(ctx, &PlayInfoRequest{Bucket: " ", Key: "a/b.mp4"}); !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("空 bucket 应报错：%v", err)
+	}
+	if _, err = client.GetPlayInfo(ctx, &PlayInfoRequest{Bucket: "videos", Key: "a/"}); !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("文件夹键应报错：%v", err)
 	}
 }
 

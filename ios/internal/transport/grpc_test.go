@@ -129,6 +129,46 @@ func TestGRPCRestoreObjectsGolden(t *testing.T) {
 	}
 }
 
+// TestGRPCPlayInfo - 播放助手：prefer 透传 + hls 地址族/mp4 直链转换
+func TestGRPCPlayInfo(t *testing.T) {
+
+	fake := &fakeOpenService{secret: testSecret}
+	link := startFakeGRPC(t, fake)
+
+	var result types.PlayInfo
+	err := link.Invoke(context.Background(), OpObjectPlayInfo, &types.PlayInfoRequest{
+		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls,
+	}, &result)
+	if err != nil {
+		t.Fatalf("调用失败：%v", err)
+	}
+
+	record := fake.snapshot()
+	if record.method != openv1.OpenService_GetPlayInfo_FullMethodName {
+		t.Fatalf("RPC 方法不符合预期：%s", record.method)
+	}
+	request, ok := record.request.(*openv1.GetPlayInfoRequest)
+	if !ok {
+		t.Fatalf("请求消息类型不符合预期：%T", record.request)
+	}
+	if request.GetBucket() != "videos" || request.GetKey() != "a/b.mp4" || request.GetPrefer() != "hls" {
+		t.Fatalf("请求字段不符合预期：%+v", request)
+	}
+	// base_url 必须留空：对外基址由平台按 S3 Endpoint 回落推导（与 HTTP 链路同一签名参数集）
+	if request.GetBaseUrl() != "" {
+		t.Fatalf("base_url 应留空：%q", request.GetBaseUrl())
+	}
+	if result.Hls.Status != types.HlsStatusReady || result.Hls.MasterURL == "" || len(result.Hls.Variants) != 2 {
+		t.Fatalf("hls 转换不符合预期：%+v", result.Hls)
+	}
+	if result.Hls.Variants[0].Name != "720p" || result.Hls.Variants[0].Height != 720 {
+		t.Fatalf("档位转换不符合预期：%+v", result.Hls.Variants[0])
+	}
+	if result.Mp4 == "" {
+		t.Fatalf("mp4 兜底直链不应为空：%+v", result)
+	}
+}
+
 // TestGRPCAllMethods - 全量 RPC 方法对账（禁止漂移）
 func TestGRPCAllMethods(t *testing.T) {
 
@@ -156,6 +196,7 @@ func TestGRPCAllMethods(t *testing.T) {
 		{OpUsageOverview, nil, openv1.OpenService_GetUsageOverview_FullMethodName},
 		{OpUsageBucketList, nil, openv1.OpenService_ListBucketUsage_FullMethodName},
 		{OpUsageEgressTrend, nil, openv1.OpenService_GetEgressTrend_FullMethodName},
+		{OpObjectPlayInfo, &types.PlayInfoRequest{Bucket: "videos", Key: "a/b.mp4"}, openv1.OpenService_GetPlayInfo_FullMethodName},
 	}
 
 	for _, item := range cases {

@@ -44,6 +44,7 @@ var httpRoutes = map[Operation]httpRoute{
 	OpUsageOverview:    {method: http.MethodGet, path: "/api/open-usage/overview"},
 	OpUsageBucketList:  {method: http.MethodGet, path: "/api/open-usage/find"},
 	OpUsageEgressTrend: {method: http.MethodGet, path: "/api/open-usage/trend"},
+	OpObjectPlayInfo:   {method: http.MethodGet, path: "/api/open-object/play-info"},
 }
 
 // httpTransport - HTTP 链路实现
@@ -233,6 +234,13 @@ func (this *httpTransport) payload(op Operation, req any) (map[string]any, error
 		in, ok := req.(*types.RecycleClearRequest)
 		if !ok || in == nil {
 			return nil, fmt.Errorf("%w：回收站清空请求类型不匹配", types.ErrInvalidRequest)
+		}
+		return this.signedParams(*in)
+
+	case OpObjectPlayInfo:
+		in, ok := req.(*types.PlayInfoRequest)
+		if !ok || in == nil {
+			return nil, fmt.Errorf("%w：播放助手请求类型不匹配", types.ErrInvalidRequest)
 		}
 		return this.signedParams(*in)
 	}

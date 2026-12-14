@@ -38,6 +38,7 @@ const (
 	OpenService_GetUsageOverview_FullMethodName = "/ios.open.v1.OpenService/GetUsageOverview"
 	OpenService_ListBucketUsage_FullMethodName  = "/ios.open.v1.OpenService/ListBucketUsage"
 	OpenService_GetEgressTrend_FullMethodName   = "/ios.open.v1.OpenService/GetEgressTrend"
+	OpenService_GetPlayInfo_FullMethodName      = "/ios.open.v1.OpenService/GetPlayInfo"
 )
 
 // OpenServiceClient is the client API for OpenService service.
@@ -63,6 +64,7 @@ type OpenServiceClient interface {
 	GetUsageOverview(ctx context.Context, in *GetUsageOverviewRequest, opts ...grpc.CallOption) (*GetUsageOverviewResponse, error)
 	ListBucketUsage(ctx context.Context, in *ListBucketUsageRequest, opts ...grpc.CallOption) (*ListBucketUsageResponse, error)
 	GetEgressTrend(ctx context.Context, in *GetEgressTrendRequest, opts ...grpc.CallOption) (*GetEgressTrendResponse, error)
+	GetPlayInfo(ctx context.Context, in *GetPlayInfoRequest, opts ...grpc.CallOption) (*GetPlayInfoResponse, error)
 }
 
 type openServiceClient struct {
@@ -203,6 +205,16 @@ func (c *openServiceClient) GetEgressTrend(ctx context.Context, in *GetEgressTre
 	return out, nil
 }
 
+func (c *openServiceClient) GetPlayInfo(ctx context.Context, in *GetPlayInfoRequest, opts ...grpc.CallOption) (*GetPlayInfoResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPlayInfoResponse)
+	err := c.cc.Invoke(ctx, OpenService_GetPlayInfo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OpenServiceServer is the server API for OpenService service.
 // All implementations must embed UnimplementedOpenServiceServer
 // for forward compatibility.
@@ -226,6 +238,7 @@ type OpenServiceServer interface {
 	GetUsageOverview(context.Context, *GetUsageOverviewRequest) (*GetUsageOverviewResponse, error)
 	ListBucketUsage(context.Context, *ListBucketUsageRequest) (*ListBucketUsageResponse, error)
 	GetEgressTrend(context.Context, *GetEgressTrendRequest) (*GetEgressTrendResponse, error)
+	GetPlayInfo(context.Context, *GetPlayInfoRequest) (*GetPlayInfoResponse, error)
 	mustEmbedUnimplementedOpenServiceServer()
 }
 
@@ -274,6 +287,9 @@ func (UnimplementedOpenServiceServer) ListBucketUsage(context.Context, *ListBuck
 }
 func (UnimplementedOpenServiceServer) GetEgressTrend(context.Context, *GetEgressTrendRequest) (*GetEgressTrendResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetEgressTrend not implemented")
+}
+func (UnimplementedOpenServiceServer) GetPlayInfo(context.Context, *GetPlayInfoRequest) (*GetPlayInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPlayInfo not implemented")
 }
 func (UnimplementedOpenServiceServer) mustEmbedUnimplementedOpenServiceServer() {}
 func (UnimplementedOpenServiceServer) testEmbeddedByValue()                     {}
@@ -530,6 +546,24 @@ func _OpenService_GetEgressTrend_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OpenService_GetPlayInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPlayInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpenServiceServer).GetPlayInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OpenService_GetPlayInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpenServiceServer).GetPlayInfo(ctx, req.(*GetPlayInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OpenService_ServiceDesc is the grpc.ServiceDesc for OpenService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -588,6 +622,10 @@ var OpenService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetEgressTrend",
 			Handler:    _OpenService_GetEgressTrend_Handler,
+		},
+		{
+			MethodName: "GetPlayInfo",
+			Handler:    _OpenService_GetPlayInfo_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -545,6 +545,36 @@ func grpcOperations() map[Operation]grpcOp {
 				return nil
 			},
 		},
+
+		OpObjectPlayInfo: {
+			method: openv1.OpenService_GetPlayInfo_FullMethodName,
+			request: func(accessKey string, timestamp int64, req any) (proto.Message, error) {
+				in, ok := req.(*types.PlayInfoRequest)
+				if !ok || in == nil {
+					return nil, typeError("播放助手请求")
+				}
+				// base_url 留空：与 HTTP 链路（平台取请求 Host）保持同一签名参数集，
+				// 对外基址由平台按 S3 Endpoint 配置回落推导
+				return &openv1.GetPlayInfoRequest{
+					AccessKey: accessKey, Timestamp: timestamp,
+					Bucket: in.Bucket, Key: in.Key, Prefer: in.Prefer,
+				}, nil
+			},
+			response: func() proto.Message { return &openv1.GetPlayInfoResponse{} },
+			fill: func(message proto.Message, resp any) error {
+				out, ok := resp.(*types.PlayInfo)
+				if !ok || out == nil {
+					return typeError("播放助手响应")
+				}
+				reply, ok := message.(*openv1.GetPlayInfoResponse)
+				if !ok {
+					return fmt.Errorf("%w：播放助手响应类型不匹配", types.ErrTransport)
+				}
+				out.Hls = fromProtoHlsInfo(reply.GetHls())
+				out.Mp4 = reply.GetMp4()
+				return nil
+			},
+		},
 	}
 }
 
@@ -710,6 +740,23 @@ func fromProtoEgressPoints(source []*openv1.EgressPoint) []types.EgressPoint {
 	}
 
 	return points
+}
+
+// fromProtoHlsInfo - proto HLS 播放信息 → SDK HLS 播放信息
+func fromProtoHlsInfo(source *openv1.HlsInfo) types.HlsInfo {
+
+	if source == nil {
+		return types.HlsInfo{}
+	}
+
+	info := types.HlsInfo{Status: source.GetStatus(), MasterURL: source.GetMasterUrl()}
+	for _, variant := range source.GetVariants() {
+		info.Variants = append(info.Variants, types.HlsVariant{
+			Name: variant.GetName(), Height: int(variant.GetHeight()), URL: variant.GetUrl(),
+		})
+	}
+
+	return info
 }
 
 // ============================= proto → SDK 模型 - 结束 =============================

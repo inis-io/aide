@@ -2245,6 +2245,275 @@ func (x *GetEgressTrendResponse) GetPoints() []*EgressPoint {
 	return nil
 }
 
+// GetPlayInfoRequest - 播放助手请求（17 文档 §3.6：HLS 优先 + mp4 兜底）
+type GetPlayInfoRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccessKey string                 `protobuf:"bytes,1,opt,name=access_key,json=accessKey,proto3" json:"access_key,omitempty"` // AccessKey
+	Timestamp int64                  `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`                 // 毫秒时间戳
+	Bucket    string                 `protobuf:"bytes,3,opt,name=bucket,proto3" json:"bucket,omitempty"`                        // 桶名（必填，限调用方本人）
+	Key       string                 `protobuf:"bytes,4,opt,name=key,proto3" json:"key,omitempty"`                              // 对象键（必填）
+	Prefer    string                 `protobuf:"bytes,5,opt,name=prefer,proto3" json:"prefer,omitempty"`                        // 播放偏好：hls = 未转码时补投懒触发（可选）
+	// base_url - 对外可达的站点基址（可选）。gRPC 链路没有请求 Host，
+	// 缺省按配置的 S3 Endpoint 推导；两者都没有时返回站点相对路径（/hls/...）。
+	BaseUrl       string `protobuf:"bytes,6,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlayInfoRequest) Reset() {
+	*x = GetPlayInfoRequest{}
+	mi := &file_ios_open_v1_open_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlayInfoRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlayInfoRequest) ProtoMessage() {}
+
+func (x *GetPlayInfoRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ios_open_v1_open_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlayInfoRequest.ProtoReflect.Descriptor instead.
+func (*GetPlayInfoRequest) Descriptor() ([]byte, []int) {
+	return file_ios_open_v1_open_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GetPlayInfoRequest) GetAccessKey() string {
+	if x != nil {
+		return x.AccessKey
+	}
+	return ""
+}
+
+func (x *GetPlayInfoRequest) GetTimestamp() int64 {
+	if x != nil {
+		return x.Timestamp
+	}
+	return 0
+}
+
+func (x *GetPlayInfoRequest) GetBucket() string {
+	if x != nil {
+		return x.Bucket
+	}
+	return ""
+}
+
+func (x *GetPlayInfoRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *GetPlayInfoRequest) GetPrefer() string {
+	if x != nil {
+		return x.Prefer
+	}
+	return ""
+}
+
+func (x *GetPlayInfoRequest) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+// HlsVariant - 单档清晰度地址
+type HlsVariant struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`      // 档位名（1080p/720p/480p…）
+	Height        int32                  `protobuf:"varint,2,opt,name=height,proto3" json:"height,omitempty"` // 竖直分辨率
+	Url           string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`        // 该档 index.m3u8 地址
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HlsVariant) Reset() {
+	*x = HlsVariant{}
+	mi := &file_ios_open_v1_open_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HlsVariant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HlsVariant) ProtoMessage() {}
+
+func (x *HlsVariant) ProtoReflect() protoreflect.Message {
+	mi := &file_ios_open_v1_open_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HlsVariant.ProtoReflect.Descriptor instead.
+func (*HlsVariant) Descriptor() ([]byte, []int) {
+	return file_ios_open_v1_open_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *HlsVariant) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HlsVariant) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *HlsVariant) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+// HlsInfo - HLS 播放信息（status != ready 时调用方一律用 mp4）
+type HlsInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`                        // off/pending/processing/ready/failed
+	MasterUrl     string                 `protobuf:"bytes,2,opt,name=master_url,json=masterUrl,proto3" json:"master_url,omitempty"` // 主播放列表（ready 才有）
+	Variants      []*HlsVariant          `protobuf:"bytes,3,rep,name=variants,proto3" json:"variants,omitempty"`                    // 各档地址（手动清晰度菜单用）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HlsInfo) Reset() {
+	*x = HlsInfo{}
+	mi := &file_ios_open_v1_open_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HlsInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HlsInfo) ProtoMessage() {}
+
+func (x *HlsInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_ios_open_v1_open_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HlsInfo.ProtoReflect.Descriptor instead.
+func (*HlsInfo) Descriptor() ([]byte, []int) {
+	return file_ios_open_v1_open_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *HlsInfo) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *HlsInfo) GetMasterUrl() string {
+	if x != nil {
+		return x.MasterUrl
+	}
+	return ""
+}
+
+func (x *HlsInfo) GetVariants() []*HlsVariant {
+	if x != nil {
+		return x.Variants
+	}
+	return nil
+}
+
+type GetPlayInfoResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Envelope      *Envelope              `protobuf:"bytes,1,opt,name=envelope,proto3" json:"envelope,omitempty"` // 业务信封
+	Hls           *HlsInfo               `protobuf:"bytes,2,opt,name=hls,proto3" json:"hls,omitempty"`           // HLS 播放信息
+	Mp4           string                 `protobuf:"bytes,3,opt,name=mp4,proto3" json:"mp4,omitempty"`           // MP4 兜底直链（预签名）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlayInfoResponse) Reset() {
+	*x = GetPlayInfoResponse{}
+	mi := &file_ios_open_v1_open_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlayInfoResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlayInfoResponse) ProtoMessage() {}
+
+func (x *GetPlayInfoResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ios_open_v1_open_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlayInfoResponse.ProtoReflect.Descriptor instead.
+func (*GetPlayInfoResponse) Descriptor() ([]byte, []int) {
+	return file_ios_open_v1_open_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *GetPlayInfoResponse) GetEnvelope() *Envelope {
+	if x != nil {
+		return x.Envelope
+	}
+	return nil
+}
+
+func (x *GetPlayInfoResponse) GetHls() *HlsInfo {
+	if x != nil {
+		return x.Hls
+	}
+	return nil
+}
+
+func (x *GetPlayInfoResponse) GetMp4() string {
+	if x != nil {
+		return x.Mp4
+	}
+	return ""
+}
+
 var File_ios_open_v1_open_proto protoreflect.FileDescriptor
 
 const file_ios_open_v1_open_proto_rawDesc = "" +
@@ -2421,7 +2690,29 @@ const file_ios_open_v1_open_proto_rawDesc = "" +
 	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"}\n" +
 	"\x16GetEgressTrendResponse\x121\n" +
 	"\benvelope\x18\x01 \x01(\v2\x15.ios.open.v1.EnvelopeR\benvelope\x120\n" +
-	"\x06points\x18\x02 \x03(\v2\x18.ios.open.v1.EgressPointR\x06points2\xff\b\n" +
+	"\x06points\x18\x02 \x03(\v2\x18.ios.open.v1.EgressPointR\x06points\"\xae\x01\n" +
+	"\x12GetPlayInfoRequest\x12\x1d\n" +
+	"\n" +
+	"access_key\x18\x01 \x01(\tR\taccessKey\x12\x1c\n" +
+	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\x12\x16\n" +
+	"\x06bucket\x18\x03 \x01(\tR\x06bucket\x12\x10\n" +
+	"\x03key\x18\x04 \x01(\tR\x03key\x12\x16\n" +
+	"\x06prefer\x18\x05 \x01(\tR\x06prefer\x12\x19\n" +
+	"\bbase_url\x18\x06 \x01(\tR\abaseUrl\"J\n" +
+	"\n" +
+	"HlsVariant\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06height\x18\x02 \x01(\x05R\x06height\x12\x10\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\"u\n" +
+	"\aHlsInfo\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"master_url\x18\x02 \x01(\tR\tmasterUrl\x123\n" +
+	"\bvariants\x18\x03 \x03(\v2\x17.ios.open.v1.HlsVariantR\bvariants\"\x82\x01\n" +
+	"\x13GetPlayInfoResponse\x121\n" +
+	"\benvelope\x18\x01 \x01(\v2\x15.ios.open.v1.EnvelopeR\benvelope\x12&\n" +
+	"\x03hls\x18\x02 \x01(\v2\x14.ios.open.v1.HlsInfoR\x03hls\x12\x10\n" +
+	"\x03mp4\x18\x03 \x01(\tR\x03mp42\xd1\t\n" +
 	"\vOpenService\x12\\\n" +
 	"\x0fVerifyAccessKey\x12#.ios.open.v1.VerifyAccessKeyRequest\x1a$.ios.open.v1.VerifyAccessKeyResponse\x12\\\n" +
 	"\x0fListBucketInfos\x12#.ios.open.v1.ListBucketInfosRequest\x1a$.ios.open.v1.ListBucketInfosResponse\x12P\n" +
@@ -2436,7 +2727,8 @@ const file_ios_open_v1_open_proto_rawDesc = "" +
 	"\fClearRecycle\x12 .ios.open.v1.ClearRecycleRequest\x1a!.ios.open.v1.ClearRecycleResponse\x12_\n" +
 	"\x10GetUsageOverview\x12$.ios.open.v1.GetUsageOverviewRequest\x1a%.ios.open.v1.GetUsageOverviewResponse\x12\\\n" +
 	"\x0fListBucketUsage\x12#.ios.open.v1.ListBucketUsageRequest\x1a$.ios.open.v1.ListBucketUsageResponse\x12Y\n" +
-	"\x0eGetEgressTrend\x12\".ios.open.v1.GetEgressTrendRequest\x1a#.ios.open.v1.GetEgressTrendResponseB\x14Z\x12ios/open/v1;openv1b\x06proto3"
+	"\x0eGetEgressTrend\x12\".ios.open.v1.GetEgressTrendRequest\x1a#.ios.open.v1.GetEgressTrendResponse\x12P\n" +
+	"\vGetPlayInfo\x12\x1f.ios.open.v1.GetPlayInfoRequest\x1a .ios.open.v1.GetPlayInfoResponseB\x14Z\x12ios/open/v1;openv1b\x06proto3"
 
 var (
 	file_ios_open_v1_open_proto_rawDescOnce sync.Once
@@ -2450,7 +2742,7 @@ func file_ios_open_v1_open_proto_rawDescGZIP() []byte {
 	return file_ios_open_v1_open_proto_rawDescData
 }
 
-var file_ios_open_v1_open_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_ios_open_v1_open_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_ios_open_v1_open_proto_goTypes = []any{
 	(*Envelope)(nil),                 // 0: ios.open.v1.Envelope
 	(*AccessKeyInfo)(nil),            // 1: ios.open.v1.AccessKeyInfo
@@ -2487,6 +2779,10 @@ var file_ios_open_v1_open_proto_goTypes = []any{
 	(*ListBucketUsageResponse)(nil),  // 32: ios.open.v1.ListBucketUsageResponse
 	(*GetEgressTrendRequest)(nil),    // 33: ios.open.v1.GetEgressTrendRequest
 	(*GetEgressTrendResponse)(nil),   // 34: ios.open.v1.GetEgressTrendResponse
+	(*GetPlayInfoRequest)(nil),       // 35: ios.open.v1.GetPlayInfoRequest
+	(*HlsVariant)(nil),               // 36: ios.open.v1.HlsVariant
+	(*HlsInfo)(nil),                  // 37: ios.open.v1.HlsInfo
+	(*GetPlayInfoResponse)(nil),      // 38: ios.open.v1.GetPlayInfoResponse
 }
 var file_ios_open_v1_open_proto_depIdxs = []int32{
 	6,  // 0: ios.open.v1.UsageOverview.quota:type_name -> ios.open.v1.QuotaView
@@ -2511,37 +2807,42 @@ var file_ios_open_v1_open_proto_depIdxs = []int32{
 	5,  // 19: ios.open.v1.ListBucketUsageResponse.rows:type_name -> ios.open.v1.BucketUsage
 	0,  // 20: ios.open.v1.GetEgressTrendResponse.envelope:type_name -> ios.open.v1.Envelope
 	8,  // 21: ios.open.v1.GetEgressTrendResponse.points:type_name -> ios.open.v1.EgressPoint
-	9,  // 22: ios.open.v1.OpenService.VerifyAccessKey:input_type -> ios.open.v1.VerifyAccessKeyRequest
-	11, // 23: ios.open.v1.OpenService.ListBucketInfos:input_type -> ios.open.v1.ListBucketInfosRequest
-	13, // 24: ios.open.v1.OpenService.EmptyBucket:input_type -> ios.open.v1.EmptyBucketRequest
-	15, // 25: ios.open.v1.OpenService.CreateShare:input_type -> ios.open.v1.CreateShareRequest
-	17, // 26: ios.open.v1.OpenService.ListShares:input_type -> ios.open.v1.ListSharesRequest
-	19, // 27: ios.open.v1.OpenService.RevokeShare:input_type -> ios.open.v1.RevokeShareRequest
-	21, // 28: ios.open.v1.OpenService.ListRecycle:input_type -> ios.open.v1.ListRecycleRequest
-	23, // 29: ios.open.v1.OpenService.RestoreObjects:input_type -> ios.open.v1.RestoreObjectsRequest
-	25, // 30: ios.open.v1.OpenService.PurgeObjects:input_type -> ios.open.v1.PurgeObjectsRequest
-	27, // 31: ios.open.v1.OpenService.ClearRecycle:input_type -> ios.open.v1.ClearRecycleRequest
-	29, // 32: ios.open.v1.OpenService.GetUsageOverview:input_type -> ios.open.v1.GetUsageOverviewRequest
-	31, // 33: ios.open.v1.OpenService.ListBucketUsage:input_type -> ios.open.v1.ListBucketUsageRequest
-	33, // 34: ios.open.v1.OpenService.GetEgressTrend:input_type -> ios.open.v1.GetEgressTrendRequest
-	10, // 35: ios.open.v1.OpenService.VerifyAccessKey:output_type -> ios.open.v1.VerifyAccessKeyResponse
-	12, // 36: ios.open.v1.OpenService.ListBucketInfos:output_type -> ios.open.v1.ListBucketInfosResponse
-	14, // 37: ios.open.v1.OpenService.EmptyBucket:output_type -> ios.open.v1.EmptyBucketResponse
-	16, // 38: ios.open.v1.OpenService.CreateShare:output_type -> ios.open.v1.CreateShareResponse
-	18, // 39: ios.open.v1.OpenService.ListShares:output_type -> ios.open.v1.ListSharesResponse
-	20, // 40: ios.open.v1.OpenService.RevokeShare:output_type -> ios.open.v1.RevokeShareResponse
-	22, // 41: ios.open.v1.OpenService.ListRecycle:output_type -> ios.open.v1.ListRecycleResponse
-	24, // 42: ios.open.v1.OpenService.RestoreObjects:output_type -> ios.open.v1.RestoreObjectsResponse
-	26, // 43: ios.open.v1.OpenService.PurgeObjects:output_type -> ios.open.v1.PurgeObjectsResponse
-	28, // 44: ios.open.v1.OpenService.ClearRecycle:output_type -> ios.open.v1.ClearRecycleResponse
-	30, // 45: ios.open.v1.OpenService.GetUsageOverview:output_type -> ios.open.v1.GetUsageOverviewResponse
-	32, // 46: ios.open.v1.OpenService.ListBucketUsage:output_type -> ios.open.v1.ListBucketUsageResponse
-	34, // 47: ios.open.v1.OpenService.GetEgressTrend:output_type -> ios.open.v1.GetEgressTrendResponse
-	35, // [35:48] is the sub-list for method output_type
-	22, // [22:35] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	36, // 22: ios.open.v1.HlsInfo.variants:type_name -> ios.open.v1.HlsVariant
+	0,  // 23: ios.open.v1.GetPlayInfoResponse.envelope:type_name -> ios.open.v1.Envelope
+	37, // 24: ios.open.v1.GetPlayInfoResponse.hls:type_name -> ios.open.v1.HlsInfo
+	9,  // 25: ios.open.v1.OpenService.VerifyAccessKey:input_type -> ios.open.v1.VerifyAccessKeyRequest
+	11, // 26: ios.open.v1.OpenService.ListBucketInfos:input_type -> ios.open.v1.ListBucketInfosRequest
+	13, // 27: ios.open.v1.OpenService.EmptyBucket:input_type -> ios.open.v1.EmptyBucketRequest
+	15, // 28: ios.open.v1.OpenService.CreateShare:input_type -> ios.open.v1.CreateShareRequest
+	17, // 29: ios.open.v1.OpenService.ListShares:input_type -> ios.open.v1.ListSharesRequest
+	19, // 30: ios.open.v1.OpenService.RevokeShare:input_type -> ios.open.v1.RevokeShareRequest
+	21, // 31: ios.open.v1.OpenService.ListRecycle:input_type -> ios.open.v1.ListRecycleRequest
+	23, // 32: ios.open.v1.OpenService.RestoreObjects:input_type -> ios.open.v1.RestoreObjectsRequest
+	25, // 33: ios.open.v1.OpenService.PurgeObjects:input_type -> ios.open.v1.PurgeObjectsRequest
+	27, // 34: ios.open.v1.OpenService.ClearRecycle:input_type -> ios.open.v1.ClearRecycleRequest
+	29, // 35: ios.open.v1.OpenService.GetUsageOverview:input_type -> ios.open.v1.GetUsageOverviewRequest
+	31, // 36: ios.open.v1.OpenService.ListBucketUsage:input_type -> ios.open.v1.ListBucketUsageRequest
+	33, // 37: ios.open.v1.OpenService.GetEgressTrend:input_type -> ios.open.v1.GetEgressTrendRequest
+	35, // 38: ios.open.v1.OpenService.GetPlayInfo:input_type -> ios.open.v1.GetPlayInfoRequest
+	10, // 39: ios.open.v1.OpenService.VerifyAccessKey:output_type -> ios.open.v1.VerifyAccessKeyResponse
+	12, // 40: ios.open.v1.OpenService.ListBucketInfos:output_type -> ios.open.v1.ListBucketInfosResponse
+	14, // 41: ios.open.v1.OpenService.EmptyBucket:output_type -> ios.open.v1.EmptyBucketResponse
+	16, // 42: ios.open.v1.OpenService.CreateShare:output_type -> ios.open.v1.CreateShareResponse
+	18, // 43: ios.open.v1.OpenService.ListShares:output_type -> ios.open.v1.ListSharesResponse
+	20, // 44: ios.open.v1.OpenService.RevokeShare:output_type -> ios.open.v1.RevokeShareResponse
+	22, // 45: ios.open.v1.OpenService.ListRecycle:output_type -> ios.open.v1.ListRecycleResponse
+	24, // 46: ios.open.v1.OpenService.RestoreObjects:output_type -> ios.open.v1.RestoreObjectsResponse
+	26, // 47: ios.open.v1.OpenService.PurgeObjects:output_type -> ios.open.v1.PurgeObjectsResponse
+	28, // 48: ios.open.v1.OpenService.ClearRecycle:output_type -> ios.open.v1.ClearRecycleResponse
+	30, // 49: ios.open.v1.OpenService.GetUsageOverview:output_type -> ios.open.v1.GetUsageOverviewResponse
+	32, // 50: ios.open.v1.OpenService.ListBucketUsage:output_type -> ios.open.v1.ListBucketUsageResponse
+	34, // 51: ios.open.v1.OpenService.GetEgressTrend:output_type -> ios.open.v1.GetEgressTrendResponse
+	38, // 52: ios.open.v1.OpenService.GetPlayInfo:output_type -> ios.open.v1.GetPlayInfoResponse
+	39, // [39:53] is the sub-list for method output_type
+	25, // [25:39] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_ios_open_v1_open_proto_init() }
@@ -2555,7 +2856,7 @@ func file_ios_open_v1_open_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ios_open_v1_open_proto_rawDesc), len(file_ios_open_v1_open_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
