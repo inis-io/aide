@@ -847,6 +847,19 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 			return apisFailureEnvelope(err)
 		}
 		return apisEnvelope(apisReferralOverviewData(response))
+
+	case http.MethodPost + " /api/v1/apis/referral/ensure-code":
+		request := &apisv1.ReferralEnsureCodeRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_ReferralEnsureCode_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.ReferralEnsureCode(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisReferralEnsureCodeData(response))
 	}
 	return this.roundTripExtended(ctx, method, path, requestURI, body, withSign)
 }
@@ -1512,6 +1525,17 @@ func apisReferralOverviewData(response *apisv1.ReferralOverviewResponse) map[str
 		},
 	}
 }
+
+// apisReferralEnsureCodeData - ReferralEnsureCodeResponse → 信封 data（{code, created}）。
+// 账号维自助写不计量、无 receipt（08 指南例外段），字段与 HTTP 侧信封 data 本体逐一对应。
+func apisReferralEnsureCodeData(response *apisv1.ReferralEnsureCodeResponse) map[string]any {
+
+	return map[string]any{
+		"code": response.GetCode(), "created": response.GetCreated(),
+	}
+}
+
+// apisReceiptMap - 计量回执 → 信封 data.receipt（8 字段恒全量输出，与 HTTP 侧 Receipt 结构
 
 // apisReceiptMap - 计量回执 → 信封 data.receipt（8 字段恒全量输出，与 HTTP 侧 Receipt 结构
 // 无 omitempty 的序列化形态一致：回执是计费的客户侧凭证，字段缺失即对账歧义）。

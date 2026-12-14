@@ -113,3 +113,48 @@ func TestBusinessError(t *testing.T) {
 		t.Fatalf("Overview 业务失败应归一：%v", err)
 	}
 }
+
+// TestEnsureCode - 自助建码：POST + 固定 path + 无请求体 + 不下发幂等键 + 字段解析
+func TestEnsureCode(t *testing.T) {
+
+	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{"code":"INV8K2QZ","created":true}}`)}
+	result, err := New(doer).EnsureCode(context.Background())
+	if err != nil {
+		t.Fatalf("EnsureCode 不应报错：%v", err)
+	}
+	if doer.calls != 1 || doer.method != "POST" || doer.path != ensureCodePath {
+		t.Fatalf("请求构造不符：%s %s（调用 %d 次）", doer.method, doer.path, doer.calls)
+	}
+	if doer.body != nil {
+		t.Fatalf("EnsureCode 不应有请求体：%s", string(doer.body))
+	}
+	if doer.requestId != "" {
+		t.Fatalf("幂等写由服务端保证，不应下发调用级幂等键，实际 %q", doer.requestId)
+	}
+	if result != (EnsureCodeResult{Code: "INV8K2QZ", Created: true}) {
+		t.Fatalf("建码结果字段不符：%+v", result)
+	}
+}
+
+// TestEnsureCodeIdempotentReplay - 幂等返回（已有 active 码）：created=false
+func TestEnsureCodeIdempotentReplay(t *testing.T) {
+
+	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{"code":"INV8K2QZ","created":false}}`)}
+	result, err := New(doer).EnsureCode(context.Background())
+	if err != nil {
+		t.Fatalf("EnsureCode 不应报错：%v", err)
+	}
+	if result.Created || result.Code != "INV8K2QZ" {
+		t.Fatalf("幂等返回不符：%+v", result)
+	}
+}
+
+// TestEnsureCodeBusinessError - 建码业务失败归一（429 创建限流）
+func TestEnsureCodeBusinessError(t *testing.T) {
+
+	failure := []byte(`{"code":"RATE_LIMITED","msg":"创建邀请码过于频繁，请稍后再试！"}`)
+	var apiErr *core.Error
+	if _, err := New(&fakeDoer{response: failure}).EnsureCode(context.Background()); !errors.As(err, &apiErr) || apiErr.Code != core.ErrorCodeRateLimited {
+		t.Fatalf("EnsureCode 业务失败应归一：%v", err)
+	}
+}

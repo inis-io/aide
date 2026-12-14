@@ -19,14 +19,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ApisRuntimeService_Invoke_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/Invoke"
-	ApisRuntimeService_IPLocate_FullMethodName         = "/licenhub.apis.v1.ApisRuntimeService/IPLocate"
-	ApisRuntimeService_Usage_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/Usage"
-	ApisRuntimeService_MailSend_FullMethodName         = "/licenhub.apis.v1.ApisRuntimeService/MailSend"
-	ApisRuntimeService_Account_FullMethodName          = "/licenhub.apis.v1.ApisRuntimeService/Account"
-	ApisRuntimeService_SignInStatus_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/SignInStatus"
-	ApisRuntimeService_SignInCheckIn_FullMethodName    = "/licenhub.apis.v1.ApisRuntimeService/SignInCheckIn"
-	ApisRuntimeService_ReferralOverview_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
+	ApisRuntimeService_Invoke_FullMethodName             = "/licenhub.apis.v1.ApisRuntimeService/Invoke"
+	ApisRuntimeService_IPLocate_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/IPLocate"
+	ApisRuntimeService_Usage_FullMethodName              = "/licenhub.apis.v1.ApisRuntimeService/Usage"
+	ApisRuntimeService_MailSend_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/MailSend"
+	ApisRuntimeService_Account_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/Account"
+	ApisRuntimeService_SignInStatus_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/SignInStatus"
+	ApisRuntimeService_SignInCheckIn_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/SignInCheckIn"
+	ApisRuntimeService_ReferralOverview_FullMethodName   = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
+	ApisRuntimeService_ReferralEnsureCode_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/ReferralEnsureCode"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -61,12 +62,13 @@ const (
 // PermissionDenied / FailedPrecondition / ResourceExhausted / NotFound / Internal …）由适配层
 // 从业务码推导，客户端以业务码为准。
 //
-// 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview 三个 rpc 属
-// 「每日签到 + 推广总览」账号维自助能力，**不计量、不计费、不产生 Receipt**，响应直出 data 本体
-// （HTTP 成功信封 data 与 gRPC 响应消息本体同形，无 result/receipt 包裹）。这与
-// docs/plan/apis/08-能力接入指南.md 的「typed 响应固定 {Result, Receipt}」约定形成显式例外，
-// 例外登记依据见 licen-hub docs/plan/40-每日签到与邀请裂变设计.md §5 与
-// docs/plan/41-每日签到与邀请裂变技术落地方案.md §6（R6「POST 无回执」）。
+// 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview /
+// ReferralEnsureCode 四个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，**不计量、不计费、
+// 不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应消息本体同形，
+// 无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
+// 「typed 响应固定 {Result, Receipt}」约定形成显式例外，例外登记依据见 licen-hub
+// docs/plan/40-每日签到与邀请裂变设计.md §5 与 docs/plan/41-每日签到与邀请裂变技术落地方案.md
+// §6（R6「POST 无回执」）与 §14（自助建码）。
 type ApisRuntimeServiceClient interface {
 	// Invoke - 通用能力调用（所有能力的完备兜底：capability + action + params）。
 	Invoke(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (*InvokeResponse, error)
@@ -85,6 +87,9 @@ type ApisRuntimeServiceClient interface {
 	SignInCheckIn(ctx context.Context, in *SignInCheckInRequest, opts ...grpc.CallOption) (*SignInCheckInResponse, error)
 	// ReferralOverview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，金额与积分均为万分口径）。
 	ReferralOverview(ctx context.Context, in *ReferralOverviewRequest, opts ...grpc.CallOption) (*ReferralOverviewResponse, error)
+	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
+	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
+	ReferralEnsureCode(ctx context.Context, in *ReferralEnsureCodeRequest, opts ...grpc.CallOption) (*ReferralEnsureCodeResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -175,6 +180,16 @@ func (c *apisRuntimeServiceClient) ReferralOverview(ctx context.Context, in *Ref
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) ReferralEnsureCode(ctx context.Context, in *ReferralEnsureCodeRequest, opts ...grpc.CallOption) (*ReferralEnsureCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReferralEnsureCodeResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_ReferralEnsureCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -207,12 +222,13 @@ func (c *apisRuntimeServiceClient) ReferralOverview(ctx context.Context, in *Ref
 // PermissionDenied / FailedPrecondition / ResourceExhausted / NotFound / Internal …）由适配层
 // 从业务码推导，客户端以业务码为准。
 //
-// 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview 三个 rpc 属
-// 「每日签到 + 推广总览」账号维自助能力，**不计量、不计费、不产生 Receipt**，响应直出 data 本体
-// （HTTP 成功信封 data 与 gRPC 响应消息本体同形，无 result/receipt 包裹）。这与
-// docs/plan/apis/08-能力接入指南.md 的「typed 响应固定 {Result, Receipt}」约定形成显式例外，
-// 例外登记依据见 licen-hub docs/plan/40-每日签到与邀请裂变设计.md §5 与
-// docs/plan/41-每日签到与邀请裂变技术落地方案.md §6（R6「POST 无回执」）。
+// 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview /
+// ReferralEnsureCode 四个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，**不计量、不计费、
+// 不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应消息本体同形，
+// 无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
+// 「typed 响应固定 {Result, Receipt}」约定形成显式例外，例外登记依据见 licen-hub
+// docs/plan/40-每日签到与邀请裂变设计.md §5 与 docs/plan/41-每日签到与邀请裂变技术落地方案.md
+// §6（R6「POST 无回执」）与 §14（自助建码）。
 type ApisRuntimeServiceServer interface {
 	// Invoke - 通用能力调用（所有能力的完备兜底：capability + action + params）。
 	Invoke(context.Context, *InvokeRequest) (*InvokeResponse, error)
@@ -231,6 +247,9 @@ type ApisRuntimeServiceServer interface {
 	SignInCheckIn(context.Context, *SignInCheckInRequest) (*SignInCheckInResponse, error)
 	// ReferralOverview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，金额与积分均为万分口径）。
 	ReferralOverview(context.Context, *ReferralOverviewRequest) (*ReferralOverviewResponse, error)
+	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
+	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
+	ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -264,6 +283,9 @@ func (UnimplementedApisRuntimeServiceServer) SignInCheckIn(context.Context, *Sig
 }
 func (UnimplementedApisRuntimeServiceServer) ReferralOverview(context.Context, *ReferralOverviewRequest) (*ReferralOverviewResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReferralOverview not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReferralEnsureCode not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -430,6 +452,24 @@ func _ApisRuntimeService_ReferralOverview_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_ReferralEnsureCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReferralEnsureCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).ReferralEnsureCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_ReferralEnsureCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).ReferralEnsureCode(ctx, req.(*ReferralEnsureCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -468,6 +508,10 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReferralOverview",
 			Handler:    _ApisRuntimeService_ReferralOverview_Handler,
+		},
+		{
+			MethodName: "ReferralEnsureCode",
+			Handler:    _ApisRuntimeService_ReferralEnsureCode_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

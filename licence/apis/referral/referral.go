@@ -22,7 +22,47 @@ import (
 // overviewPath - 推广总览查询路径（protocol-matrix.yaml 的 ReferralOverview 行；只读，HTTP ↔ gRPC 一一对应）。
 const overviewPath = "/api/v1/apis/referral/overview"
 
-// Commission - 累计返利（金额/积分均为万分口径：金额 1 元 = 10000，积分 1 积分 = 10000）。
+// ensureCodePath - 自助建码路径（protocol-matrix.yaml 的 ReferralEnsureCode 行；幂等写，HTTP ↔ gRPC 一一对应）。
+const ensureCodePath = "/api/v1/apis/referral/ensure-code"
+
+// EnsureCodeResult - 自助建码结果（信封 data 本体；无计量回执，返回形态为 (EnsureCodeResult, error)）。
+type EnsureCodeResult struct {
+	// Code - 邀请码（已有 active 码按幂等返回，否则为新建码）
+	Code string `json:"code"`
+	// Created - 本次是否新建（false = 已有 active 码的幂等返回）
+	Created bool `json:"created"`
+}
+
+// EnsureCode - 自助创建邀请码（幂等写；身份由凭证推导，只能为本人建码）。
+// 已有 active 邀请码时直接返回该码（Created=false），不会重复创建；并发与重试由服务端
+// 账号维并发锁 + 创建限流（10 次/10 分钟）+ 每人数量上限兜底，任何路径都不会刷出重复码。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @return EnsureCodeResult - 建码结果（邀请码 + 是否本次新建）
+ * @return error - 业务拒绝为 *apis.Error（429 = 创建中/限流，409 = 已达每人上限），传输/网络错误原样返回
+ * @example：
+ * 	result, err := lic.Apis.Referral.EnsureCode(ctx)
+ * 	if err == nil {
+ * 		fmt.Printf("邀请码 %s（新建：%v）\n", result.Code, result.Created)
+ * 	}
+ */
+func (this *Resource) EnsureCode(ctx context.Context) (EnsureCodeResult, error) {
+
+	// 幂等写：不下发调用级幂等键（requestId 传空），幂等由服务端「已有 active 码直接返回」保证
+	raw, err := this.doer.Do(ctx, http.MethodPost, ensureCodePath, nil, "")
+	if err != nil {
+		return EnsureCodeResult{}, err
+	}
+	data, err := core.ParseEnvelope(raw)
+	if err != nil {
+		return EnsureCodeResult{}, err
+	}
+	var result EnsureCodeResult
+	if err = json.Unmarshal(data, &result); err != nil {
+		return EnsureCodeResult{}, fmt.Errorf("apis: 自助建码响应解析失败：%w", err)
+	}
+	return result, nil
+}
 type Commission struct {
 	// Amount - 累计返利金额（已入账，万分）
 	Amount int64 `json:"amount"`

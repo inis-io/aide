@@ -59,7 +59,8 @@ var (
 		"Account":          ApisRuntimeService_Account_FullMethodName,
 		"SignInStatus":     ApisRuntimeService_SignInStatus_FullMethodName,
 		"SignInCheckIn":    ApisRuntimeService_SignInCheckIn_FullMethodName,
-		"ReferralOverview": ApisRuntimeService_ReferralOverview_FullMethodName,
+		"ReferralOverview":   ApisRuntimeService_ReferralOverview_FullMethodName,
+		"ReferralEnsureCode": ApisRuntimeService_ReferralEnsureCode_FullMethodName,
 	}
 )
 

@@ -1584,6 +1584,96 @@ func (x *ReferralOverviewResponse) GetCommissionPoints() int64 {
 	return 0
 }
 
+// ReferralEnsureCodeRequest - 自助建码入参（消息体恒为空，身份由凭证推导；码由服务端生成）。
+type ReferralEnsureCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReferralEnsureCodeRequest) Reset() {
+	*x = ReferralEnsureCodeRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReferralEnsureCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReferralEnsureCodeRequest) ProtoMessage() {}
+
+func (x *ReferralEnsureCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReferralEnsureCodeRequest.ProtoReflect.Descriptor instead.
+func (*ReferralEnsureCodeRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{21}
+}
+
+// ReferralEnsureCodeResponse - 自助建码结果（幂等：已有 active 码返回该码且 created=false）。
+type ReferralEnsureCodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`        // 邀请码（已有 active 码按幂等返回，否则为新建码）
+	Created       bool                   `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"` // 本次是否新建（false = 已有 active 码的幂等返回）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReferralEnsureCodeResponse) Reset() {
+	*x = ReferralEnsureCodeResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReferralEnsureCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReferralEnsureCodeResponse) ProtoMessage() {}
+
+func (x *ReferralEnsureCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReferralEnsureCodeResponse.ProtoReflect.Descriptor instead.
+func (*ReferralEnsureCodeResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ReferralEnsureCodeResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ReferralEnsureCodeResponse) GetCreated() bool {
+	if x != nil {
+		return x.Created
+	}
+	return false
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -1735,7 +1825,11 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12+\n" +
 	"\x11commission_amount\x18\x04 \x01(\x03R\x10commissionAmount\x12+\n" +
-	"\x11commission_points\x18\x05 \x01(\x03R\x10commissionPoints2\xcd\x05\n" +
+	"\x11commission_points\x18\x05 \x01(\x03R\x10commissionPoints\"\x1b\n" +
+	"\x19ReferralEnsureCodeRequest\"J\n" +
+	"\x1aReferralEnsureCodeResponse\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated2\xbe\x06\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -1744,7 +1838,8 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\aAccount\x12 .licenhub.apis.v1.AccountRequest\x1a!.licenhub.apis.v1.AccountResponse\x12]\n" +
 	"\fSignInStatus\x12%.licenhub.apis.v1.SignInStatusRequest\x1a&.licenhub.apis.v1.SignInStatusResponse\x12`\n" +
 	"\rSignInCheckIn\x12&.licenhub.apis.v1.SignInCheckInRequest\x1a'.licenhub.apis.v1.SignInCheckInResponse\x12i\n" +
-	"\x10ReferralOverview\x12).licenhub.apis.v1.ReferralOverviewRequest\x1a*.licenhub.apis.v1.ReferralOverviewResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\x10ReferralOverview\x12).licenhub.apis.v1.ReferralOverviewRequest\x1a*.licenhub.apis.v1.ReferralOverviewResponse\x12o\n" +
+	"\x12ReferralEnsureCode\x12+.licenhub.apis.v1.ReferralEnsureCodeRequest\x1a,.licenhub.apis.v1.ReferralEnsureCodeResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -1758,34 +1853,36 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_apis_v1_runtime_proto_goTypes = []any{
-	(*InvokeRequest)(nil),            // 0: licenhub.apis.v1.InvokeRequest
-	(*InvokeResponse)(nil),           // 1: licenhub.apis.v1.InvokeResponse
-	(*IPLocateRequest)(nil),          // 2: licenhub.apis.v1.IPLocateRequest
-	(*IPLocateResult)(nil),           // 3: licenhub.apis.v1.IPLocateResult
-	(*IPLocateResponse)(nil),         // 4: licenhub.apis.v1.IPLocateResponse
-	(*Receipt)(nil),                  // 5: licenhub.apis.v1.Receipt
-	(*UsageRequest)(nil),             // 6: licenhub.apis.v1.UsageRequest
-	(*UsageResponse)(nil),            // 7: licenhub.apis.v1.UsageResponse
-	(*UsageRecord)(nil),              // 8: licenhub.apis.v1.UsageRecord
-	(*MailSendRequest)(nil),          // 9: licenhub.apis.v1.MailSendRequest
-	(*MailSendResult)(nil),           // 10: licenhub.apis.v1.MailSendResult
-	(*MailSendResponse)(nil),         // 11: licenhub.apis.v1.MailSendResponse
-	(*AccountRequest)(nil),           // 12: licenhub.apis.v1.AccountRequest
-	(*AccountResponse)(nil),          // 13: licenhub.apis.v1.AccountResponse
-	(*SignInStatusRequest)(nil),      // 14: licenhub.apis.v1.SignInStatusRequest
-	(*WeekDaySign)(nil),              // 15: licenhub.apis.v1.WeekDaySign
-	(*SignInStatusResponse)(nil),     // 16: licenhub.apis.v1.SignInStatusResponse
-	(*SignInCheckInRequest)(nil),     // 17: licenhub.apis.v1.SignInCheckInRequest
-	(*SignInCheckInResponse)(nil),    // 18: licenhub.apis.v1.SignInCheckInResponse
-	(*ReferralOverviewRequest)(nil),  // 19: licenhub.apis.v1.ReferralOverviewRequest
-	(*ReferralOverviewResponse)(nil), // 20: licenhub.apis.v1.ReferralOverviewResponse
-	(*structpb.Struct)(nil),          // 21: google.protobuf.Struct
+	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
+	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
+	(*IPLocateRequest)(nil),            // 2: licenhub.apis.v1.IPLocateRequest
+	(*IPLocateResult)(nil),             // 3: licenhub.apis.v1.IPLocateResult
+	(*IPLocateResponse)(nil),           // 4: licenhub.apis.v1.IPLocateResponse
+	(*Receipt)(nil),                    // 5: licenhub.apis.v1.Receipt
+	(*UsageRequest)(nil),               // 6: licenhub.apis.v1.UsageRequest
+	(*UsageResponse)(nil),              // 7: licenhub.apis.v1.UsageResponse
+	(*UsageRecord)(nil),                // 8: licenhub.apis.v1.UsageRecord
+	(*MailSendRequest)(nil),            // 9: licenhub.apis.v1.MailSendRequest
+	(*MailSendResult)(nil),             // 10: licenhub.apis.v1.MailSendResult
+	(*MailSendResponse)(nil),           // 11: licenhub.apis.v1.MailSendResponse
+	(*AccountRequest)(nil),             // 12: licenhub.apis.v1.AccountRequest
+	(*AccountResponse)(nil),            // 13: licenhub.apis.v1.AccountResponse
+	(*SignInStatusRequest)(nil),        // 14: licenhub.apis.v1.SignInStatusRequest
+	(*WeekDaySign)(nil),                // 15: licenhub.apis.v1.WeekDaySign
+	(*SignInStatusResponse)(nil),       // 16: licenhub.apis.v1.SignInStatusResponse
+	(*SignInCheckInRequest)(nil),       // 17: licenhub.apis.v1.SignInCheckInRequest
+	(*SignInCheckInResponse)(nil),      // 18: licenhub.apis.v1.SignInCheckInResponse
+	(*ReferralOverviewRequest)(nil),    // 19: licenhub.apis.v1.ReferralOverviewRequest
+	(*ReferralOverviewResponse)(nil),   // 20: licenhub.apis.v1.ReferralOverviewResponse
+	(*ReferralEnsureCodeRequest)(nil),  // 21: licenhub.apis.v1.ReferralEnsureCodeRequest
+	(*ReferralEnsureCodeResponse)(nil), // 22: licenhub.apis.v1.ReferralEnsureCodeResponse
+	(*structpb.Struct)(nil),            // 23: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	21, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	21, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	23, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	23, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -1801,16 +1898,18 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	14, // 14: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
 	17, // 15: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
 	19, // 16: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	1,  // 17: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 18: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 19: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 20: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13, // 21: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16, // 22: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18, // 23: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20, // 24: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	17, // [17:25] is the sub-list for method output_type
-	9,  // [9:17] is the sub-list for method input_type
+	21, // 17: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	1,  // 18: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,  // 19: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,  // 20: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11, // 21: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13, // 22: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16, // 23: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18, // 24: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20, // 25: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	22, // 26: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	18, // [18:27] is the sub-list for method output_type
+	9,  // [9:18] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -1827,7 +1926,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
