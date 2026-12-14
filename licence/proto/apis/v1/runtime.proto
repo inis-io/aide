@@ -198,18 +198,29 @@ message AccountResponse {
 // SignInStatusRequest - 签到状态入参（消息体恒为空，身份由凭证推导）。
 message SignInStatusRequest {}
 
+// WeekDaySign - 自然周单日签到明细（积分均为万分之一积分记账单位）。
+message WeekDaySign {
+  int32 day = 1;      // 周几（1=周一 .. 7=周日）
+  string date = 2;    // 日期（yyyy-MM-dd，Asia/Shanghai）
+  bool signed = 3;    // 当日是否已签到
+  int64 points = 4;   // 已签=当日实发；未签=当日可得预览
+}
+
 // SignInStatusResponse - 签到状态（积分均为万分之一积分记账单位）。
+// 周期口径为自然周（周一~周日，Asia/Shanghai）：周一 00:00 重置，
+// 周日签到且本周全勤（streak=7）追加周期加成。cycle_total 恒为 7。
 message SignInStatusResponse {
   bool enabled = 1;           // 平台签到总开关
   bool today_signed = 2;      // 今日是否已签到
-  int32 streak = 3;           // 当前连签天数
-  int32 cycle_total = 4;      // 连签周期（天）
-  int32 cycle_day = 5;        // 当前周期内第几天（1..cycle_total）
-  int32 streak_bonus_at = 6;  // 距下次周期加成还差几天（0 = 今日或明日触发）
+  int32 streak = 3;           // 本周内连续签到天数（周一恒为 1）
+  int32 cycle_total = 4;      // 周期天数（自然周恒为 7）
+  int32 cycle_day = 5;        // 今天星期几（1=周一 .. 7=周日）
+  int32 streak_bonus_at = 6;  // 距周日加成还差几天（0 = 今日触发，8-cycle_day）
   int64 today_points = 7;     // 今日已得（已签）或今日可得预览（未签）
   int64 next_points = 8;      // 明日可得预览
   int64 total_days = 9;       // 历史累计签到天数
   int64 total_points = 10;    // 历史累计获得积分
+  repeated WeekDaySign week_days = 11;  // 本周七日明细（周一~周日）
 }
 
 // SignInCheckInRequest - 签到入参（消息体恒为空，身份由凭证推导）。

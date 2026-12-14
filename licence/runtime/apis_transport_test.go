@@ -450,12 +450,17 @@ func apisExpectedAccountView() apis.AccountView {
 }
 
 // apisCannedSignInStatusData - 假平台签到状态（信封 data 本体；字段与 proto SignInStatusResponse /
-// 平台 HTTP data 逐字对齐，积分单位：万分之一积分）
+// 平台 HTTP data 逐字对齐，积分单位：万分之一积分；周期口径为自然周，cycleTotal 恒 7）
 func apisCannedSignInStatusData() map[string]any {
 	return map[string]any{
 		"enabled": true, "todaySigned": false, "streak": 3, "cycleTotal": 7, "cycleDay": 3,
 		"streakBonusAt": 4, "todayPoints": int64(100000), "nextPoints": int64(100000),
 		"totalDays": int64(12), "totalPoints": int64(1200000),
+		"weekDays": []map[string]any{
+			{"day": 1, "date": "2026-12-07", "signed": true, "points": int64(100000)},
+			{"day": 2, "date": "2026-12-08", "signed": true, "points": int64(100000)},
+			{"day": 3, "date": "2026-12-09", "signed": false, "points": int64(100000)},
+		},
 	}
 }
 
@@ -481,6 +486,11 @@ func apisExpectedSignInStatus() signin.Status {
 	return signin.Status{
 		Enabled: true, TodaySigned: false, Streak: 3, CycleTotal: 7, CycleDay: 3,
 		StreakBonusAt: 4, TodayPoints: 100000, NextPoints: 100000, TotalDays: 12, TotalPoints: 1200000,
+		WeekDays: []signin.WeekDaySign{
+			{Day: 1, Date: "2026-12-07", Signed: true, Points: 100000},
+			{Day: 2, Date: "2026-12-08", Signed: true, Points: 100000},
+			{Day: 3, Date: "2026-12-09", Signed: false, Points: 100000},
+		},
 	}
 }
 
@@ -719,6 +729,11 @@ func (this *apisFakeGRPCServer) SignInStatus(ctx context.Context, request *apisv
 		Enabled: true, TodaySigned: false, Streak: 3, CycleTotal: 7, CycleDay: 3,
 		StreakBonusAt: 4, TodayPoints: 100000, NextPoints: 100000,
 		TotalDays: 12, TotalPoints: 1200000,
+		WeekDays: []*apisv1.WeekDaySign{
+			{Day: 1, Date: "2026-12-07", Signed: true, Points: 100000},
+			{Day: 2, Date: "2026-12-08", Signed: true, Points: 100000},
+			{Day: 3, Date: "2026-12-09", Signed: false, Points: 100000},
+		},
 	}, nil
 }
 
@@ -1015,7 +1030,7 @@ func TestApisDualSignIn(t *testing.T) {
 		if err != nil {
 			t.Fatalf("SignIn.Status 失败: %v", err)
 		}
-		if want := apisExpectedSignInStatus(); status != want {
+		if want := apisExpectedSignInStatus(); !reflect.DeepEqual(status, want) {
 			t.Fatalf("签到状态不符：%+v（期望 %+v）", status, want)
 		}
 		request := fake.lastRequest(t)

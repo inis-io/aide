@@ -28,18 +28,20 @@ const checkInPath = "/api/v1/apis/signin/check-in"
 
 // Status - 签到状态（信封 data 本体；只读查询无计量回执，返回形态为 (Status, error)）。
 // 积分口径与平台钱包模型一致：全部为万分之一积分（1 积分 = 10000，保留 4 位小数）。
+// 周期口径为自然周（周一~周日，Asia/Shanghai）：周一 00:00 重置，周日签到且本周
+// 全勤（Streak=7）追加周期加成。
 type Status struct {
 	// Enabled - 平台签到总开关
 	Enabled bool `json:"enabled"`
 	// TodaySigned - 今日是否已签到
 	TodaySigned bool `json:"todaySigned"`
-	// Streak - 当前连签天数
+	// Streak - 本周内连续签到天数（周一恒为 1）
 	Streak int `json:"streak"`
-	// CycleTotal - 连签周期（天）
+	// CycleTotal - 周期天数（自然周恒为 7）
 	CycleTotal int `json:"cycleTotal"`
-	// CycleDay - 当前周期内第几天（1..CycleTotal）
+	// CycleDay - 今天星期几（1=周一 .. 7=周日）
 	CycleDay int `json:"cycleDay"`
-	// StreakBonusAt - 距下次周期加成还差几天（0 = 今日或明日触发）
+	// StreakBonusAt - 距周日加成还差几天（0 = 今日触发）
 	StreakBonusAt int `json:"streakBonusAt"`
 	// TodayPoints - 今日已得（已签）或今日可得预览（未签）
 	TodayPoints int64 `json:"todayPoints"`
@@ -49,6 +51,20 @@ type Status struct {
 	TotalDays int64 `json:"totalDays"`
 	// TotalPoints - 历史累计获得积分
 	TotalPoints int64 `json:"totalPoints"`
+	// WeekDays - 本周七日明细（周一~周日；已签=实发，未签=预览）
+	WeekDays []WeekDaySign `json:"weekDays"`
+}
+
+// WeekDaySign - 自然周单日签到明细（积分为万分之一积分记账单位）。
+type WeekDaySign struct {
+	// Day - 周几（1=周一 .. 7=周日）
+	Day int `json:"day"`
+	// Date - 日期（yyyy-MM-dd，Asia/Shanghai）
+	Date string `json:"date"`
+	// Signed - 当日是否已签到
+	Signed bool `json:"signed"`
+	// Points - 已签=当日实发；未签=当日可得预览
+	Points int64 `json:"points"`
 }
 
 // CheckInResult - 签到回执（信封 data 本体；无计量 receipt，返回形态为 (CheckInResult, error)）。

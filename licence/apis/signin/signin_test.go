@@ -3,6 +3,7 @@ package signin
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/inis-io/aide/licence/apis/core"
@@ -54,7 +55,8 @@ func TestStatus(t *testing.T) {
 	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{
 		"enabled":true,"todaySigned":true,"streak":6,"cycleTotal":7,"cycleDay":6,
 		"streakBonusAt":1,"todayPoints":100000,"nextPoints":150000,
-		"totalDays":42,"totalPoints":4200000}}`)}
+		"totalDays":42,"totalPoints":4200000,
+		"weekDays":[{"day":6,"date":"2026-12-12","signed":true,"points":100000}]}}`)}
 	status, err := New(doer).Status(context.Background())
 	if err != nil {
 		t.Fatalf("Status 不应报错：%v", err)
@@ -72,8 +74,9 @@ func TestStatus(t *testing.T) {
 		Enabled: true, TodaySigned: true, Streak: 6, CycleTotal: 7, CycleDay: 6,
 		StreakBonusAt: 1, TodayPoints: 100000, NextPoints: 150000,
 		TotalDays: 42, TotalPoints: 4200000,
+		WeekDays: []WeekDaySign{{Day: 6, Date: "2026-12-12", Signed: true, Points: 100000}},
 	}
-	if status != want {
+	if !reflect.DeepEqual(status, want) {
 		t.Fatalf("签到状态字段不符：%+v", status)
 	}
 }
@@ -86,7 +89,7 @@ func TestStatusEmptyData(t *testing.T) {
 	if err != nil {
 		t.Fatalf("空 data 应正常返回：%v", err)
 	}
-	if status != (Status{}) {
+	if !reflect.DeepEqual(status, Status{}) {
 		t.Fatalf("空 data 应返回零值状态：%+v", status)
 	}
 }
