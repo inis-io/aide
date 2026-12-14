@@ -43,6 +43,8 @@ type Status struct {
 	CycleDay int `json:"cycleDay"`
 	// StreakBonusAt - 距周日加成还差几天（0 = 今日触发）
 	StreakBonusAt int `json:"streakBonusAt"`
+	// StreakBonusPoints - 周日全勤加成额（万分之一积分；0=平台未配置加成）
+	StreakBonusPoints int64 `json:"streakBonusPoints"`
 	// TodayPoints - 今日已得（已签）或今日可得预览（未签）
 	TodayPoints int64 `json:"todayPoints"`
 	// NextPoints - 明日可得预览

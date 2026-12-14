@@ -1233,20 +1233,21 @@ func (x *WeekDaySign) GetPoints() int64 {
 // 周期口径为自然周（周一~周日，Asia/Shanghai）：周一 00:00 重置，
 // 周日签到且本周全勤（streak=7）追加周期加成。cycle_total 恒为 7。
 type SignInStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`                                    // 平台签到总开关
-	TodaySigned   bool                   `protobuf:"varint,2,opt,name=today_signed,json=todaySigned,proto3" json:"today_signed,omitempty"`         // 今日是否已签到
-	Streak        int32                  `protobuf:"varint,3,opt,name=streak,proto3" json:"streak,omitempty"`                                      // 本周内连续签到天数（周一恒为 1）
-	CycleTotal    int32                  `protobuf:"varint,4,opt,name=cycle_total,json=cycleTotal,proto3" json:"cycle_total,omitempty"`            // 周期天数（自然周恒为 7）
-	CycleDay      int32                  `protobuf:"varint,5,opt,name=cycle_day,json=cycleDay,proto3" json:"cycle_day,omitempty"`                  // 今天星期几（1=周一 .. 7=周日）
-	StreakBonusAt int32                  `protobuf:"varint,6,opt,name=streak_bonus_at,json=streakBonusAt,proto3" json:"streak_bonus_at,omitempty"` // 距周日加成还差几天（0 = 今日触发，8-cycle_day）
-	TodayPoints   int64                  `protobuf:"varint,7,opt,name=today_points,json=todayPoints,proto3" json:"today_points,omitempty"`         // 今日已得（已签）或今日可得预览（未签）
-	NextPoints    int64                  `protobuf:"varint,8,opt,name=next_points,json=nextPoints,proto3" json:"next_points,omitempty"`            // 明日可得预览
-	TotalDays     int64                  `protobuf:"varint,9,opt,name=total_days,json=totalDays,proto3" json:"total_days,omitempty"`               // 历史累计签到天数
-	TotalPoints   int64                  `protobuf:"varint,10,opt,name=total_points,json=totalPoints,proto3" json:"total_points,omitempty"`        // 历史累计获得积分
-	WeekDays      []*WeekDaySign         `protobuf:"bytes,11,rep,name=week_days,json=weekDays,proto3" json:"week_days,omitempty"`                  // 本周七日明细（周一~周日）
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Enabled           bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`                                                 // 平台签到总开关
+	TodaySigned       bool                   `protobuf:"varint,2,opt,name=today_signed,json=todaySigned,proto3" json:"today_signed,omitempty"`                      // 今日是否已签到
+	Streak            int32                  `protobuf:"varint,3,opt,name=streak,proto3" json:"streak,omitempty"`                                                   // 本周内连续签到天数（周一恒为 1）
+	CycleTotal        int32                  `protobuf:"varint,4,opt,name=cycle_total,json=cycleTotal,proto3" json:"cycle_total,omitempty"`                         // 周期天数（自然周恒为 7）
+	CycleDay          int32                  `protobuf:"varint,5,opt,name=cycle_day,json=cycleDay,proto3" json:"cycle_day,omitempty"`                               // 今天星期几（1=周一 .. 7=周日）
+	StreakBonusAt     int32                  `protobuf:"varint,6,opt,name=streak_bonus_at,json=streakBonusAt,proto3" json:"streak_bonus_at,omitempty"`              // 距周日加成还差几天（0 = 今日触发，8-cycle_day）
+	TodayPoints       int64                  `protobuf:"varint,7,opt,name=today_points,json=todayPoints,proto3" json:"today_points,omitempty"`                      // 今日已得（已签）或今日可得预览（未签）
+	NextPoints        int64                  `protobuf:"varint,8,opt,name=next_points,json=nextPoints,proto3" json:"next_points,omitempty"`                         // 明日可得预览
+	TotalDays         int64                  `protobuf:"varint,9,opt,name=total_days,json=totalDays,proto3" json:"total_days,omitempty"`                            // 历史累计签到天数
+	TotalPoints       int64                  `protobuf:"varint,10,opt,name=total_points,json=totalPoints,proto3" json:"total_points,omitempty"`                     // 历史累计获得积分
+	WeekDays          []*WeekDaySign         `protobuf:"bytes,11,rep,name=week_days,json=weekDays,proto3" json:"week_days,omitempty"`                               // 本周七日明细（周一~周日）
+	StreakBonusPoints int64                  `protobuf:"varint,12,opt,name=streak_bonus_points,json=streakBonusPoints,proto3" json:"streak_bonus_points,omitempty"` // 周日全勤加成额（万分之一积分；0=平台未配置加成）
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SignInStatusResponse) Reset() {
@@ -1354,6 +1355,13 @@ func (x *SignInStatusResponse) GetWeekDays() []*WeekDaySign {
 		return x.WeekDays
 	}
 	return nil
+}
+
+func (x *SignInStatusResponse) GetStreakBonusPoints() int64 {
+	if x != nil {
+		return x.StreakBonusPoints
+	}
+	return 0
 }
 
 // SignInCheckInRequest - 签到入参（消息体恒为空，身份由凭证推导）。
@@ -1793,7 +1801,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x03day\x18\x01 \x01(\x05R\x03day\x12\x12\n" +
 	"\x04date\x18\x02 \x01(\tR\x04date\x12\x16\n" +
 	"\x06signed\x18\x03 \x01(\bR\x06signed\x12\x16\n" +
-	"\x06points\x18\x04 \x01(\x03R\x06points\"\x93\x03\n" +
+	"\x06points\x18\x04 \x01(\x03R\x06points\"\xc3\x03\n" +
 	"\x14SignInStatusResponse\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12!\n" +
 	"\ftoday_signed\x18\x02 \x01(\bR\vtodaySigned\x12\x16\n" +
@@ -1809,7 +1817,8 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"total_days\x18\t \x01(\x03R\ttotalDays\x12!\n" +
 	"\ftotal_points\x18\n" +
 	" \x01(\x03R\vtotalPoints\x12:\n" +
-	"\tweek_days\x18\v \x03(\v2\x1d.licenhub.apis.v1.WeekDaySignR\bweekDays\"\x16\n" +
+	"\tweek_days\x18\v \x03(\v2\x1d.licenhub.apis.v1.WeekDaySignR\bweekDays\x12.\n" +
+	"\x13streak_bonus_points\x18\f \x01(\x03R\x11streakBonusPoints\"\x16\n" +
 	"\x14SignInCheckInRequest\"\x9e\x01\n" +
 	"\x15SignInCheckInResponse\x12\x16\n" +
 	"\x06signed\x18\x01 \x01(\bR\x06signed\x12\x16\n" +

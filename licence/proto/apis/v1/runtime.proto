@@ -225,6 +225,7 @@ message SignInStatusResponse {
   int64 total_days = 9;       // 历史累计签到天数
   int64 total_points = 10;    // 历史累计获得积分
   repeated WeekDaySign week_days = 11;  // 本周七日明细（周一~周日）
+  int64 streak_bonus_points = 12;  // 周日全勤加成额（万分之一积分；0=平台未配置加成）
 }
 
 // SignInCheckInRequest - 签到入参（消息体恒为空，身份由凭证推导）。

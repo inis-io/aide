@@ -1476,7 +1476,7 @@ func apisAccountData(response *apisv1.AccountResponse) map[string]any {
 }
 
 // apisSignInStatusData - SignInStatusResponse → 信封 data（{enabled, todaySigned, streak, cycleTotal,
-// cycleDay, streakBonusAt, todayPoints, nextPoints, totalDays, totalPoints, weekDays}）。账号维自助端点
+// cycleDay, streakBonusAt, streakBonusPoints, todayPoints, nextPoints, totalDays, totalPoints, weekDays}）。账号维自助端点
 // 不计量、无 receipt，字段与 HTTP 侧信封 data 本体逐一对应（int32 直接放，JSON 同为数字）。
 func apisSignInStatusData(response *apisv1.SignInStatusResponse) map[string]any {
 
@@ -1492,6 +1492,7 @@ func apisSignInStatusData(response *apisv1.SignInStatusResponse) map[string]any 
 		"enabled": response.GetEnabled(), "todaySigned": response.GetTodaySigned(),
 		"streak": int(response.GetStreak()), "cycleTotal": int(response.GetCycleTotal()),
 		"cycleDay": int(response.GetCycleDay()), "streakBonusAt": int(response.GetStreakBonusAt()),
+		"streakBonusPoints": response.GetStreakBonusPoints(),
 		"todayPoints": response.GetTodayPoints(), "nextPoints": response.GetNextPoints(),
 		"totalDays": response.GetTotalDays(), "totalPoints": response.GetTotalPoints(),
 		"weekDays": weekDays,
