@@ -1,0 +1,84 @@
+// Package referral - API 商城「推广总览」账号维自助能力子包。
+//
+// 能力子包约定：每个能力一个子包，包内暴露 Resource（挂载在 apis.Client 的
+// 同名字段上）与能力专属类型（本包为 Overview / Commission）；共享件（Doer/Error/
+// 信封解析）一律来自 apis/core，不 import apis 根包（根包反向 import 子包做挂载，
+// import 即成环）。新增能力的落点见 licen-hub docs/plan/apis/08 能力接入指南。
+//
+// 本能力属「账号维自助端点」新形态：不计量、不计费、无 Receipt，成功响应直出 data
+// 本体（Overview 与 HTTP 响应逐字对齐），与 08 指南的「typed 响应固定 {Result, Receipt}」
+// 形成显式例外（服务端在 04 运行面登记例外）。
+package referral
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+
+	"github.com/inis-io/aide/licence/apis/core"
+)
+
+// overviewPath - 推广总览查询路径（protocol-matrix.yaml 的 ReferralOverview 行；只读，HTTP ↔ gRPC 一一对应）。
+const overviewPath = "/api/v1/apis/referral/overview"
+
+// Commission - 累计返利（金额/积分均为万分口径：金额 1 元 = 10000，积分 1 积分 = 10000）。
+type Commission struct {
+	// Amount - 累计返利金额（已入账，万分）
+	Amount int64 `json:"amount"`
+	// Points - 累计返利积分（已入账，万分之一积分）
+	Points int64 `json:"points"`
+}
+
+// Overview - 推广总览（信封 data 本体；只读查询无计量回执，返回形态为 (Overview, error)）。
+type Overview struct {
+	// InviteCode - 本人首个可用邀请码；空 = 无码
+	InviteCode string `json:"inviteCode"`
+	// DirectCount - 直推人数
+	DirectCount int64 `json:"directCount"`
+	// TotalCount - 团队总人数（不含本人）
+	TotalCount int64 `json:"totalCount"`
+	// Commission - 累计返利（金额/积分，均万分口径）
+	Commission Commission `json:"commission"`
+}
+
+// Resource - 推广总览能力资源（由 apis 根包 Client 挂载为 lic.Apis.Referral）。
+type Resource struct {
+	// doer - 宿主注入的已认证调用能力
+	doer core.Doer
+}
+
+// New - 创建推广总览能力资源（仅装配宿主调用能力，不发起网络请求）
+func New(doer core.Doer) *Resource {
+	return &Resource{doer: doer}
+}
+
+// Overview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，身份由凭证推导，只能查自己）。
+// 纯只读：平台不因此建码（无码时 InviteCode 为空串），调用方需展示邀请码应另行引导建码。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @return Overview - 推广总览（邀请码/直推人数/团队总人数/累计返利）
+ * @return error - 业务拒绝为 *apis.Error，传输/网络错误原样返回
+ * @example：
+ * 	overview, err := lic.Apis.Referral.Overview(ctx)
+ * 	if err == nil {
+ * 		fmt.Printf("邀请码 %s，直推 %d 人\n", overview.InviteCode, overview.DirectCount)
+ * 	}
+ */
+func (this *Resource) Overview(ctx context.Context) (Overview, error) {
+
+	// 只读调用：不下发调用级幂等键（requestId 传空）
+	raw, err := this.doer.Do(ctx, http.MethodGet, overviewPath, nil, "")
+	if err != nil {
+		return Overview{}, err
+	}
+	data, err := core.ParseEnvelope(raw)
+	if err != nil {
+		return Overview{}, err
+	}
+	var overview Overview
+	if err = json.Unmarshal(data, &overview); err != nil {
+		return Overview{}, fmt.Errorf("apis: 推广总览响应解析失败：%w", err)
+	}
+	return overview, nil
+}

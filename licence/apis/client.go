@@ -5,11 +5,13 @@
 // 经适配器注入（依赖方向 runtime → apis，编译期保证无环）。
 //
 // 能力子包分类约定：API 商城未来会有很多类型的 API，每个能力按文件夹分类为一个
-// 能力子包（当前已落地 iplocate / email），包内暴露 Resource + 能力专属类型；
+// 能力子包（当前已落地 iplocate / email / signin / referral），包内暴露 Resource + 能力专属类型；
 // 根 Client 把各能力 Resource 挂载为同名字段（与 admin 资源组同风格）：
 //
 //	lic.Apis.IPLocate.Query(ctx, "203.0.113.10")   // iplocate.Resource
-//	lic.Apis.Email.Send(ctx, email.Input{…}) // email.Resource
+//	lic.Apis.Email.Send(ctx, email.Input{…})       // email.Resource
+//	lic.Apis.SignIn.CheckIn(ctx)                   // signin.Resource（账号维自助，无回执）
+//	lic.Apis.Referral.Overview(ctx)                // referral.Resource（账号维自助，无回执）
 //
 // 跨能力语义留在根包：Invoke（通用兜底）/ Usage（只读对账）；共享核心件
 // （Doer/Error/Receipt/业务码/ErrNotActivated/信封解析/幂等键）下沉在 apis/core，
@@ -37,6 +39,8 @@ import (
 	"github.com/inis-io/aide/licence/apis/core"
 	"github.com/inis-io/aide/licence/apis/email"
 	"github.com/inis-io/aide/licence/apis/iplocate"
+	"github.com/inis-io/aide/licence/apis/referral"
+	"github.com/inis-io/aide/licence/apis/signin"
 )
 
 // ============================= 共享核心件 re-export（既有引用零改动） =============================
@@ -112,6 +116,10 @@ type Client struct {
 	IPLocate *iplocate.Resource
 	// Email - 邮件代发能力（email 子包；lic.Apis.Email.Send(ctx, input)）
 	Email *email.Resource
+	// SignIn - 每日签到能力（signin 子包；lic.Apis.SignIn.Status/CheckIn —— 账号维自助，无计量回执）
+	SignIn *signin.Resource
+	// Referral - 推广总览能力（referral 子包；lic.Apis.Referral.Overview —— 账号维自助，无计量回执）
+	Referral *referral.Resource
 }
 
 // New - 创建商城客户端（仅装配宿主调用能力与各能力子资源，不发起网络请求）
@@ -120,6 +128,8 @@ func New(doer Doer) *Client {
 		doer:     doer,
 		IPLocate: iplocate.New(doer),
 		Email:    email.New(doer),
+		SignIn:   signin.New(doer),
+		Referral: referral.New(doer),
 	}
 }
 

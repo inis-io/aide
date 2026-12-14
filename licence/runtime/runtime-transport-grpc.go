@@ -808,6 +808,45 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 			return apisFailureEnvelope(err)
 		}
 		return apisEnvelope(apisMailSendData(response))
+
+	case http.MethodGet + " /api/v1/apis/signin/status":
+		request := &apisv1.SignInStatusRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.SignInStatus(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisSignInStatusData(response))
+
+	case http.MethodPost + " /api/v1/apis/signin/check-in":
+		request := &apisv1.SignInCheckInRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInCheckIn_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.SignInCheckIn(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisSignInCheckInData(response))
+
+	case http.MethodGet + " /api/v1/apis/referral/overview":
+		request := &apisv1.ReferralOverviewRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_ReferralOverview_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.ReferralOverview(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisReferralOverviewData(response))
 	}
 	return this.roundTripExtended(ctx, method, path, requestURI, body, withSign)
 }
@@ -1420,6 +1459,48 @@ func apisAccountData(response *apisv1.AccountResponse) map[string]any {
 		"balance": response.GetBalance(), "frozen": response.GetFrozen(),
 		"pointsBalance": response.GetPointsBalance(), "pointsFrozen": response.GetPointsFrozen(),
 		"status": response.GetStatus(), "avatar": response.GetAvatar(),
+	}
+}
+
+// apisSignInStatusData - SignInStatusResponse → 信封 data（{enabled, todaySigned, streak, cycleTotal,
+// cycleDay, streakBonusAt, todayPoints, nextPoints, totalDays, totalPoints}）。账号维自助端点
+// 不计量、无 receipt，字段与 HTTP 侧信封 data 本体逐一对应（int32 直接放，JSON 同为数字）。
+func apisSignInStatusData(response *apisv1.SignInStatusResponse) map[string]any {
+
+	return map[string]any{
+		"enabled": response.GetEnabled(), "todaySigned": response.GetTodaySigned(),
+		"streak": int(response.GetStreak()), "cycleTotal": int(response.GetCycleTotal()),
+		"cycleDay": int(response.GetCycleDay()), "streakBonusAt": int(response.GetStreakBonusAt()),
+		"todayPoints": response.GetTodayPoints(), "nextPoints": response.GetNextPoints(),
+		"totalDays": response.GetTotalDays(), "totalPoints": response.GetTotalPoints(),
+	}
+}
+
+// apisSignInCheckInData - SignInCheckInResponse → 信封 data（{signed, reason, points, streak,
+// pointsBalance}）。账号维自助写不计量、无 receipt（08 指南例外段），字段与 HTTP 侧
+// 信封 data 本体逐一对应。
+func apisSignInCheckInData(response *apisv1.SignInCheckInResponse) map[string]any {
+
+	return map[string]any{
+		"signed": response.GetSigned(), "reason": response.GetReason(),
+		"points": response.GetPoints(), "streak": int(response.GetStreak()),
+		"pointsBalance": response.GetPointsBalance(),
+	}
+}
+
+// apisReferralOverviewData - ReferralOverviewResponse → 信封 data（{inviteCode, directCount,
+// totalCount, commission:{amount, points}}）。账号维自助端点不计量、无 receipt。
+// 注意：proto 是 commission_amount / commission_points 两个扁平字段，而 HTTP 侧把返利
+// 收在 commission 子对象里（与 apis.referral.Overview 的 json tag 逐字对齐），故此处
+// 组合成嵌套对象，保证双协议下 data 形态完全一致。
+func apisReferralOverviewData(response *apisv1.ReferralOverviewResponse) map[string]any {
+
+	return map[string]any{
+		"inviteCode": response.GetInviteCode(),
+		"directCount": response.GetDirectCount(), "totalCount": response.GetTotalCount(),
+		"commission": map[string]any{
+			"amount": response.GetCommissionAmount(), "points": response.GetCommissionPoints(),
+		},
 	}
 }
 

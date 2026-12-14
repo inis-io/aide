@@ -19,6 +19,8 @@ import (
 	"github.com/inis-io/aide/licence/apis"
 	"github.com/inis-io/aide/licence/apis/email"
 	"github.com/inis-io/aide/licence/apis/iplocate"
+	"github.com/inis-io/aide/licence/apis/referral"
+	"github.com/inis-io/aide/licence/apis/signin"
 	apisv1 "github.com/inis-io/aide/licence/proto/apis/v1"
 	LicenceProtocol "github.com/inis-io/aide/licence/protocol"
 	"github.com/spf13/cast"
@@ -361,6 +363,12 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.writeSuccessEnvelope(writer, apisCannedUsageData(filter))
 	case "/api/v1/apis/account":
 		this.writeSuccessEnvelope(writer, apisCannedAccountData())
+	case "/api/v1/apis/signin/status":
+		this.writeSuccessEnvelope(writer, apisCannedSignInStatusData())
+	case "/api/v1/apis/signin/check-in":
+		this.writeSuccessEnvelope(writer, apisCannedSignInCheckInData())
+	case "/api/v1/apis/referral/overview":
+		this.writeSuccessEnvelope(writer, apisCannedReferralOverviewData())
 	default:
 		writer.WriteHeader(http.StatusNotFound)
 	}
@@ -438,6 +446,54 @@ func apisExpectedAccountView() apis.AccountView {
 	return apis.AccountView{
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 		Avatar: "https://hub.example.com/storage/avatar/u1.png",
+	}
+}
+
+// apisCannedSignInStatusData - 假平台签到状态（信封 data 本体；字段与 proto SignInStatusResponse /
+// 平台 HTTP data 逐字对齐，积分单位：万分之一积分）
+func apisCannedSignInStatusData() map[string]any {
+	return map[string]any{
+		"enabled": true, "todaySigned": false, "streak": 3, "cycleTotal": 7, "cycleDay": 3,
+		"streakBonusAt": 4, "todayPoints": int64(100000), "nextPoints": int64(100000),
+		"totalDays": int64(12), "totalPoints": int64(1200000),
+	}
+}
+
+// apisCannedSignInCheckInData - 假平台签到回执（新签场景；字段与 proto SignInCheckInResponse /
+// 平台 HTTP data 逐字对齐）
+func apisCannedSignInCheckInData() map[string]any {
+	return map[string]any{
+		"signed": true, "reason": "", "points": int64(100000), "streak": 4, "pointsBalance": int64(1300000),
+	}
+}
+
+// apisCannedReferralOverviewData - 假平台推广总览（HTTP 侧返利为 commission 嵌套对象；
+// gRPC proto 为 commission_amount / commission_points 扁平字段，传输层负责组合回嵌套形态）
+func apisCannedReferralOverviewData() map[string]any {
+	return map[string]any{
+		"inviteCode": "INV8K2QZ", "directCount": int64(12), "totalCount": int64(35),
+		"commission": map[string]any{"amount": int64(1234500), "points": int64(67890000)},
+	}
+}
+
+// apisExpectedSignInStatus - 客户端应解析出的签到状态（signin 能力子包类型，与罐头同值）
+func apisExpectedSignInStatus() signin.Status {
+	return signin.Status{
+		Enabled: true, TodaySigned: false, Streak: 3, CycleTotal: 7, CycleDay: 3,
+		StreakBonusAt: 4, TodayPoints: 100000, NextPoints: 100000, TotalDays: 12, TotalPoints: 1200000,
+	}
+}
+
+// apisExpectedSignInCheckIn - 客户端应解析出的签到回执（signin 能力子包类型，与罐头同值）
+func apisExpectedSignInCheckIn() signin.CheckInResult {
+	return signin.CheckInResult{Signed: true, Reason: "", Points: 100000, Streak: 4, PointsBalance: 1300000}
+}
+
+// apisExpectedReferralOverview - 客户端应解析出的推广总览（referral 能力子包类型，与罐头同值）
+func apisExpectedReferralOverview() referral.Overview {
+	return referral.Overview{
+		InviteCode: "INV8K2QZ", DirectCount: 12, TotalCount: 35,
+		Commission: referral.Commission{Amount: 1234500, Points: 67890000},
 	}
 }
 
@@ -650,6 +706,41 @@ func (this *apisFakeGRPCServer) Account(ctx context.Context, request *apisv1.Acc
 	return &apisv1.AccountResponse{
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 		Avatar: "https://hub.example.com/storage/avatar/u1.png",
+	}, nil
+}
+
+// SignInStatus - 签到状态自助查询：罐头状态原样返回（只读，无计量回执）
+func (this *apisFakeGRPCServer) SignInStatus(ctx context.Context, request *apisv1.SignInStatusRequest) (*apisv1.SignInStatusResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/signin/status", apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.SignInStatusResponse{
+		Enabled: true, TodaySigned: false, Streak: 3, CycleTotal: 7, CycleDay: 3,
+		StreakBonusAt: 4, TodayPoints: 100000, NextPoints: 100000,
+		TotalDays: 12, TotalPoints: 1200000,
+	}, nil
+}
+
+// SignInCheckIn - 每日签到：账号维自助写（不计量、无回执），罐头新签回执原样返回
+func (this *apisFakeGRPCServer) SignInCheckIn(ctx context.Context, request *apisv1.SignInCheckInRequest) (*apisv1.SignInCheckInResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/signin/check-in", apisv1.ApisRuntimeService_SignInCheckIn_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.SignInCheckInResponse{Signed: true, Reason: "", Points: 100000, Streak: 4, PointsBalance: 1300000}, nil
+}
+
+// ReferralOverview - 推广总览自助查询：罐头总览原样返回（只读，无计量回执；
+// proto 扁平返利字段由传输层组合成 HTTP 同形的 commission 嵌套对象）
+func (this *apisFakeGRPCServer) ReferralOverview(ctx context.Context, request *apisv1.ReferralOverviewRequest) (*apisv1.ReferralOverviewResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/referral/overview", apisv1.ApisRuntimeService_ReferralOverview_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.ReferralOverviewResponse{
+		InviteCode: "INV8K2QZ", DirectCount: 12, TotalCount: 35,
+		CommissionAmount: 1234500, CommissionPoints: 67890000,
 	}, nil
 }
 
@@ -906,6 +997,68 @@ func TestApisDualAccount(t *testing.T) {
 		}
 		request := fake.lastRequest(t)
 		if request.method != http.MethodGet || request.path != "/api/v1/apis/account" {
+			t.Fatalf("请求路由不符：%+v", request)
+		}
+		if request.requestId != "" {
+			t.Fatalf("只读调用不应下发调用级幂等键：%+v", request)
+		}
+	})
+}
+
+// TestApisDualSignIn - 双协议每日签到：状态 GET 与签到 POST 都解析出与 HTTP 同形的 data
+// （不计量、无计量回执），且两者都不下发调用级幂等键——CheckIn 是刻意例外（服务端按
+// 自然日锚点强制幂等，SDK 不下发 X-Request-Id）
+func TestApisDualSignIn(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		status, err := client.Apis.SignIn.Status(t.Context())
+		if err != nil {
+			t.Fatalf("SignIn.Status 失败: %v", err)
+		}
+		if want := apisExpectedSignInStatus(); status != want {
+			t.Fatalf("签到状态不符：%+v（期望 %+v）", status, want)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodGet || request.path != "/api/v1/apis/signin/status" {
+			t.Fatalf("Status 请求路由不符：%+v", request)
+		}
+		if request.requestId != "" {
+			t.Fatalf("签到状态只读调用不应下发调用级幂等键：%+v", request)
+		}
+
+		result, err := client.Apis.SignIn.CheckIn(t.Context())
+		if err != nil {
+			t.Fatalf("SignIn.CheckIn 失败: %v", err)
+		}
+		if want := apisExpectedSignInCheckIn(); result != want {
+			t.Fatalf("签到回执不符：%+v（期望 %+v）", result, want)
+		}
+		request = fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/signin/check-in" {
+			t.Fatalf("CheckIn 请求路由不符：%+v", request)
+		}
+		// 刻意例外：CheckIn 不下发调用级幂等键（服务端按自然日锚点强制幂等）
+		if request.requestId != "" {
+			t.Fatalf("CheckIn 应刻意不下发调用级幂等键：%+v", request)
+		}
+	})
+}
+
+// TestApisDualReferralOverview - 双协议推广总览：只读、不下发调用级幂等键；
+// proto 的 commission_amount / commission_points 扁平字段在 gRPC 传输层组合成 HTTP 同形的
+// commission{amount,points} 嵌套对象，客户端解析结果跨协议一致
+func TestApisDualReferralOverview(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		overview, err := client.Apis.Referral.Overview(t.Context())
+		if err != nil {
+			t.Fatalf("Referral.Overview 失败: %v", err)
+		}
+		if want := apisExpectedReferralOverview(); overview != want {
+			t.Fatalf("推广总览不符：%+v（期望 %+v）", overview, want)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodGet || request.path != "/api/v1/apis/referral/overview" {
 			t.Fatalf("请求路由不符：%+v", request)
 		}
 		if request.requestId != "" {

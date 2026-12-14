@@ -45,6 +45,12 @@ runtime:
   # Account（账户总览自助查询，2026-12）：只读路径（幂等列 read-only），不占闸门、不计量不收费；
   # 身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态（万分/万分之一积分口径）。
   - [Client.Apis.Account, GET, /api/v1/apis/account, licenhub.apis.v1.ApisRuntimeService/Account, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
+  # 每日签到 + 推广总览（2026-12）：账号维自助端点，不计量、不计费、无 Receipt（08 指南例外段）；
+  # 认证与错误口径同 Account（身份由凭证推导，只能查自己）。
+  - [Client.Apis.SignIn.Status, GET, /api/v1/apis/signin/status, licenhub.apis.v1.ApisRuntimeService/SignInStatus, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
+  # CheckIn：账号维自助写，不计量无回执（08 指南例外段）；幂等由服务端按日锚点强制，SDK 不下发 X-Request-Id。
+  - [Client.Apis.SignIn.CheckIn, POST, /api/v1/apis/signin/check-in, licenhub.apis.v1.ApisRuntimeService/SignInCheckIn, activation-sign-v1, "", apis, write, normal, true, "UNAUTHORIZED NOT_FOUND FORBIDDEN INVALID_STATE RATE_LIMITED INTERNAL_ERROR", landed]
+  - [Client.Apis.Referral.Overview, GET, /api/v1/apis/referral/overview, licenhub.apis.v1.ApisRuntimeService/ReferralOverview, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
 # ────────────────────────────────────────────────────────────────────────────
 # 例外登记：llm-gateway（API 商城第三个能力，2026-11）
 # LLM 统一网关的运行面是行业标准协议兼容端点（一期 POST /v1/chat/completions，
