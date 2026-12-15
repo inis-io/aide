@@ -118,6 +118,68 @@ func TestSignV4SessionToken(t *testing.T) {
 	}
 }
 
+// TestSignV4ExtraAmzHeaders - 额外 x-amz-* 头（Meta / CopySource）必须纳入签名，非 x-amz 头不签
+func TestSignV4ExtraAmzHeaders(t *testing.T) {
+
+	creds := credentials{accessKey: "AK", secret: "SK"}
+	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+
+	headers := creds.sign(signInput{
+		method:      "PUT",
+		host:        "storage.example.com",
+		path:        "/demo/a.mp4",
+		query:       map[string]string{},
+		payloadHash: unsignedPayload,
+		headers: map[string]string{
+			"X-Amz-Meta-Hls":    "true",
+			"X-Amz-Copy-Source": "src/a  b.mp4",
+			"Content-Type":      "video/mp4",
+			"Cache-Control":     "public, max-age=60",
+		},
+		now:    now,
+		region: "us-east-1",
+	})
+
+	authorization := headers["Authorization"]
+	wantSigned := "SignedHeaders=host;x-amz-content-sha256;x-amz-copy-source;x-amz-date;x-amz-meta-hls"
+	if !strings.Contains(authorization, wantSigned) {
+		t.Fatalf("SignedHeaders 应包含额外 x-amz-* 头且按字典序：%s", authorization)
+	}
+	if strings.Contains(authorization, "content-type") || strings.Contains(authorization, "cache-control") {
+		t.Fatalf("非 x-amz 头不应纳入 SignedHeaders：%s", authorization)
+	}
+
+	// 头值空白折叠后签名稳定（与网关 canonicalHeaderValue 同口径）
+	normalized := creds.sign(signInput{
+		method:      "PUT",
+		host:        "storage.example.com",
+		path:        "/demo/a.mp4",
+		query:       map[string]string{},
+		payloadHash: unsignedPayload,
+		headers:     map[string]string{"X-Amz-Meta-Hls": "true", "X-Amz-Copy-Source": "src/a b.mp4"},
+		now:         now,
+		region:      "us-east-1",
+	})
+	if normalized["Authorization"] != authorization {
+		t.Fatalf("头值空白折叠后签名应一致：got=%s want=%s", normalized["Authorization"], authorization)
+	}
+
+	// 头值变化必须改变签名
+	changed := creds.sign(signInput{
+		method:      "PUT",
+		host:        "storage.example.com",
+		path:        "/demo/a.mp4",
+		query:       map[string]string{},
+		payloadHash: unsignedPayload,
+		headers:     map[string]string{"X-Amz-Meta-Hls": "false", "X-Amz-Copy-Source": "src/a b.mp4"},
+		now:         now,
+		region:      "us-east-1",
+	})
+	if changed["Authorization"] == authorization {
+		t.Fatalf("x-amz-meta 头值变化后签名不应保持不变")
+	}
+}
+
 // TestUriEncode - RFC3986 转义（SigV4 规范）
 func TestUriEncode(t *testing.T) {
 

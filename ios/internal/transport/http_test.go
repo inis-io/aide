@@ -196,7 +196,7 @@ func TestHTTPPlayInfo(t *testing.T) {
 
 	var result types.PlayInfo
 	err := link.Invoke(context.Background(), OpObjectPlayInfo, &types.PlayInfoRequest{
-		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls,
+		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls, BaseURL: "https://storage.example.com",
 	}, &result)
 	if err != nil {
 		t.Fatalf("调用失败：%v", err)
@@ -207,6 +207,9 @@ func TestHTTPPlayInfo(t *testing.T) {
 	}
 	if capture.query.Get("bucket") != "videos" || capture.query.Get("key") != "a/b.mp4" || capture.query.Get("prefer") != "hls" {
 		t.Fatalf("query 参数不符合预期：%v", capture.query)
+	}
+	if capture.query.Get("base_url") != "https://storage.example.com" {
+		t.Fatalf("base_url 未透传：%v", capture.query)
 	}
 	if got := referenceSign(capture.params(), testSecret); got != capture.sign() {
 		t.Fatalf("签名复算不一致：got=%s want=%s", got, capture.sign())

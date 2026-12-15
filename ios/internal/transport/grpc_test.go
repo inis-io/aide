@@ -137,7 +137,7 @@ func TestGRPCPlayInfo(t *testing.T) {
 
 	var result types.PlayInfo
 	err := link.Invoke(context.Background(), OpObjectPlayInfo, &types.PlayInfoRequest{
-		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls,
+		Bucket: "videos", Key: "a/b.mp4", Prefer: types.PlayPreferHls, BaseURL: "https://storage.example.com",
 	}, &result)
 	if err != nil {
 		t.Fatalf("调用失败：%v", err)
@@ -154,9 +154,8 @@ func TestGRPCPlayInfo(t *testing.T) {
 	if request.GetBucket() != "videos" || request.GetKey() != "a/b.mp4" || request.GetPrefer() != "hls" {
 		t.Fatalf("请求字段不符合预期：%+v", request)
 	}
-	// base_url 必须留空：对外基址由平台按 S3 Endpoint 回落推导（与 HTTP 链路同一签名参数集）
-	if request.GetBaseUrl() != "" {
-		t.Fatalf("base_url 应留空：%q", request.GetBaseUrl())
+	if request.GetBaseUrl() != "https://storage.example.com" {
+		t.Fatalf("base_url 未透传：%q", request.GetBaseUrl())
 	}
 	if result.Hls.Status != types.HlsStatusReady || result.Hls.MasterURL == "" || len(result.Hls.Variants) != 2 {
 		t.Fatalf("hls 转换不符合预期：%+v", result.Hls)

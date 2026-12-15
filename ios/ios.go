@@ -959,8 +959,14 @@ func (this *Client) GetPlayInfo(ctx context.Context, req *PlayInfoRequest) (*Pla
 		return nil, fmt.Errorf("%w：文件夹不支持播放", ErrInvalidRequest)
 	}
 
+	value := *req
+	if strings.TrimSpace(value.BaseURL) == "" {
+		// 缺省按控制面 endpoint 补齐对外基址（协议 + 主机），避免平台反代后丢失 HTTPS
+		value.BaseURL = deriveS3Endpoint(this.endpoint)
+	}
+
 	result := &PlayInfo{}
-	if err := this.invoke(ctx, transport.OpObjectPlayInfo, req, result); err != nil {
+	if err := this.invoke(ctx, transport.OpObjectPlayInfo, &value, result); err != nil {
 		return nil, err
 	}
 

@@ -156,6 +156,33 @@ func (this *fakeGateway) verifyWith(request *http.Request, creds credentials, to
 		return false
 	}
 
+	// 对齐平台网关：所有 x-amz-* 请求头必须出现在 SignedHeaders 中
+	signedSet := map[string]bool{}
+	if index := strings.Index(authorization, "SignedHeaders="); index >= 0 {
+		raw := authorization[index+len("SignedHeaders="):]
+		if cut := strings.IndexByte(raw, ','); cut >= 0 {
+			raw = raw[:cut]
+		}
+		for _, name := range strings.Split(raw, ";") {
+			signedSet[strings.ToLower(strings.TrimSpace(name))] = true
+		}
+	}
+	extra := map[string]string{}
+	for key, values := range request.Header {
+		lower := strings.ToLower(key)
+		if !strings.HasPrefix(lower, "x-amz-") {
+			continue
+		}
+		if !signedSet[lower] {
+			return false
+		}
+		switch lower {
+		case "x-amz-content-sha256", "x-amz-date", "x-amz-security-token":
+			continue
+		}
+		extra[key] = strings.Join(values, ",")
+	}
+
 	query := map[string]string{}
 	for key, values := range request.URL.Query() {
 		query[key] = values[0]
@@ -167,6 +194,7 @@ func (this *fakeGateway) verifyWith(request *http.Request, creds credentials, to
 		path:        request.URL.EscapedPath(),
 		query:       query,
 		payloadHash: request.Header.Get("X-Amz-Content-Sha256"),
+		headers:     extra,
 		now:         now,
 		region:      "us-east-1",
 	})

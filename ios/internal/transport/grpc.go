@@ -553,11 +553,9 @@ func grpcOperations() map[Operation]grpcOp {
 				if !ok || in == nil {
 					return nil, typeError("播放助手请求")
 				}
-				// base_url 留空：与 HTTP 链路（平台取请求 Host）保持同一签名参数集，
-				// 对外基址由平台按 S3 Endpoint 配置回落推导
 				return &openv1.GetPlayInfoRequest{
 					AccessKey: accessKey, Timestamp: timestamp,
-					Bucket: in.Bucket, Key: in.Key, Prefer: in.Prefer,
+					Bucket: in.Bucket, Key: in.Key, Prefer: in.Prefer, BaseUrl: in.BaseURL,
 				}, nil
 			},
 			response: func() proto.Message { return &openv1.GetPlayInfoResponse{} },

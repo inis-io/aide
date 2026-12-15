@@ -53,6 +53,8 @@ type signInput struct {
 	query map[string]string
 	// payloadHash - x-amz-content-sha256 取值（UNSIGNED-PAYLOAD 或实哈希）
 	payloadHash string
+	// headers - 额外请求头（其中 x-amz-* 头必须纳入签名，如 x-amz-meta-* / x-amz-copy-source）
+	headers map[string]string
 	// now - 签名时间
 	now time.Time
 	// region - 区域
@@ -152,29 +154,62 @@ func sha256Hex(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// sign - Header 形态签名：返回需写入请求的头部集合
+// canonicalHeaderValue - 规范化头值：去首尾空白、连续空白折叠为单个空格（与网关验签口径一致）
+func canonicalHeaderValue(value string) string {
+	return strings.Join(strings.Fields(value), " ")
+}
+
+// sign - Header 形态签名：返回需写入请求的头部集合。
+// 除 host / x-amz-content-sha256 / x-amz-date（/ x-amz-security-token）外，
+// 额外请求头中的所有 x-amz-* 头（如 x-amz-meta-*、x-amz-copy-source）也必须纳入签名——
+// 平台 S3 网关拒绝任何未签名的 x-amz-* 头（防代理注入）。
 func (this credentials) sign(in signInput) map[string]string {
 
 	date := in.now.Format("20060102")
 	amzDate := in.now.Format("20060102T150405Z")
 
-	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
-	canonicalHeaders := "host:" + in.host + "\n" +
-		"x-amz-content-sha256:" + in.payloadHash + "\n" +
-		"x-amz-date:" + amzDate + "\n"
-
+	canonical := map[string]string{
+		"host":                 in.host,
+		"x-amz-content-sha256": in.payloadHash,
+		"x-amz-date":           amzDate,
+	}
 	headers := map[string]string{
 		"X-Amz-Date":           amzDate,
 		"X-Amz-Content-Sha256": in.payloadHash,
 	}
 	if this.sessionToken != "" {
-		signedHeaders += ";x-amz-security-token"
-		canonicalHeaders += "x-amz-security-token:" + this.sessionToken + "\n"
+		canonical["x-amz-security-token"] = this.sessionToken
 		headers["X-Amz-Security-Token"] = this.sessionToken
 	}
+	for key, value := range in.headers {
+		lower := strings.ToLower(strings.TrimSpace(key))
+		if !strings.HasPrefix(lower, "x-amz-") {
+			continue
+		}
+		switch lower {
+		case "x-amz-content-sha256", "x-amz-date", "x-amz-security-token":
+			continue
+		}
+		canonical[lower] = canonicalHeaderValue(value)
+	}
+
+	names := make([]string, 0, len(canonical))
+	for name := range canonical {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	var canonicalHeaders strings.Builder
+	for _, name := range names {
+		canonicalHeaders.WriteString(name)
+		canonicalHeaders.WriteByte(':')
+		canonicalHeaders.WriteString(canonical[name])
+		canonicalHeaders.WriteByte('\n')
+	}
+	signedHeaders := strings.Join(names, ";")
 
 	canonicalRequest := in.method + "\n" + in.path + "\n" + canonicalQuery(in.query) + "\n" +
-		canonicalHeaders + "\n" + signedHeaders + "\n" + in.payloadHash
+		canonicalHeaders.String() + "\n" + signedHeaders + "\n" + in.payloadHash
 
 	stringToSign := algorithm + "\n" + amzDate + "\n" + this.scope(date, in.region) + "\n" +
 		sha256Hex([]byte(canonicalRequest))

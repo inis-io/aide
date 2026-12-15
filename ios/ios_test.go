@@ -435,6 +435,43 @@ func TestControlPlaneEndToEnd(t *testing.T) {
 	}
 }
 
+// TestPlayInfoBaseURLDefault - GetPlayInfo 缺省按 endpoint 补齐 base_url，显式值优先
+func TestPlayInfoBaseURLDefault(t *testing.T) {
+
+	server, snapshot := startControlPlane(t, func(path string, query map[string]string, body map[string]any) string {
+		return envelope(t, map[string]any{
+			"hls": map[string]any{"status": "off", "masterUrl": "", "variants": []any{}},
+			"mp4": "https://example.com/a.mp4",
+		})
+	})
+
+	client, err := NewClient("AK", "SK", WithEndpoint(server.URL), WithTransportHTTP())
+	if err != nil {
+		t.Fatalf("构造客户端失败：%v", err)
+	}
+	t.Cleanup(func() { _ = client.Close() })
+
+	ctx := context.Background()
+	if _, err = client.GetPlayInfo(ctx, &PlayInfoRequest{Bucket: "videos", Key: "a/b.mp4"}); err != nil {
+		t.Fatalf("播放助手调用失败：%v", err)
+	}
+	path, query, _ := snapshot()
+	if path != "/api/open-object/play-info" {
+		t.Fatalf("端点不符：%s", path)
+	}
+	if query["base_url"] != server.URL {
+		t.Fatalf("base_url 应按 endpoint 自动补齐：got=%q want=%q", query["base_url"], server.URL)
+	}
+
+	if _, err = client.GetPlayInfo(ctx, &PlayInfoRequest{Bucket: "videos", Key: "a/b.mp4", BaseURL: "https://cdn.example.com"}); err != nil {
+		t.Fatalf("显式 base_url 调用失败：%v", err)
+	}
+	_, query, _ = snapshot()
+	if query["base_url"] != "https://cdn.example.com" {
+		t.Fatalf("显式 base_url 应优先：got=%q", query["base_url"])
+	}
+}
+
 // TestControlPlaneValidation - 控制面方法入参校验（未发出请求）
 func TestControlPlaneValidation(t *testing.T) {
 

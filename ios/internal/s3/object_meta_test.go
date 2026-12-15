@@ -74,6 +74,9 @@ func TestPutObjectMetaAndCacheControl(t *testing.T) {
 	if got := headers.Get("Content-Type"); got != "image/png" {
 		t.Fatalf("Content-Type 未透传：%q", got)
 	}
+	if auth := headers.Get("Authorization"); !strings.Contains(auth, "x-amz-meta-author") || !strings.Contains(auth, "x-amz-meta-name") {
+		t.Fatalf("x-amz-meta-* 必须参与 SigV4 签名：%q", auth)
+	}
 
 	// 读侧：GET/HEAD 解析 Cache-Control 响应头
 	meta, err := client.HeadObject(ctx, "emoji", "community/moyu.png")
@@ -118,6 +121,9 @@ func TestCreateMultipartUploadExHeaders(t *testing.T) {
 	}
 	if got := headers.Get("Content-Type"); got != "image/gif" {
 		t.Fatalf("分片会话 Content-Type 未透传：%q", got)
+	}
+	if auth := headers.Get("Authorization"); !strings.Contains(auth, "x-amz-meta-name") {
+		t.Fatalf("分片会话 x-amz-meta-* 必须参与 SigV4 签名：%q", auth)
 	}
 
 	// 旧签名（bucket/key/mime）仍可用

@@ -27,6 +27,9 @@ type PlayInfoRequest struct {
 	Key string `json:"key"`
 	// Prefer - 播放偏好（可选；PlayPreferHls = 未就绪时补投懒触发转码）
 	Prefer string `json:"prefer"`
+	// BaseURL - 对外可达的站点基址（可选，形如 https://storage.example.com）。
+	// 留空时由 Client.GetPlayInfo 按控制面 endpoint 自动补齐，平台据此生成 HLS/MP4 的绝对地址协议与主机
+	BaseURL string `json:"base_url,omitempty"`
 }
 
 // HlsVariant - 单档清晰度地址

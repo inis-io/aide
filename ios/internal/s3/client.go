@@ -134,6 +134,7 @@ func (this *Client) do(ctx context.Context, in requestInput) (*http.Response, er
 		path:        path,
 		query:       in.query,
 		payloadHash: payloadHash,
+		headers:     in.headers,
 		now:         this.now(),
 		region:      this.region,
 	})

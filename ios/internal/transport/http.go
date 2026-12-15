@@ -242,6 +242,7 @@ func (this *httpTransport) payload(op Operation, req any) (map[string]any, error
 		if !ok || in == nil {
 			return nil, fmt.Errorf("%w：播放助手请求类型不匹配", types.ErrInvalidRequest)
 		}
+		// base_url 非空时随 query 上送并参与签名（omitempty，留空不改变既有签名参数集）
 		return this.signedParams(*in)
 	}
 
