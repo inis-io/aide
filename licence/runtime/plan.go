@@ -101,6 +101,9 @@ type PlanCatalogItem struct {
 	// off 时 Options 照常下发（价格可正常展示），但下单接口按停售拒绝；
 	// 已下架（delisted）的套餐不下发到目录，客户端无需感知该状态
 	SaleStatus string `json:"saleStatus"`
+	// PointsDeductEnabled / PointsDeductRate - 积分抵扣配置（卖家开关 + 抵扣比例 0~30%，100 积分 = 1 元）
+	PointsDeductEnabled bool `json:"pointsDeductEnabled"`
+	PointsDeductRate    int  `json:"pointsDeductRate"`
 	// Grade - 档位权重（0-1000，升降级判定依据）
 	Grade int `json:"grade"`
 	// Badge - 营销角标（如 "推荐"）
@@ -177,6 +180,8 @@ type PlanOrderCreateInput struct {
 	// UseBalance - 是否使用账户余额抵扣：true 时优先用授权账号钱包可用余额抵扣（不足部分走收银台，
 	// 全额抵扣时订单立即交付）；false（默认）全额走收银台
 	UseBalance bool
+	// UsePoints - 是否使用钱包积分抵扣：true 时按套餐积分抵扣配置（≤30%）抵扣，剩余再走余额/收银台
+	UsePoints bool
 }
 
 // PlanOrderCreateResult - 套餐下单回执
@@ -193,8 +198,12 @@ type PlanOrderCreateResult struct {
 	BalanceAmount float64
 	// CashAmount - 需收银台支付的现金金额（元，= Amount - BalanceAmount）
 	CashAmount float64
-	// Paid - 是否已支付并交付（余额全额抵扣时为 true，无需轮询支付结果）
+	// Paid - 是否已支付并交付（余额/积分全额抵扣时为 true，无需轮询支付结果）
 	Paid bool
+	// PointsAmount - 积分抵扣金额（元，0 = 未使用积分）
+	PointsAmount float64
+	// PointsUsed - 积分抵扣数量（界面单位积分，100 积分 = 1 元）
+	PointsUsed float64
 	// RequestId - 实际生效的幂等键（显式传入的原样回显，缺省的为自动生成值；对账依据）
 	RequestId string
 }
@@ -208,6 +217,8 @@ type planOrderCreateData struct {
 	BalanceAmount float64 `json:"balanceAmount"`
 	CashAmount    float64 `json:"cashAmount"`
 	Paid          bool    `json:"paid"`
+	PointsAmount  float64 `json:"pointsAmount"`
+	PointsUsed    float64 `json:"pointsUsed"`
 }
 
 // PlanOrderCreate - 套餐下单：创建订单并返回 inis-pay 收银台链接。
@@ -232,7 +243,8 @@ func (this *Client) PlanOrderCreate(ctx context.Context, input PlanOrderCreateIn
 	}
 	requestId := core.ResolveRequestID(input.RequestId)
 	body, err := json.Marshal(map[string]any{
-		"planCode": planCode, "billing": billing, "requestId": requestId, "useBalance": input.UseBalance,
+		"planCode": planCode, "billing": billing, "requestId": requestId,
+		"useBalance": input.UseBalance, "usePoints": input.UsePoints,
 	})
 	if err != nil {
 		return PlanOrderCreateResult{}, err
@@ -248,7 +260,8 @@ func (this *Client) PlanOrderCreate(ctx context.Context, input PlanOrderCreateIn
 	return PlanOrderCreateResult{
 		OrderNo: payload.OrderNo, Amount: payload.Amount, PayUrl: payload.PayUrl,
 		ExpiredAt: payload.ExpiredAt, BalanceAmount: payload.BalanceAmount,
-		CashAmount: payload.CashAmount, Paid: payload.Paid, RequestId: requestId,
+		CashAmount: payload.CashAmount, Paid: payload.Paid,
+		PointsAmount: payload.PointsAmount, PointsUsed: payload.PointsUsed, RequestId: requestId,
 	}, nil
 }
 
@@ -276,8 +289,12 @@ type PlanOrder struct {
 	CreateAt int64 `json:"createAt"`
 	// BalanceAmount - 余额抵扣金额（元，0 = 未使用余额）
 	BalanceAmount float64 `json:"balanceAmount"`
-	// CashAmount - 收银台现金金额（元，= Amount - BalanceAmount）
+	// CashAmount - 收银台现金金额（元，= Amount - BalanceAmount - PointsAmount）
 	CashAmount float64 `json:"cashAmount"`
+	// PointsAmount - 积分抵扣金额（元，0 = 未使用积分）
+	PointsAmount float64 `json:"pointsAmount"`
+	// PointsUsed - 积分抵扣数量（界面单位积分，100 积分 = 1 元）
+	PointsUsed float64 `json:"pointsUsed"`
 }
 
 // PlanOrderQuery - 查单：按订单号查询本实例订单（支付后轮询用；他实例订单按 NOT_FOUND 模糊处理）。

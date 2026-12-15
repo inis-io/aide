@@ -3774,17 +3774,19 @@ func (x *PlanCatalogOption) GetDiscountExpireAt() int64 {
 
 // PlanCatalogItem - 在售套餐目录项
 type PlanCatalogItem struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	PlanCode         string                 `protobuf:"bytes,1,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
-	PlanName         string                 `protobuf:"bytes,2,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
-	Grade            int32                  `protobuf:"varint,3,opt,name=grade,proto3" json:"grade,omitempty"`                                              // 档位权重（0-1000，升降级判定依据）
-	Badge            string                 `protobuf:"bytes,4,opt,name=badge,proto3" json:"badge,omitempty"`                                               // 营销角标
-	Summary          string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`                                           // 一句话卖点
-	EntitlementsJson []byte                 `protobuf:"bytes,6,opt,name=entitlements_json,json=entitlementsJson,proto3" json:"entitlements_json,omitempty"` // 权益表 JSON 原文（map：模块编码 → bool/数值），原样透传不重序列化
-	Options          []*PlanCatalogOption   `protobuf:"bytes,7,rep,name=options,proto3" json:"options,omitempty"`
-	SaleStatus       string                 `protobuf:"bytes,8,opt,name=sale_status,json=saleStatus,proto3" json:"sale_status,omitempty"` // 售卖状态（on = 在售；off = 停售：选项照常下发、仅不可下单）。v0.9.42 追加，HTTP 侧同名 saleStatus
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	PlanCode            string                 `protobuf:"bytes,1,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
+	PlanName            string                 `protobuf:"bytes,2,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
+	Grade               int32                  `protobuf:"varint,3,opt,name=grade,proto3" json:"grade,omitempty"`                                              // 档位权重（0-1000，升降级判定依据）
+	Badge               string                 `protobuf:"bytes,4,opt,name=badge,proto3" json:"badge,omitempty"`                                               // 营销角标
+	Summary             string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`                                           // 一句话卖点
+	EntitlementsJson    []byte                 `protobuf:"bytes,6,opt,name=entitlements_json,json=entitlementsJson,proto3" json:"entitlements_json,omitempty"` // 权益表 JSON 原文（map：模块编码 → bool/数值），原样透传不重序列化
+	Options             []*PlanCatalogOption   `protobuf:"bytes,7,rep,name=options,proto3" json:"options,omitempty"`
+	SaleStatus          string                 `protobuf:"bytes,8,opt,name=sale_status,json=saleStatus,proto3" json:"sale_status,omitempty"`                               // 售卖状态（on = 在售；off = 停售：选项照常下发、仅不可下单）。v0.9.42 追加，HTTP 侧同名 saleStatus
+	PointsDeductEnabled bool                   `protobuf:"varint,9,opt,name=points_deduct_enabled,json=pointsDeductEnabled,proto3" json:"points_deduct_enabled,omitempty"` // 是否开启积分抵扣（v0.9.61 追加）
+	PointsDeductRate    int32                  `protobuf:"varint,10,opt,name=points_deduct_rate,json=pointsDeductRate,proto3" json:"points_deduct_rate,omitempty"`         // 积分抵扣比例（0~30%，100 积分 = 1 元）
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PlanCatalogItem) Reset() {
@@ -3871,6 +3873,20 @@ func (x *PlanCatalogItem) GetSaleStatus() string {
 		return x.SaleStatus
 	}
 	return ""
+}
+
+func (x *PlanCatalogItem) GetPointsDeductEnabled() bool {
+	if x != nil {
+		return x.PointsDeductEnabled
+	}
+	return false
+}
+
+func (x *PlanCatalogItem) GetPointsDeductRate() int32 {
+	if x != nil {
+		return x.PointsDeductRate
+	}
+	return 0
 }
 
 // PlanCurrentSnapshot - 当前生效付费套餐快照
@@ -4002,6 +4018,7 @@ type PlanOrderCreateRequest struct {
 	Billing       string                 `protobuf:"bytes,2,opt,name=billing,proto3" json:"billing,omitempty"`                          // 计费周期：monthly / yearly / buyout
 	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`     // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按实例+request_id 去重）
 	UseBalance    bool                   `protobuf:"varint,4,opt,name=use_balance,json=useBalance,proto3" json:"use_balance,omitempty"` // 是否使用账户余额抵扣（true：优先用可用余额抵扣，不足部分走收银台；false：全额走收银台）
+	UsePoints     bool                   `protobuf:"varint,5,opt,name=use_points,json=usePoints,proto3" json:"use_points,omitempty"`    // 是否使用钱包积分抵扣（v0.9.61 追加；按套餐积分抵扣配置 ≤30% 抵扣，剩余再走余额/收银台）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4064,6 +4081,13 @@ func (x *PlanOrderCreateRequest) GetUseBalance() bool {
 	return false
 }
 
+func (x *PlanOrderCreateRequest) GetUsePoints() bool {
+	if x != nil {
+		return x.UsePoints
+	}
+	return false
+}
+
 // PlanOrderCreateResponse - 套餐下单回执
 type PlanOrderCreateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4074,6 +4098,8 @@ type PlanOrderCreateResponse struct {
 	BalanceAmount float64                `protobuf:"fixed64,5,opt,name=balance_amount,json=balanceAmount,proto3" json:"balance_amount,omitempty"` // 余额抵扣金额（元，0 = 未使用余额）
 	CashAmount    float64                `protobuf:"fixed64,6,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`          // 需收银台支付的现金金额（元，= amount - balance_amount）
 	Paid          bool                   `protobuf:"varint,7,opt,name=paid,proto3" json:"paid,omitempty"`                                         // 是否已支付并交付（余额全额抵扣时为 true，无需轮询）
+	PointsAmount  float64                `protobuf:"fixed64,8,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`    // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+	PointsUsed    float64                `protobuf:"fixed64,9,opt,name=points_used,json=pointsUsed,proto3" json:"points_used,omitempty"`          // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4155,6 +4181,20 @@ func (x *PlanOrderCreateResponse) GetPaid() bool {
 		return x.Paid
 	}
 	return false
+}
+
+func (x *PlanOrderCreateResponse) GetPointsAmount() float64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderCreateResponse) GetPointsUsed() float64 {
+	if x != nil {
+		return x.PointsUsed
+	}
+	return 0
 }
 
 // PlanOrderQueryRequest - 查单请求
@@ -4262,6 +4302,8 @@ type PlanOrderItem struct {
 	CreateAt      int64                  `protobuf:"varint,10,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`                 // 下单时间（毫秒）
 	BalanceAmount float64                `protobuf:"fixed64,11,opt,name=balance_amount,json=balanceAmount,proto3" json:"balance_amount,omitempty"` // 余额抵扣金额（元，0 = 未使用余额）
 	CashAmount    float64                `protobuf:"fixed64,12,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`          // 收银台现金金额（元，= amount - balance_amount）
+	PointsAmount  float64                `protobuf:"fixed64,13,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`    // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+	PointsUsed    float64                `protobuf:"fixed64,14,opt,name=points_used,json=pointsUsed,proto3" json:"points_used,omitempty"`          // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4376,6 +4418,20 @@ func (x *PlanOrderItem) GetBalanceAmount() float64 {
 func (x *PlanOrderItem) GetCashAmount() float64 {
 	if x != nil {
 		return x.CashAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderItem) GetPointsAmount() float64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderItem) GetPointsUsed() float64 {
+	if x != nil {
+		return x.PointsUsed
 	}
 	return 0
 }
@@ -4940,20 +4996,22 @@ func (x *ThemeCatalogRequest) GetKeyword() string {
 
 // ThemeCatalogItem - 主题目录项（不含正文）
 type ThemeCatalogItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThemeNo       string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
-	Covers        []string               `protobuf:"bytes,5,rep,name=covers,proto3" json:"covers,omitempty"`
-	Category      string                 `protobuf:"bytes,6,opt,name=category,proto3" json:"category,omitempty"`
-	IsFree        bool                   `protobuf:"varint,7,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
-	Price         float64                `protobuf:"fixed64,8,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
-	LatestVersion string                 `protobuf:"bytes,9,opt,name=latest_version,json=latestVersion,proto3" json:"latest_version,omitempty"`
-	TrialEnabled  bool                   `protobuf:"varint,10,opt,name=trial_enabled,json=trialEnabled,proto3" json:"trial_enabled,omitempty"`
-	Owned         bool                   `protobuf:"varint,11,opt,name=owned,proto3" json:"owned,omitempty"` // 本证是否已拥有（含免费领取/已购）
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ThemeNo             string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
+	Code                string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name                string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Summary             string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	Covers              []string               `protobuf:"bytes,5,rep,name=covers,proto3" json:"covers,omitempty"`
+	Category            string                 `protobuf:"bytes,6,opt,name=category,proto3" json:"category,omitempty"`
+	IsFree              bool                   `protobuf:"varint,7,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
+	Price               float64                `protobuf:"fixed64,8,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
+	LatestVersion       string                 `protobuf:"bytes,9,opt,name=latest_version,json=latestVersion,proto3" json:"latest_version,omitempty"`
+	TrialEnabled        bool                   `protobuf:"varint,10,opt,name=trial_enabled,json=trialEnabled,proto3" json:"trial_enabled,omitempty"`
+	Owned               bool                   `protobuf:"varint,11,opt,name=owned,proto3" json:"owned,omitempty"`                                                          // 本证是否已拥有（含免费领取/已购）
+	PointsDeductEnabled bool                   `protobuf:"varint,12,opt,name=points_deduct_enabled,json=pointsDeductEnabled,proto3" json:"points_deduct_enabled,omitempty"` // 是否开启积分抵扣（v0.9.61 追加）
+	PointsDeductRate    int32                  `protobuf:"varint,13,opt,name=points_deduct_rate,json=pointsDeductRate,proto3" json:"points_deduct_rate,omitempty"`          // 积分抵扣比例（0~30%，100 积分 = 1 元）
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ThemeCatalogItem) Reset() {
@@ -5061,6 +5119,20 @@ func (x *ThemeCatalogItem) GetOwned() bool {
 		return x.Owned
 	}
 	return false
+}
+
+func (x *ThemeCatalogItem) GetPointsDeductEnabled() bool {
+	if x != nil {
+		return x.PointsDeductEnabled
+	}
+	return false
+}
+
+func (x *ThemeCatalogItem) GetPointsDeductRate() int32 {
+	if x != nil {
+		return x.PointsDeductRate
+	}
+	return 0
 }
 
 // ThemeCatalogResponse - 主题目录响应
@@ -5240,21 +5312,23 @@ func (x *ThemeTakeVersion) GetHostRange() string {
 
 // ThemeTakeResponse - 主题详情响应
 type ThemeTakeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThemeNo       string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
-	Content       string                 `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
-	Covers        []string               `protobuf:"bytes,6,rep,name=covers,proto3" json:"covers,omitempty"`
-	PreviewUrl    string                 `protobuf:"bytes,7,opt,name=preview_url,json=previewUrl,proto3" json:"preview_url,omitempty"`
-	Category      string                 `protobuf:"bytes,8,opt,name=category,proto3" json:"category,omitempty"`
-	LicenseNote   string                 `protobuf:"bytes,9,opt,name=license_note,json=licenseNote,proto3" json:"license_note,omitempty"`
-	IsFree        bool                   `protobuf:"varint,10,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
-	Price         float64                `protobuf:"fixed64,11,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
-	Versions      []*ThemeTakeVersion    `protobuf:"bytes,12,rep,name=versions,proto3" json:"versions,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ThemeNo             string                 `protobuf:"bytes,1,opt,name=theme_no,json=themeNo,proto3" json:"theme_no,omitempty"`
+	Code                string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name                string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Summary             string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	Content             string                 `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
+	Covers              []string               `protobuf:"bytes,6,rep,name=covers,proto3" json:"covers,omitempty"`
+	PreviewUrl          string                 `protobuf:"bytes,7,opt,name=preview_url,json=previewUrl,proto3" json:"preview_url,omitempty"`
+	Category            string                 `protobuf:"bytes,8,opt,name=category,proto3" json:"category,omitempty"`
+	LicenseNote         string                 `protobuf:"bytes,9,opt,name=license_note,json=licenseNote,proto3" json:"license_note,omitempty"`
+	IsFree              bool                   `protobuf:"varint,10,opt,name=is_free,json=isFree,proto3" json:"is_free,omitempty"`
+	Price               float64                `protobuf:"fixed64,11,opt,name=price,proto3" json:"price,omitempty"` // 标价（元）
+	Versions            []*ThemeTakeVersion    `protobuf:"bytes,12,rep,name=versions,proto3" json:"versions,omitempty"`
+	PointsDeductEnabled bool                   `protobuf:"varint,13,opt,name=points_deduct_enabled,json=pointsDeductEnabled,proto3" json:"points_deduct_enabled,omitempty"` // 是否开启积分抵扣（v0.9.61 追加）
+	PointsDeductRate    int32                  `protobuf:"varint,14,opt,name=points_deduct_rate,json=pointsDeductRate,proto3" json:"points_deduct_rate,omitempty"`          // 积分抵扣比例（0~30%，100 积分 = 1 元）
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ThemeTakeResponse) Reset() {
@@ -5369,6 +5443,20 @@ func (x *ThemeTakeResponse) GetVersions() []*ThemeTakeVersion {
 		return x.Versions
 	}
 	return nil
+}
+
+func (x *ThemeTakeResponse) GetPointsDeductEnabled() bool {
+	if x != nil {
+		return x.PointsDeductEnabled
+	}
+	return false
+}
+
+func (x *ThemeTakeResponse) GetPointsDeductRate() int32 {
+	if x != nil {
+		return x.PointsDeductRate
+	}
+	return 0
 }
 
 // ThemeInstalled - 已装主题上报项
@@ -6037,8 +6125,9 @@ func (x *ThemeAppendLogsResponse) GetOk() bool {
 // ThemeOrderCreateRequest - 主题下单请求（目标许可证 = 凭证定位的本实例所属许可证）
 type ThemeOrderCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`                            // 主题 code（付费主题）
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按许可证+request_id 去重）
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`                             // 主题 code（付费主题）
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`  // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按许可证+request_id 去重）
+	UsePoints     bool                   `protobuf:"varint,3,opt,name=use_points,json=usePoints,proto3" json:"use_points,omitempty"` // 是否使用钱包积分抵扣（v0.9.61 追加；按主题积分抵扣配置 ≤30% 抵扣）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6087,14 +6176,24 @@ func (x *ThemeOrderCreateRequest) GetRequestId() string {
 	return ""
 }
 
+func (x *ThemeOrderCreateRequest) GetUsePoints() bool {
+	if x != nil {
+		return x.UsePoints
+	}
+	return false
+}
+
 // ThemeOrderCreateResponse - 主题下单回执
 type ThemeOrderCreateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrderNo       string                 `protobuf:"bytes,1,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
-	Amount        float64                `protobuf:"fixed64,2,opt,name=amount,proto3" json:"amount,omitempty"`                       // 应付金额（元）
-	PayUrl        string                 `protobuf:"bytes,3,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`           // inis-pay 收银台链接
-	ExpiredAt     int64                  `protobuf:"varint,4,opt,name=expired_at,json=expiredAt,proto3" json:"expired_at,omitempty"` // 收银台过期时间（毫秒）
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                         // 订单状态（request_id 幂等重放返回既有订单时可能已是 paid；v0.9.49 追加）
+	Amount        float64                `protobuf:"fixed64,2,opt,name=amount,proto3" json:"amount,omitempty"`                                 // 应付金额（元）
+	PayUrl        string                 `protobuf:"bytes,3,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`                     // inis-pay 收银台链接
+	ExpiredAt     int64                  `protobuf:"varint,4,opt,name=expired_at,json=expiredAt,proto3" json:"expired_at,omitempty"`           // 收银台过期时间（毫秒）
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                                   // 订单状态（request_id 幂等重放返回既有订单时可能已是 paid；v0.9.49 追加）
+	PointsAmount  float64                `protobuf:"fixed64,6,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"` // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+	PointsUsed    float64                `protobuf:"fixed64,7,opt,name=points_used,json=pointsUsed,proto3" json:"points_used,omitempty"`       // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
+	CashAmount    float64                `protobuf:"fixed64,8,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`       // 需收银台支付的现金金额（元，= amount - points_amount）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6162,6 +6261,27 @@ func (x *ThemeOrderCreateResponse) GetStatus() string {
 		return x.Status
 	}
 	return ""
+}
+
+func (x *ThemeOrderCreateResponse) GetPointsAmount() float64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *ThemeOrderCreateResponse) GetPointsUsed() float64 {
+	if x != nil {
+		return x.PointsUsed
+	}
+	return 0
+}
+
+func (x *ThemeOrderCreateResponse) GetCashAmount() float64 {
+	if x != nil {
+		return x.CashAmount
+	}
+	return 0
 }
 
 // ThemeOrderQueryRequest - 查单请求
@@ -6260,11 +6380,14 @@ type ThemeOrderItem struct {
 	OrderNo       string                 `protobuf:"bytes,1,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
 	ThemeCode     string                 `protobuf:"bytes,2,opt,name=theme_code,json=themeCode,proto3" json:"theme_code,omitempty"`
 	ThemeName     string                 `protobuf:"bytes,3,opt,name=theme_name,json=themeName,proto3" json:"theme_name,omitempty"`
-	Amount        float64                `protobuf:"fixed64,4,opt,name=amount,proto3" json:"amount,omitempty"`                    // 金额（元）
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                      // pending / paid / cancelled / closed / refunded
-	PayUrl        string                 `protobuf:"bytes,6,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`        // 收银台链接（仅 pending 有值）
-	PaidAt        int64                  `protobuf:"varint,7,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`       // 支付时间（毫秒，0 = 未支付）
-	CreateAt      int64                  `protobuf:"varint,8,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"` // 下单时间（毫秒）
+	Amount        float64                `protobuf:"fixed64,4,opt,name=amount,proto3" json:"amount,omitempty"`                                 // 金额（元）
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                                   // pending / paid / cancelled / closed / refunded
+	PayUrl        string                 `protobuf:"bytes,6,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`                     // 收银台链接（仅 pending 有值）
+	PaidAt        int64                  `protobuf:"varint,7,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`                    // 支付时间（毫秒，0 = 未支付）
+	CreateAt      int64                  `protobuf:"varint,8,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`              // 下单时间（毫秒）
+	PointsAmount  float64                `protobuf:"fixed64,9,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"` // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+	PointsUsed    float64                `protobuf:"fixed64,10,opt,name=points_used,json=pointsUsed,proto3" json:"points_used,omitempty"`      // 积分抵扣数量（界面单位积分）
+	CashAmount    float64                `protobuf:"fixed64,11,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`      // 收银台现金金额（元，= amount - points_amount）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6351,6 +6474,27 @@ func (x *ThemeOrderItem) GetPaidAt() int64 {
 func (x *ThemeOrderItem) GetCreateAt() int64 {
 	if x != nil {
 		return x.CreateAt
+	}
+	return 0
+}
+
+func (x *ThemeOrderItem) GetPointsAmount() float64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *ThemeOrderItem) GetPointsUsed() float64 {
+	if x != nil {
+		return x.PointsUsed
+	}
+	return 0
+}
+
+func (x *ThemeOrderItem) GetCashAmount() float64 {
+	if x != nil {
+		return x.CashAmount
 	}
 	return 0
 }
@@ -6872,7 +7016,7 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\fdiscount_tag\x18\x04 \x01(\tR\vdiscountTag\x12!\n" +
 	"\ffounder_left\x18\x05 \x01(\x05R\vfounderLeft\x12#\n" +
 	"\rcredit_amount\x18\x06 \x01(\x01R\fcreditAmount\x12,\n" +
-	"\x12discount_expire_at\x18\a \x01(\x03R\x10discountExpireAt\"\xa1\x02\n" +
+	"\x12discount_expire_at\x18\a \x01(\x03R\x10discountExpireAt\"\x83\x03\n" +
 	"\x0fPlanCatalogItem\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x1b\n" +
 	"\tplan_name\x18\x02 \x01(\tR\bplanName\x12\x14\n" +
@@ -6882,7 +7026,10 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x11entitlements_json\x18\x06 \x01(\fR\x10entitlementsJson\x12@\n" +
 	"\aoptions\x18\a \x03(\v2&.licenhub.licence.v1.PlanCatalogOptionR\aoptions\x12\x1f\n" +
 	"\vsale_status\x18\b \x01(\tR\n" +
-	"saleStatus\"\x8a\x01\n" +
+	"saleStatus\x122\n" +
+	"\x15points_deduct_enabled\x18\t \x01(\bR\x13pointsDeductEnabled\x12,\n" +
+	"\x12points_deduct_rate\x18\n" +
+	" \x01(\x05R\x10pointsDeductRate\"\x8a\x01\n" +
 	"\x13PlanCurrentSnapshot\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x1b\n" +
 	"\tplan_name\x18\x02 \x01(\tR\bplanName\x12\x18\n" +
@@ -6891,14 +7038,16 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"validUntil\"\x9e\x01\n" +
 	"\x13PlanCatalogResponse\x12:\n" +
 	"\x05plans\x18\x01 \x03(\v2$.licenhub.licence.v1.PlanCatalogItemR\x05plans\x12K\n" +
-	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\"\x8f\x01\n" +
+	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\"\xae\x01\n" +
 	"\x16PlanOrderCreateRequest\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x18\n" +
 	"\abilling\x18\x02 \x01(\tR\abilling\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x03 \x01(\tR\trequestId\x12\x1f\n" +
 	"\vuse_balance\x18\x04 \x01(\bR\n" +
-	"useBalance\"\xe0\x01\n" +
+	"useBalance\x12\x1d\n" +
+	"\n" +
+	"use_points\x18\x05 \x01(\bR\tusePoints\"\xa6\x02\n" +
 	"\x17PlanOrderCreateResponse\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\x01R\x06amount\x12\x17\n" +
@@ -6908,11 +7057,14 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x0ebalance_amount\x18\x05 \x01(\x01R\rbalanceAmount\x12\x1f\n" +
 	"\vcash_amount\x18\x06 \x01(\x01R\n" +
 	"cashAmount\x12\x12\n" +
-	"\x04paid\x18\a \x01(\bR\x04paid\"2\n" +
+	"\x04paid\x18\a \x01(\bR\x04paid\x12#\n" +
+	"\rpoints_amount\x18\b \x01(\x01R\fpointsAmount\x12\x1f\n" +
+	"\vpoints_used\x18\t \x01(\x01R\n" +
+	"pointsUsed\"2\n" +
 	"\x15PlanOrderQueryRequest\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\"3\n" +
 	"\x16PlanOrderCancelRequest\x12\x19\n" +
-	"\border_no\x18\x01 \x01(\tR\aorderNo\"\xe4\x02\n" +
+	"\border_no\x18\x01 \x01(\tR\aorderNo\"\xaa\x03\n" +
 	"\rPlanOrderItem\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x1d\n" +
 	"\n" +
@@ -6928,7 +7080,10 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	" \x01(\x03R\bcreateAt\x12%\n" +
 	"\x0ebalance_amount\x18\v \x01(\x01R\rbalanceAmount\x12\x1f\n" +
 	"\vcash_amount\x18\f \x01(\x01R\n" +
-	"cashAmount\"M\n" +
+	"cashAmount\x12#\n" +
+	"\rpoints_amount\x18\r \x01(\x01R\fpointsAmount\x12\x1f\n" +
+	"\vpoints_used\x18\x0e \x01(\x01R\n" +
+	"pointsUsed\"M\n" +
 	"\x11PlanOrderResponse\x128\n" +
 	"\x05order\x18\x01 \x01(\v2\".licenhub.licence.v1.PlanOrderItemR\x05order\"@\n" +
 	"\x14PlanOrderRowsRequest\x12\x12\n" +
@@ -6975,7 +7130,7 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1a\n" +
 	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x18\n" +
-	"\akeyword\x18\x04 \x01(\tR\akeyword\"\xb4\x02\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\"\x96\x03\n" +
 	"\x10ThemeCatalogItem\x12\x19\n" +
 	"\btheme_no\x18\x01 \x01(\tR\athemeNo\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -6988,7 +7143,9 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x0elatest_version\x18\t \x01(\tR\rlatestVersion\x12#\n" +
 	"\rtrial_enabled\x18\n" +
 	" \x01(\bR\ftrialEnabled\x12\x14\n" +
-	"\x05owned\x18\v \x01(\bR\x05owned\"}\n" +
+	"\x05owned\x18\v \x01(\bR\x05owned\x122\n" +
+	"\x15points_deduct_enabled\x18\f \x01(\bR\x13pointsDeductEnabled\x12,\n" +
+	"\x12points_deduct_rate\x18\r \x01(\x05R\x10pointsDeductRate\"}\n" +
 	"\x14ThemeCatalogResponse\x12;\n" +
 	"\x05items\x18\x01 \x03(\v2%.licenhub.licence.v1.ThemeCatalogItemR\x05items\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\x03R\x05count\x12\x12\n" +
@@ -7001,7 +7158,7 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\vreleased_at\x18\x03 \x01(\x03R\n" +
 	"releasedAt\x12\x1d\n" +
 	"\n" +
-	"host_range\x18\x04 \x01(\tR\thostRange\"\xf4\x02\n" +
+	"host_range\x18\x04 \x01(\tR\thostRange\"\xd6\x03\n" +
 	"\x11ThemeTakeResponse\x12\x19\n" +
 	"\btheme_no\x18\x01 \x01(\tR\athemeNo\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -7016,7 +7173,9 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\ais_free\x18\n" +
 	" \x01(\bR\x06isFree\x12\x14\n" +
 	"\x05price\x18\v \x01(\x01R\x05price\x12A\n" +
-	"\bversions\x18\f \x03(\v2%.licenhub.licence.v1.ThemeTakeVersionR\bversions\"V\n" +
+	"\bversions\x18\f \x03(\v2%.licenhub.licence.v1.ThemeTakeVersionR\bversions\x122\n" +
+	"\x15points_deduct_enabled\x18\r \x01(\bR\x13pointsDeductEnabled\x12,\n" +
+	"\x12points_deduct_rate\x18\x0e \x01(\x05R\x10pointsDeductRate\"V\n" +
 	"\x0eThemeInstalled\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
@@ -7064,22 +7223,29 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x12\n" +
 	"\x04logs\x18\x03 \x03(\tR\x04logs\")\n" +
 	"\x17ThemeAppendLogsResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\"L\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\"k\n" +
 	"\x17ThemeOrderCreateRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"\x9d\x01\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x1d\n" +
+	"\n" +
+	"use_points\x18\x03 \x01(\bR\tusePoints\"\x84\x02\n" +
 	"\x18ThemeOrderCreateResponse\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\x01R\x06amount\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1d\n" +
 	"\n" +
 	"expired_at\x18\x04 \x01(\x03R\texpiredAt\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\"3\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12#\n" +
+	"\rpoints_amount\x18\x06 \x01(\x01R\fpointsAmount\x12\x1f\n" +
+	"\vpoints_used\x18\a \x01(\x01R\n" +
+	"pointsUsed\x12\x1f\n" +
+	"\vcash_amount\x18\b \x01(\x01R\n" +
+	"cashAmount\"3\n" +
 	"\x16ThemeOrderQueryRequest\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\"4\n" +
 	"\x17ThemeOrderCancelRequest\x12\x19\n" +
-	"\border_no\x18\x01 \x01(\tR\aorderNo\"\xe8\x01\n" +
+	"\border_no\x18\x01 \x01(\tR\aorderNo\"\xcf\x02\n" +
 	"\x0eThemeOrderItem\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x1d\n" +
 	"\n" +
@@ -7090,7 +7256,13 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\tR\x06status\x12\x17\n" +
 	"\apay_url\x18\x06 \x01(\tR\x06payUrl\x12\x17\n" +
 	"\apaid_at\x18\a \x01(\x03R\x06paidAt\x12\x1b\n" +
-	"\tcreate_at\x18\b \x01(\x03R\bcreateAt\"O\n" +
+	"\tcreate_at\x18\b \x01(\x03R\bcreateAt\x12#\n" +
+	"\rpoints_amount\x18\t \x01(\x01R\fpointsAmount\x12\x1f\n" +
+	"\vpoints_used\x18\n" +
+	" \x01(\x01R\n" +
+	"pointsUsed\x12\x1f\n" +
+	"\vcash_amount\x18\v \x01(\x01R\n" +
+	"cashAmount\"O\n" +
 	"\x12ThemeOrderResponse\x129\n" +
 	"\x05order\x18\x01 \x01(\v2#.licenhub.licence.v1.ThemeOrderItemR\x05order\"A\n" +
 	"\x15ThemeOrderRowsRequest\x12\x12\n" +

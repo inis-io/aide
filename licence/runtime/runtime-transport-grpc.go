@@ -1961,6 +1961,7 @@ type planOrderCreateBody struct {
 	Billing    string `json:"billing"`
 	RequestId  string `json:"requestId"`
 	UseBalance bool   `json:"useBalance"`
+	UsePoints  bool   `json:"usePoints"`
 }
 
 // planOrderNoBody - 查单/取消请求体
@@ -2039,6 +2040,7 @@ func planCatalogItemMap(item *licencev1.PlanCatalogItem) map[string]any {
 		"planCode": item.GetPlanCode(), "planName": item.GetPlanName(),
 		"saleStatus": item.GetSaleStatus(), "grade": item.GetGrade(),
 		"badge": item.GetBadge(), "summary": item.GetSummary(),
+		"pointsDeductEnabled": item.GetPointsDeductEnabled(), "pointsDeductRate": item.GetPointsDeductRate(),
 		"entitlements": entitlements, "options": options,
 	}
 }
@@ -2055,6 +2057,7 @@ func planOrderItemMap(item *licencev1.PlanOrderItem) map[string]any {
 		"amount": item.GetAmount(), "status": item.GetStatus(), "payUrl": item.GetPayUrl(),
 		"paidAt": item.GetPaidAt(), "createAt": item.GetCreateAt(),
 		"balanceAmount": item.GetBalanceAmount(), "cashAmount": item.GetCashAmount(),
+		"pointsAmount": item.GetPointsAmount(), "pointsUsed": item.GetPointsUsed(),
 	}
 }
 
@@ -2092,7 +2095,7 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 		}
 		request := &licencev1.PlanOrderCreateRequest{
 			PlanCode: input.PlanCode, Billing: input.Billing, RequestId: input.RequestId,
-			UseBalance: input.UseBalance,
+			UseBalance: input.UseBalance, UsePoints: input.UsePoints,
 		}
 		callCtx, cancel, err := this.invokeContext(ctx, licencev1.PlanRuntimeService_PlanOrderCreate_FullMethodName, request, withSign)
 		if err != nil {
@@ -2107,7 +2110,8 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 			"orderNo": response.GetOrderNo(), "amount": response.GetAmount(),
 			"payUrl": response.GetPayUrl(), "expiredAt": response.GetExpiredAt(),
 			"balanceAmount": response.GetBalanceAmount(), "cashAmount": response.GetCashAmount(),
-			"paid": response.GetPaid(),
+			"paid":         response.GetPaid(),
+			"pointsAmount": response.GetPointsAmount(), "pointsUsed": response.GetPointsUsed(),
 		})
 
 	case http.MethodPost + " /api/v1/plan-orders/query":
@@ -2174,6 +2178,7 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 type themeOrderCreateBody struct {
 	Code      string `json:"code"`
 	RequestId string `json:"requestId"`
+	UsePoints bool   `json:"usePoints"`
 }
 
 // themeOrderNoBody - 主题查单/取消请求体
@@ -2190,6 +2195,8 @@ func themeOrderItemMap(item *licencev1.ThemeOrderItem) map[string]any {
 		"orderNo": item.GetOrderNo(), "themeCode": item.GetThemeCode(), "themeName": item.GetThemeName(),
 		"amount": item.GetAmount(), "status": item.GetStatus(), "payUrl": item.GetPayUrl(),
 		"paidAt": item.GetPaidAt(), "createAt": item.GetCreateAt(),
+		"pointsAmount": item.GetPointsAmount(), "pointsUsed": item.GetPointsUsed(),
+		"cashAmount": item.GetCashAmount(),
 	}
 }
 
@@ -2223,6 +2230,7 @@ func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, pa
 				"summary": item.GetSummary(), "covers": item.GetCovers(), "category": item.GetCategory(),
 				"isFree": item.GetIsFree(), "price": item.GetPrice(), "latestVersion": item.GetLatestVersion(),
 				"trialEnabled": item.GetTrialEnabled(), "owned": item.GetOwned(),
+				"pointsDeductEnabled": item.GetPointsDeductEnabled(), "pointsDeductRate": item.GetPointsDeductRate(),
 			})
 		}
 		return planEnvelope(map[string]any{"data": items, "count": response.GetCount(), "page": response.GetPage()})
@@ -2254,7 +2262,9 @@ func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, pa
 			"summary": response.GetSummary(), "content": response.GetContent(), "covers": response.GetCovers(),
 			"previewUrl": response.GetPreviewUrl(), "category": response.GetCategory(),
 			"licenseNote": response.GetLicenseNote(), "isFree": response.GetIsFree(),
-			"price": response.GetPrice(), "versions": versions,
+			"price":               response.GetPrice(),
+			"pointsDeductEnabled": response.GetPointsDeductEnabled(), "pointsDeductRate": response.GetPointsDeductRate(),
+			"versions": versions,
 		})
 
 	case http.MethodPost + " /api/v1/themes/sync":
@@ -2376,7 +2386,7 @@ func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, pa
 		if err := json.Unmarshal(body, &input); err != nil {
 			return 0, nil, err
 		}
-		request := &licencev1.ThemeOrderCreateRequest{Code: input.Code, RequestId: input.RequestId}
+		request := &licencev1.ThemeOrderCreateRequest{Code: input.Code, RequestId: input.RequestId, UsePoints: input.UsePoints}
 		callCtx, cancel, err := this.invokeContext(ctx, licencev1.ThemeRuntimeService_OrderCreate_FullMethodName, request, withSign)
 		if err != nil {
 			return 0, nil, err
@@ -2389,7 +2399,9 @@ func (this *grpcRuntimeTransport) roundTripTheme(ctx context.Context, method, pa
 		return planEnvelope(map[string]any{
 			"orderNo": response.GetOrderNo(), "amount": response.GetAmount(),
 			"payUrl": response.GetPayUrl(), "expiredAt": response.GetExpiredAt(),
-			"status": response.GetStatus(),
+			"status":       response.GetStatus(),
+			"pointsAmount": response.GetPointsAmount(), "pointsUsed": response.GetPointsUsed(),
+			"cashAmount": response.GetCashAmount(),
 		})
 
 	case http.MethodPost + " /api/v1/theme-orders/query":

@@ -553,6 +553,8 @@ message PlanCatalogItem {
   bytes entitlements_json = 6;    // 权益表 JSON 原文（map：模块编码 → bool/数值），原样透传不重序列化
   repeated PlanCatalogOption options = 7;
   string sale_status = 8;         // 售卖状态（on = 在售；off = 停售：选项照常下发、仅不可下单）。v0.9.42 追加，HTTP 侧同名 saleStatus
+  bool points_deduct_enabled = 9; // 是否开启积分抵扣（v0.9.61 追加）
+  int32 points_deduct_rate = 10;  // 积分抵扣比例（0~30%，100 积分 = 1 元）
 }
 
 // PlanCurrentSnapshot - 当前生效付费套餐快照
@@ -575,6 +577,7 @@ message PlanOrderCreateRequest {
   string billing = 2;     // 计费周期：monthly / yearly / buyout
   string request_id = 3;  // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按实例+request_id 去重）
   bool use_balance = 4;   // 是否使用账户余额抵扣（true：优先用可用余额抵扣，不足部分走收银台；false：全额走收银台）
+  bool use_points = 5;    // 是否使用钱包积分抵扣（v0.9.61 追加；按套餐积分抵扣配置 ≤30% 抵扣，剩余再走余额/收银台）
 }
 
 // PlanOrderCreateResponse - 套餐下单回执
@@ -586,6 +589,8 @@ message PlanOrderCreateResponse {
   double balance_amount = 5; // 余额抵扣金额（元，0 = 未使用余额）
   double cash_amount = 6;    // 需收银台支付的现金金额（元，= amount - balance_amount）
   bool paid = 7;             // 是否已支付并交付（余额全额抵扣时为 true，无需轮询）
+  double points_amount = 8;  // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+  double points_used = 9;    // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
 }
 
 // PlanOrderQueryRequest - 查单请求
@@ -612,6 +617,8 @@ message PlanOrderItem {
   int64 create_at = 10;   // 下单时间（毫秒）
   double balance_amount = 11; // 余额抵扣金额（元，0 = 未使用余额）
   double cash_amount = 12;    // 收银台现金金额（元，= amount - balance_amount）
+  double points_amount = 13;  // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+  double points_used = 14;    // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
 }
 
 // PlanOrderResponse - 单订单响应（query/cancel 共用）
@@ -731,6 +738,8 @@ message ThemeCatalogItem {
   string latest_version = 9;
   bool trial_enabled = 10;
   bool owned = 11;             // 本证是否已拥有（含免费领取/已购）
+  bool points_deduct_enabled = 12; // 是否开启积分抵扣（v0.9.61 追加）
+  int32 points_deduct_rate = 13;   // 积分抵扣比例（0~30%，100 积分 = 1 元）
 }
 
 // ThemeCatalogResponse - 主题目录响应
@@ -767,6 +776,8 @@ message ThemeTakeResponse {
   bool is_free = 10;
   double price = 11;           // 标价（元）
   repeated ThemeTakeVersion versions = 12;
+  bool points_deduct_enabled = 13; // 是否开启积分抵扣（v0.9.61 追加）
+  int32 points_deduct_rate = 14;   // 积分抵扣比例（0~30%，100 积分 = 1 元）
 }
 
 // ThemeInstalled - 已装主题上报项
@@ -849,6 +860,7 @@ message ThemeAppendLogsResponse {
 message ThemeOrderCreateRequest {
   string code = 1;        // 主题 code（付费主题）
   string request_id = 2;  // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按许可证+request_id 去重）
+  bool use_points = 3;    // 是否使用钱包积分抵扣（v0.9.61 追加；按主题积分抵扣配置 ≤30% 抵扣）
 }
 
 // ThemeOrderCreateResponse - 主题下单回执
@@ -858,6 +870,9 @@ message ThemeOrderCreateResponse {
   string pay_url = 3;     // inis-pay 收银台链接
   int64 expired_at = 4;   // 收银台过期时间（毫秒）
   string status = 5;      // 订单状态（request_id 幂等重放返回既有订单时可能已是 paid；v0.9.49 追加）
+  double points_amount = 6; // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+  double points_used = 7;   // 积分抵扣数量（界面单位积分，100 积分 = 1 元）
+  double cash_amount = 8;   // 需收银台支付的现金金额（元，= amount - points_amount）
 }
 
 // ThemeOrderQueryRequest - 查单请求
@@ -880,6 +895,9 @@ message ThemeOrderItem {
   string pay_url = 6;     // 收银台链接（仅 pending 有值）
   int64 paid_at = 7;      // 支付时间（毫秒，0 = 未支付）
   int64 create_at = 8;    // 下单时间（毫秒）
+  double points_amount = 9;  // 积分抵扣金额（元，0 = 未使用积分；v0.9.61 追加）
+  double points_used = 10;   // 积分抵扣数量（界面单位积分）
+  double cash_amount = 11;   // 收银台现金金额（元，= amount - points_amount）
 }
 
 // ThemeOrderResponse - 单订单响应（query/cancel 共用）

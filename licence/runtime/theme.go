@@ -62,6 +62,9 @@ type ThemeCatalogItem struct {
 	LatestVersion string   `json:"latestVersion"`
 	TrialEnabled  bool     `json:"trialEnabled"`
 	Owned         bool     `json:"owned"`
+	// PointsDeductEnabled / PointsDeductRate - 积分抵扣配置（作者开关 + 抵扣比例 0~30%，100 积分 = 1 元）
+	PointsDeductEnabled bool `json:"pointsDeductEnabled"`
+	PointsDeductRate    int  `json:"pointsDeductRate"`
 }
 
 // ThemeCatalogResult - 主题目录分页
@@ -81,18 +84,20 @@ type ThemeTakeVersion struct {
 
 // ThemeTakeResult - 主题详情
 type ThemeTakeResult struct {
-	ThemeNo     string             `json:"themeNo"`
-	Code        string             `json:"code"`
-	Name        string             `json:"name"`
-	Summary     string             `json:"summary"`
-	Content     string             `json:"content"`
-	Covers      []string           `json:"covers"`
-	PreviewUrl  string             `json:"previewUrl"`
-	Category    string             `json:"category"`
-	LicenseNote string             `json:"licenseNote"`
-	IsFree      bool               `json:"isFree"`
-	Price       float64            `json:"price"`
-	Versions    []ThemeTakeVersion `json:"versions"`
+	ThemeNo             string             `json:"themeNo"`
+	Code                string             `json:"code"`
+	Name                string             `json:"name"`
+	Summary             string             `json:"summary"`
+	Content             string             `json:"content"`
+	Covers              []string           `json:"covers"`
+	PreviewUrl          string             `json:"previewUrl"`
+	Category            string             `json:"category"`
+	LicenseNote         string             `json:"licenseNote"`
+	IsFree              bool               `json:"isFree"`
+	Price               float64            `json:"price"`
+	PointsDeductEnabled bool               `json:"pointsDeductEnabled"`
+	PointsDeductRate    int                `json:"pointsDeductRate"`
+	Versions            []ThemeTakeVersion `json:"versions"`
 }
 
 // ThemeInstalled - 已装主题上报项
@@ -324,6 +329,8 @@ type ThemeOrderCreateInput struct {
 	// RequestId - 幂等键（可选；缺省自动生成 req_ 前缀键并在结果中回显。
 	// 同一许可证同一 requestId 重复下单返回既有订单，不重复建单）
 	RequestId string
+	// UsePoints - 是否使用钱包积分抵扣（true 时按主题积分抵扣配置 ≤30% 抵扣，剩余走收银台）
+	UsePoints bool
 }
 
 // ThemeOrderCreateResult - 主题下单回执
@@ -338,17 +345,26 @@ type ThemeOrderCreateResult struct {
 	ExpiredAt int64
 	// Status - 订单状态（requestId 幂等重放返回既有订单时可能已是 paid）
 	Status string
+	// PointsAmount - 积分抵扣金额（元，0 = 未使用积分）
+	PointsAmount float64
+	// PointsUsed - 积分抵扣数量（界面单位积分，100 积分 = 1 元）
+	PointsUsed float64
+	// CashAmount - 需收银台支付的现金金额（元，= Amount - PointsAmount）
+	CashAmount float64
 	// RequestId - 实际生效的幂等键（显式传入的原样回显，缺省的为自动生成值；对账依据）
 	RequestId string
 }
 
 // themeOrderCreateData - 下单响应 data
 type themeOrderCreateData struct {
-	OrderNo   string  `json:"orderNo"`
-	Amount    float64 `json:"amount"`
-	PayUrl    string  `json:"payUrl"`
-	ExpiredAt int64   `json:"expiredAt"`
-	Status    string  `json:"status"`
+	OrderNo      string  `json:"orderNo"`
+	Amount       float64 `json:"amount"`
+	PayUrl       string  `json:"payUrl"`
+	ExpiredAt    int64   `json:"expiredAt"`
+	Status       string  `json:"status"`
+	PointsAmount float64 `json:"pointsAmount"`
+	PointsUsed   float64 `json:"pointsUsed"`
+	CashAmount   float64 `json:"cashAmount"`
 }
 
 // ThemeOrderCreate - 主题下单：创建订单并返回 inis-pay 收银台链接（站内直购主渠道）。
@@ -367,7 +383,7 @@ func (this *Client) ThemeOrderCreate(ctx context.Context, input ThemeOrderCreate
 		return ThemeOrderCreateResult{}, errors.New("theme: 主题键不能为空")
 	}
 	requestId := core.ResolveRequestID(input.RequestId)
-	body, err := json.Marshal(map[string]any{"code": code, "requestId": requestId})
+	body, err := json.Marshal(map[string]any{"code": code, "requestId": requestId, "usePoints": input.UsePoints})
 	if err != nil {
 		return ThemeOrderCreateResult{}, err
 	}
@@ -381,7 +397,9 @@ func (this *Client) ThemeOrderCreate(ctx context.Context, input ThemeOrderCreate
 	}
 	return ThemeOrderCreateResult{
 		OrderNo: payload.OrderNo, Amount: payload.Amount, PayUrl: payload.PayUrl,
-		ExpiredAt: payload.ExpiredAt, Status: payload.Status, RequestId: requestId,
+		ExpiredAt: payload.ExpiredAt, Status: payload.Status,
+		PointsAmount: payload.PointsAmount, PointsUsed: payload.PointsUsed,
+		CashAmount: payload.CashAmount, RequestId: requestId,
 	}, nil
 }
 
@@ -403,6 +421,12 @@ type ThemeOrder struct {
 	PaidAt int64 `json:"paidAt"`
 	// CreateAt - 下单时间（毫秒）
 	CreateAt int64 `json:"createAt"`
+	// PointsAmount - 积分抵扣金额（元，0 = 未使用积分）
+	PointsAmount float64 `json:"pointsAmount"`
+	// PointsUsed - 积分抵扣数量（界面单位积分）
+	PointsUsed float64 `json:"pointsUsed"`
+	// CashAmount - 收银台现金金额（元，= Amount - PointsAmount）
+	CashAmount float64 `json:"cashAmount"`
 }
 
 // ThemeOrderQuery - 查单：按订单号查询本证订单（支付后轮询用；他证订单按 NOT_FOUND 模糊处理）。

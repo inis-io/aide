@@ -225,6 +225,7 @@ func (this *themeOrderFake) serveHTTP(writer http.ResponseWriter, request *http.
 		this.writeSuccessEnvelope(writer, map[string]any{
 			"orderNo": themeOrderCannedOrderNo, "amount": 99.0, "payUrl": themeOrderCannedPayUrl,
 			"expiredAt": themeOrderCannedExpiredAt, "status": "pending",
+			"pointsAmount": 0.0, "pointsUsed": 0.0, "cashAmount": 99.0,
 		})
 	case "/api/v1/theme-orders/query":
 		this.record(request.Method, request.URL.Path, requestId, decoded)
@@ -360,7 +361,7 @@ func (this *themeOrderFakeGRPCServer) failure() error {
 func (this *themeOrderFakeGRPCServer) OrderCreate(ctx context.Context, request *licencev1.ThemeOrderCreateRequest) (*licencev1.ThemeOrderCreateResponse, error) {
 	requestId := this.check(ctx, licencev1.ThemeRuntimeService_OrderCreate_FullMethodName, request)
 	this.fake.record(http.MethodPost, "/api/v1/theme-orders/create", requestId, map[string]any{
-		"code": request.GetCode(), "requestId": request.GetRequestId(),
+		"code": request.GetCode(), "requestId": request.GetRequestId(), "usePoints": request.GetUsePoints(),
 	})
 	this.fake.checkRequestIdMatch(requestId, request.GetRequestId(), "下单幂等键")
 	if err := this.failure(); err != nil {
@@ -369,6 +370,7 @@ func (this *themeOrderFakeGRPCServer) OrderCreate(ctx context.Context, request *
 	return &licencev1.ThemeOrderCreateResponse{
 		OrderNo: themeOrderCannedOrderNo, Amount: 99, PayUrl: themeOrderCannedPayUrl,
 		ExpiredAt: themeOrderCannedExpiredAt, Status: "pending",
+		PointsAmount: 0, PointsUsed: 0, CashAmount: 99,
 	}, nil
 }
 
@@ -468,7 +470,7 @@ func TestThemeOrderDualCreate(t *testing.T) {
 
 	runThemeOrderDual(t, func(t *testing.T, fake *themeOrderFake, client *Client) {
 		result, err := client.ThemeOrderCreate(t.Context(), ThemeOrderCreateInput{
-			Code: "aurora", RequestId: "req-theme-1",
+			Code: "aurora", RequestId: "req-theme-1", UsePoints: true,
 		})
 		if err != nil {
 			t.Fatalf("ThemeOrderCreate 失败: %v", err)
@@ -485,7 +487,7 @@ func TestThemeOrderDualCreate(t *testing.T) {
 			t.Fatalf("下单幂等键未透传：%+v", request)
 		}
 		if body := fake.bodyOf(t, "/api/v1/theme-orders/create"); body["code"] != "aurora" ||
-			body["requestId"] != "req-theme-1" {
+			body["requestId"] != "req-theme-1" || body["usePoints"] != true {
 			t.Fatalf("下单请求体不符：%+v", body)
 		}
 
