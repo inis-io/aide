@@ -50,6 +50,7 @@ runtime:
   - [Client.Apis.SignIn.Status, GET, /api/v1/apis/signin/status, licenhub.apis.v1.ApisRuntimeService/SignInStatus, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
   # CheckIn：账号维自助写，不计量无回执（08 指南例外段）；幂等由服务端按日锚点强制，SDK 不下发 X-Request-Id。
   - [Client.Apis.SignIn.CheckIn, POST, /api/v1/apis/signin/check-in, licenhub.apis.v1.ApisRuntimeService/SignInCheckIn, activation-sign-v1, "", apis, write, normal, true, "UNAUTHORIZED NOT_FOUND FORBIDDEN INVALID_STATE RATE_LIMITED INTERNAL_ERROR", landed]
+  # Overview：响应增量字段 marketing 为项目营销方案摘要（仅启用玩法；无方案/无项目维度省略）。
   - [Client.Apis.Referral.Overview, GET, /api/v1/apis/referral/overview, licenhub.apis.v1.ApisRuntimeService/ReferralOverview, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
   # EnsureCode：账号维自助写（幂等取码——已有 active 码直接返回 created=false），不计量无回执；
   # 幂等由服务端「已有码直接返回」保证，SDK 不下发 X-Request-Id；并发/重试由服务端账号维锁兜底。
