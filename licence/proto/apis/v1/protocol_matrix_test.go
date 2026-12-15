@@ -52,14 +52,15 @@ var (
 	matrixBusinessCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 	// fullMethodConstants - 生成代码的 full method 常量（新增 rpc 必须在此登记，见 Test 2）。
 	fullMethodConstants = map[string]string{
-		"Invoke":           ApisRuntimeService_Invoke_FullMethodName,
-		"IPLocate":         ApisRuntimeService_IPLocate_FullMethodName,
-		"Usage":            ApisRuntimeService_Usage_FullMethodName,
-		"MailSend":         ApisRuntimeService_MailSend_FullMethodName,
-		"Account":          ApisRuntimeService_Account_FullMethodName,
-		"SignInStatus":     ApisRuntimeService_SignInStatus_FullMethodName,
-		"SignInCheckIn":    ApisRuntimeService_SignInCheckIn_FullMethodName,
+		"Invoke":             ApisRuntimeService_Invoke_FullMethodName,
+		"IPLocate":           ApisRuntimeService_IPLocate_FullMethodName,
+		"Usage":              ApisRuntimeService_Usage_FullMethodName,
+		"MailSend":           ApisRuntimeService_MailSend_FullMethodName,
+		"Account":            ApisRuntimeService_Account_FullMethodName,
+		"SignInStatus":       ApisRuntimeService_SignInStatus_FullMethodName,
+		"SignInCheckIn":      ApisRuntimeService_SignInCheckIn_FullMethodName,
 		"ReferralOverview":   ApisRuntimeService_ReferralOverview_FullMethodName,
+		"ReferralPoster":     ApisRuntimeService_ReferralPoster_FullMethodName,
 		"ReferralEnsureCode": ApisRuntimeService_ReferralEnsureCode_FullMethodName,
 	}
 )

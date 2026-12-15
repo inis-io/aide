@@ -22,6 +22,9 @@ import (
 // overviewPath - 推广总览查询路径（protocol-matrix.yaml 的 ReferralOverview 行；只读，HTTP ↔ gRPC 一一对应）。
 const overviewPath = "/api/v1/apis/referral/overview"
 
+// posterPath - 推广海报数据查询路径（protocol-matrix.yaml 的 ReferralPoster 行；只读，HTTP ↔ gRPC 一一对应）。
+const posterPath = "/api/v1/apis/referral/poster"
+
 // ensureCodePath - 自助建码路径（protocol-matrix.yaml 的 ReferralEnsureCode 行；幂等写，HTTP ↔ gRPC 一一对应）。
 const ensureCodePath = "/api/v1/apis/referral/ensure-code"
 
@@ -63,6 +66,7 @@ func (this *Resource) EnsureCode(ctx context.Context) (EnsureCodeResult, error) 
 	}
 	return result, nil
 }
+
 type Commission struct {
 	// Amount - 累计返利金额（已入账，万分）
 	Amount int64 `json:"amount"`
@@ -178,6 +182,47 @@ type Overview struct {
 	Marketing *MarketingSummary `json:"marketing,omitempty"`
 }
 
+// PosterProject - 海报品牌位项目信息（项目 Logo 暂未纳入项目模型，调用方可用项目名首字作字标）。
+type PosterProject struct {
+	// ProjectId - 项目 ID
+	ProjectId int `json:"projectId"`
+	// ProjectNo - 项目编号
+	ProjectNo string `json:"projectNo"`
+	// ProjectName - 项目名称
+	ProjectName string `json:"projectName"`
+}
+
+// PosterGift - 被邀请人可享固定奖励（资产 + 记账单位）。
+type PosterGift struct {
+	// Asset - 奖励资产：amount | points
+	Asset string `json:"asset"`
+	// Value - 奖励数量（记账单位：金额 1 元=10000，积分 1 积分=10000）
+	Value int64 `json:"value"`
+}
+
+// PosterBenefits - 海报展示的被邀请人侧权益（仅买家侧玩法，不含邀请人奖励/推广返利等代理侧字段）。
+type PosterBenefits struct {
+	// EndAt - 活动截止（毫秒，0 = 长期）
+	EndAt int64 `json:"endAt"`
+	// FirstPurchaseGift - 首购礼（未启用/无额为空）
+	FirstPurchaseGift *PosterGift `json:"firstPurchaseGift,omitempty"`
+	// BuyerRebate - 自购回馈（仅启用场景；未启用为空）
+	BuyerRebate *MarketingBuyer `json:"buyerRebate,omitempty"`
+	// GiftTiers - 满额赠礼阶梯（未启用/无阶梯为空）
+	GiftTiers []MarketingGiftTier `json:"giftTiers,omitempty"`
+}
+
+// PosterView - 推广海报数据（信封 data 本体；只读查询无计量回执，不含任何 URL）。
+// 调用方以 InviteCode 配合自身 hubEndpoint 自拼 /join/{base64url(code)} 邀请链接。
+type PosterView struct {
+	// InviteCode - 本人首个可用邀请码；空 = 无码（纯只读不建码）
+	InviteCode string `json:"inviteCode"`
+	// Project - 当前授权项目基础品牌信息
+	Project PosterProject `json:"project"`
+	// Benefits - 被邀请人侧权益（无可用方案/仅代理侧玩法为空）
+	Benefits *PosterBenefits `json:"benefits,omitempty"`
+}
+
 // Resource - 推广总览能力资源（由 apis 根包 Client 挂载为 lic.Apis.Referral）。
 type Resource struct {
 	// doer - 宿主注入的已认证调用能力
@@ -217,4 +262,34 @@ func (this *Resource) Overview(ctx context.Context) (Overview, error) {
 		return Overview{}, fmt.Errorf("apis: 推广总览响应解析失败：%w", err)
 	}
 	return overview, nil
+}
+
+// Poster - 推广海报数据自助查询（只读；邀请码 + 当前项目品牌 + 被邀请人侧权益）。
+// 纯只读：不惰性创建邀请码、不返回任何 URL；权益只含首购礼/自购回馈/满额赠礼，不含代理侧返利。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @return PosterView - 海报数据（邀请码、项目品牌、买家侧权益）
+ * @return error - 业务拒绝为 *apis.Error，传输/网络错误原样返回
+ * @example：
+ * 	poster, err := lic.Apis.Referral.Poster(ctx)
+ * 	if err == nil {
+ * 		fmt.Printf("邀请码 %s，项目 %s\n", poster.InviteCode, poster.Project.ProjectName)
+ * 	}
+ */
+func (this *Resource) Poster(ctx context.Context) (PosterView, error) {
+
+	// 只读调用：不下发调用级幂等键（requestId 传空）
+	raw, err := this.doer.Do(ctx, http.MethodGet, posterPath, nil, "")
+	if err != nil {
+		return PosterView{}, err
+	}
+	data, err := core.ParseEnvelope(raw)
+	if err != nil {
+		return PosterView{}, err
+	}
+	var poster PosterView
+	if err = json.Unmarshal(data, &poster); err != nil {
+		return PosterView{}, fmt.Errorf("apis: 推广海报数据响应解析失败：%w", err)
+	}
+	return poster, nil
 }

@@ -3,6 +3,7 @@ package referral
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/inis-io/aide/licence/apis/core"
@@ -87,6 +88,69 @@ func TestOverviewWithoutInviteCode(t *testing.T) {
 	}
 	if overview != (Overview{}) {
 		t.Fatalf("无码场景应返回零值总览：%+v", overview)
+	}
+}
+
+// TestPoster - 推广海报数据：GET + 固定 path + 无请求体 + 不下发幂等键 + 字段解析
+func TestPoster(t *testing.T) {
+
+	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{
+		"inviteCode":"INV8K2QZ",
+		"project":{"projectId":7,"projectNo":"PRJ-2026-000007","projectName":"测试项目"},
+		"benefits":{
+			"endAt":0,
+			"firstPurchaseGift":{"asset":"points","value":500000},
+			"buyerRebate":{"rewardType":"points","purchase":{"mode":"rate","rate":200,"value":0}},
+			"giftTiers":[{"threshold":590000,"points":1000000},{"threshold":1990000,"points":3000000}]
+		}}}`)}
+	poster, err := New(doer).Poster(context.Background())
+	if err != nil {
+		t.Fatalf("Poster 不应报错：%v", err)
+	}
+	if doer.calls != 1 || doer.method != "GET" || doer.path != posterPath {
+		t.Fatalf("请求构造不符：%s %s（调用 %d 次）", doer.method, doer.path, doer.calls)
+	}
+	if doer.body != nil {
+		t.Fatalf("Poster 不应有请求体：%s", string(doer.body))
+	}
+	if doer.requestId != "" {
+		t.Fatalf("只读调用不应下发调用级幂等键，实际 %q", doer.requestId)
+	}
+	want := PosterView{
+		InviteCode: "INV8K2QZ",
+		Project:    PosterProject{ProjectId: 7, ProjectNo: "PRJ-2026-000007", ProjectName: "测试项目"},
+		Benefits: &PosterBenefits{
+			EndAt:             0,
+			FirstPurchaseGift: &PosterGift{Asset: "points", Value: 500000},
+			BuyerRebate: &MarketingBuyer{
+				RewardType: "points",
+				Purchase:   &MarketingBuyerScene{Mode: "rate", Rate: 200, Value: 0},
+			},
+			GiftTiers: []MarketingGiftTier{
+				{Threshold: 590000, Points: 1000000},
+				{Threshold: 1990000, Points: 3000000},
+			},
+		},
+	}
+	if !reflect.DeepEqual(poster, want) {
+		t.Fatalf("海报数据字段不符：%+v（期望 %+v）", poster, want)
+	}
+}
+
+// TestPosterWithoutBenefits - 无权益方案：benefits 省略解码为 nil，项目信息仍返回
+func TestPosterWithoutBenefits(t *testing.T) {
+
+	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{
+		"inviteCode":"","project":{"projectId":3,"projectNo":"PRJ-3","projectName":"无方案项目"}}}`)}
+	poster, err := New(doer).Poster(context.Background())
+	if err != nil {
+		t.Fatalf("Poster 不应报错：%v", err)
+	}
+	if poster.InviteCode != "" || poster.Benefits != nil {
+		t.Fatalf("无权益场景应返回空邀请码与 nil benefits：%+v", poster)
+	}
+	if poster.Project.ProjectNo != "PRJ-3" || poster.Project.ProjectName != "无方案项目" {
+		t.Fatalf("项目信息不符：%+v", poster.Project)
 	}
 }
 

@@ -27,6 +27,7 @@ const (
 	ApisRuntimeService_SignInStatus_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/SignInStatus"
 	ApisRuntimeService_SignInCheckIn_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/SignInCheckIn"
 	ApisRuntimeService_ReferralOverview_FullMethodName   = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
+	ApisRuntimeService_ReferralPoster_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/ReferralPoster"
 	ApisRuntimeService_ReferralEnsureCode_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/ReferralEnsureCode"
 )
 
@@ -63,12 +64,12 @@ const (
 // 从业务码推导，客户端以业务码为准。
 //
 // 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview /
-// ReferralEnsureCode 四个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，**不计量、不计费、
-// 不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应消息本体同形，
-// 无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
+// ReferralPoster / ReferralEnsureCode 五个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，
+// **不计量、不计费、不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应
+// 消息本体同形，无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
 // 「typed 响应固定 {Result, Receipt}」约定形成显式例外，例外登记依据见 licen-hub
 // docs/plan/40-每日签到与邀请裂变设计.md §5 与 docs/plan/41-每日签到与邀请裂变技术落地方案.md
-// §6（R6「POST 无回执」）与 §14（自助建码）。
+// §6（R6「POST 无回执」）与 §14（自助建码/海报数据）。
 type ApisRuntimeServiceClient interface {
 	// Invoke - 通用能力调用（所有能力的完备兜底：capability + action + params）。
 	Invoke(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (*InvokeResponse, error)
@@ -87,6 +88,8 @@ type ApisRuntimeServiceClient interface {
 	SignInCheckIn(ctx context.Context, in *SignInCheckInRequest, opts ...grpc.CallOption) (*SignInCheckInResponse, error)
 	// ReferralOverview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，金额与积分均为万分口径）。
 	ReferralOverview(ctx context.Context, in *ReferralOverviewRequest, opts ...grpc.CallOption) (*ReferralOverviewResponse, error)
+	// ReferralPoster - 推广海报数据自助查询（只读；邀请码 + 项目品牌 + 被邀请人侧权益，不含 URL）。
+	ReferralPoster(ctx context.Context, in *ReferralPosterRequest, opts ...grpc.CallOption) (*ReferralPosterResponse, error)
 	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
 	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
 	ReferralEnsureCode(ctx context.Context, in *ReferralEnsureCodeRequest, opts ...grpc.CallOption) (*ReferralEnsureCodeResponse, error)
@@ -180,6 +183,16 @@ func (c *apisRuntimeServiceClient) ReferralOverview(ctx context.Context, in *Ref
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) ReferralPoster(ctx context.Context, in *ReferralPosterRequest, opts ...grpc.CallOption) (*ReferralPosterResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReferralPosterResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_ReferralPoster_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *apisRuntimeServiceClient) ReferralEnsureCode(ctx context.Context, in *ReferralEnsureCodeRequest, opts ...grpc.CallOption) (*ReferralEnsureCodeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReferralEnsureCodeResponse)
@@ -223,12 +236,12 @@ func (c *apisRuntimeServiceClient) ReferralEnsureCode(ctx context.Context, in *R
 // 从业务码推导，客户端以业务码为准。
 //
 // 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview /
-// ReferralEnsureCode 四个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，**不计量、不计费、
-// 不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应消息本体同形，
-// 无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
+// ReferralPoster / ReferralEnsureCode 五个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，
+// **不计量、不计费、不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应
+// 消息本体同形，无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
 // 「typed 响应固定 {Result, Receipt}」约定形成显式例外，例外登记依据见 licen-hub
 // docs/plan/40-每日签到与邀请裂变设计.md §5 与 docs/plan/41-每日签到与邀请裂变技术落地方案.md
-// §6（R6「POST 无回执」）与 §14（自助建码）。
+// §6（R6「POST 无回执」）与 §14（自助建码/海报数据）。
 type ApisRuntimeServiceServer interface {
 	// Invoke - 通用能力调用（所有能力的完备兜底：capability + action + params）。
 	Invoke(context.Context, *InvokeRequest) (*InvokeResponse, error)
@@ -247,6 +260,8 @@ type ApisRuntimeServiceServer interface {
 	SignInCheckIn(context.Context, *SignInCheckInRequest) (*SignInCheckInResponse, error)
 	// ReferralOverview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，金额与积分均为万分口径）。
 	ReferralOverview(context.Context, *ReferralOverviewRequest) (*ReferralOverviewResponse, error)
+	// ReferralPoster - 推广海报数据自助查询（只读；邀请码 + 项目品牌 + 被邀请人侧权益，不含 URL）。
+	ReferralPoster(context.Context, *ReferralPosterRequest) (*ReferralPosterResponse, error)
 	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
 	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
 	ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error)
@@ -283,6 +298,9 @@ func (UnimplementedApisRuntimeServiceServer) SignInCheckIn(context.Context, *Sig
 }
 func (UnimplementedApisRuntimeServiceServer) ReferralOverview(context.Context, *ReferralOverviewRequest) (*ReferralOverviewResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReferralOverview not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) ReferralPoster(context.Context, *ReferralPosterRequest) (*ReferralPosterResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReferralPoster not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReferralEnsureCode not implemented")
@@ -452,6 +470,24 @@ func _ApisRuntimeService_ReferralOverview_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_ReferralPoster_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReferralPosterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).ReferralPoster(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_ReferralPoster_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).ReferralPoster(ctx, req.(*ReferralPosterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ApisRuntimeService_ReferralEnsureCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReferralEnsureCodeRequest)
 	if err := dec(in); err != nil {
@@ -508,6 +544,10 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReferralOverview",
 			Handler:    _ApisRuntimeService_ReferralOverview_Handler,
+		},
+		{
+			MethodName: "ReferralPoster",
+			Handler:    _ApisRuntimeService_ReferralPoster_Handler,
 		},
 		{
 			MethodName: "ReferralEnsureCode",

@@ -369,6 +369,8 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.writeSuccessEnvelope(writer, apisCannedSignInCheckInData())
 	case "/api/v1/apis/referral/overview":
 		this.writeSuccessEnvelope(writer, apisCannedReferralOverviewData())
+	case "/api/v1/apis/referral/poster":
+		this.writeSuccessEnvelope(writer, apisCannedReferralPosterData())
 	default:
 		writer.WriteHeader(http.StatusNotFound)
 	}
@@ -503,6 +505,49 @@ func apisCannedReferralOverviewData() map[string]any {
 				{"threshold": int64(590000), "points": int64(1000000)},
 				{"threshold": int64(1990000), "points": int64(3000000)},
 			}},
+		},
+	}
+}
+
+// apisCannedReferralPosterData - 假平台推广海报数据（信封 data 本体；与 HTTP 侧
+// ReferralPosterView JSON 逐字对齐：project 对象 + 可选 benefits 对象）
+func apisCannedReferralPosterData() map[string]any {
+	return map[string]any{
+		"inviteCode": "INV8K2QZ",
+		"project": map[string]any{
+			"projectId": 7, "projectNo": "PRJ-2026-000007", "projectName": "测试项目",
+		},
+		"benefits": map[string]any{
+			"endAt":             int64(0),
+			"firstPurchaseGift": map[string]any{"asset": "points", "value": int64(500000)},
+			"buyerRebate": map[string]any{
+				"rewardType": "points",
+				"purchase":   map[string]any{"mode": "rate", "rate": int64(200), "value": int64(0)},
+			},
+			"giftTiers": []map[string]any{
+				{"threshold": int64(590000), "points": int64(1000000)},
+				{"threshold": int64(1990000), "points": int64(3000000)},
+			},
+		},
+	}
+}
+
+// apisExpectedReferralPoster - 客户端应解析出的推广海报数据（referral 能力子包类型，与罐头同值）
+func apisExpectedReferralPoster() referral.PosterView {
+	return referral.PosterView{
+		InviteCode: "INV8K2QZ",
+		Project:    referral.PosterProject{ProjectId: 7, ProjectNo: "PRJ-2026-000007", ProjectName: "测试项目"},
+		Benefits: &referral.PosterBenefits{
+			EndAt:             0,
+			FirstPurchaseGift: &referral.PosterGift{Asset: "points", Value: 500000},
+			BuyerRebate: &referral.MarketingBuyer{
+				RewardType: "points",
+				Purchase:   &referral.MarketingBuyerScene{Mode: "rate", Rate: 200, Value: 0},
+			},
+			GiftTiers: []referral.MarketingGiftTier{
+				{Threshold: 590000, Points: 1000000},
+				{Threshold: 1990000, Points: 3000000},
+			},
 		},
 	}
 }
@@ -831,6 +876,35 @@ func (this *apisFakeGRPCServer) ReferralOverview(ctx context.Context, request *a
 	}, nil
 }
 
+// ReferralPoster - 推广海报数据自助查询：罐头海报数据原样返回（只读，无计量回执；
+// project / benefits 嵌套形态由传输层从 proto 组合，与 HTTP JSON 同形）
+func (this *apisFakeGRPCServer) ReferralPoster(ctx context.Context, request *apisv1.ReferralPosterRequest) (*apisv1.ReferralPosterResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/referral/poster", apisv1.ApisRuntimeService_ReferralPoster_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.ReferralPosterResponse{
+		InviteCode: "INV8K2QZ",
+		Project: &apisv1.ReferralProject{
+			ProjectId: 7, ProjectNo: "PRJ-2026-000007", ProjectName: "测试项目",
+		},
+		Benefits: &apisv1.ReferralBenefits{
+			EndAt: 0,
+			FirstPurchaseGift: &apisv1.ReferralGift{
+				Asset: "points", Value: 500000,
+			},
+			BuyerRebate: &apisv1.MarketingBuyer{
+				RewardType: "points",
+				Purchase:   &apisv1.MarketingBuyerScene{Mode: "rate", Rate: 200, Value: 0},
+			},
+			GiftTiers: []*apisv1.MarketingGiftTier{
+				{Threshold: 590000, Points: 1000000},
+				{Threshold: 1990000, Points: 3000000},
+			},
+		},
+	}, nil
+}
+
 // ============================= 双协议客户端装配与用例驱动 =============================
 
 // activateApisClient - 置入已激活状态（本测试只验证 apis 四路径与闸门，不重跑激活链路），
@@ -1146,6 +1220,29 @@ func TestApisDualReferralOverview(t *testing.T) {
 		}
 		request := fake.lastRequest(t)
 		if request.method != http.MethodGet || request.path != "/api/v1/apis/referral/overview" {
+			t.Fatalf("请求路由不符：%+v", request)
+		}
+		if request.requestId != "" {
+			t.Fatalf("只读调用不应下发调用级幂等键：%+v", request)
+		}
+	})
+}
+
+// TestApisDualReferralPoster - 双协议推广海报数据：只读、不下发调用级幂等键；
+// proto 的 project / benefits 嵌套结构在 gRPC 传输层组合成 HTTP 同形的 JSON 对象，
+// 客户端解析结果跨协议一致（含首购礼、自购回馈、满额赠礼）。
+func TestApisDualReferralPoster(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		poster, err := client.Apis.Referral.Poster(t.Context())
+		if err != nil {
+			t.Fatalf("Referral.Poster 失败: %v", err)
+		}
+		if want := apisExpectedReferralPoster(); !reflect.DeepEqual(poster, want) {
+			t.Fatalf("海报数据不符：%+v（期望 %+v）", poster, want)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodGet || request.path != "/api/v1/apis/referral/poster" {
 			t.Fatalf("请求路由不符：%+v", request)
 		}
 		if request.requestId != "" {

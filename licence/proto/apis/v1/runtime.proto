@@ -35,12 +35,12 @@ option go_package = "github.com/inis-io/aide/licence/proto/apis/v1;apisv1";
 // 从业务码推导，客户端以业务码为准。
 //
 // 显式例外（账号维自助端点）：SignInStatus / SignInCheckIn / ReferralOverview /
-// ReferralEnsureCode 四个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，**不计量、不计费、
-// 不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应消息本体同形，
-// 无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
+// ReferralPoster / ReferralEnsureCode 五个 rpc 属「每日签到 + 邀请裂变」账号维自助能力，
+// **不计量、不计费、不产生 Receipt**，响应直出 data 本体（HTTP 成功信封 data 与 gRPC 响应
+// 消息本体同形，无 result/receipt 包裹）。这与 docs/plan/apis/08-能力接入指南.md 的
 // 「typed 响应固定 {Result, Receipt}」约定形成显式例外，例外登记依据见 licen-hub
 // docs/plan/40-每日签到与邀请裂变设计.md §5 与 docs/plan/41-每日签到与邀请裂变技术落地方案.md
-// §6（R6「POST 无回执」）与 §14（自助建码）。
+// §6（R6「POST 无回执」）与 §14（自助建码/海报数据）。
 service ApisRuntimeService {
   // Invoke - 通用能力调用（所有能力的完备兜底：capability + action + params）。
   rpc Invoke(InvokeRequest) returns (InvokeResponse);
@@ -59,6 +59,8 @@ service ApisRuntimeService {
   rpc SignInCheckIn(SignInCheckInRequest) returns (SignInCheckInResponse);
   // ReferralOverview - 推广总览自助查询（只读；邀请码/直推/团队/累计返利，金额与积分均为万分口径）。
   rpc ReferralOverview(ReferralOverviewRequest) returns (ReferralOverviewResponse);
+  // ReferralPoster - 推广海报数据自助查询（只读；邀请码 + 项目品牌 + 被邀请人侧权益，不含 URL）。
+  rpc ReferralPoster(ReferralPosterRequest) returns (ReferralPosterResponse);
   // ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
   // 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
   rpc ReferralEnsureCode(ReferralEnsureCodeRequest) returns (ReferralEnsureCodeResponse);
@@ -252,6 +254,38 @@ message ReferralOverviewResponse {
   int64 commission_amount = 4;   // 累计返利金额（已入账）
   int64 commission_points = 5;   // 累计返利积分（已入账）
   MarketingSummary marketing = 6; // 项目营销方案摘要（可选；无方案/未启用/不在有效期为空）
+}
+
+// ReferralPosterRequest - 推广海报数据入参（消息体恒为空，身份由凭证推导）。
+message ReferralPosterRequest {}
+
+// ReferralPosterResponse - 推广海报数据（只含海报展示所需的项目品牌与被邀请人侧权益，不含 URL）。
+// promo/brand 跟随当前许可证所属项目；benefits 为项目在售套餐挂载的生效营销方案买家侧摘要。
+message ReferralPosterResponse {
+  string invite_code = 1;        // 本人首个可用邀请码；空 = 无码（纯只读不建码）
+  ReferralProject project = 2;   // 当前授权项目基础品牌
+  ReferralBenefits benefits = 3; // 被邀请人侧权益（无可用方案/仅代理侧玩法为空）
+}
+
+// ReferralProject - 海报品牌位项目信息（项目 Logo 暂未纳入项目模型，前端以项目名首字作字标）。
+message ReferralProject {
+  int32 project_id = 1;    // 项目 ID
+  string project_no = 2;   // 项目编号
+  string project_name = 3; // 项目名称
+}
+
+// ReferralBenefits - 海报展示的被邀请人侧权益（对齐 licen-hub 门户海报权益视图）。
+message ReferralBenefits {
+  int64 end_at = 1;                            // 活动截止（毫秒，0 = 长期）
+  ReferralGift first_purchase_gift = 2;        // 首购礼（未启用/无额为空）
+  MarketingBuyer buyer_rebate = 3;             // 自购回馈（仅启用场景；未启用为空）
+  repeated MarketingGiftTier gift_tiers = 4;   // 满额赠礼阶梯（未启用/无阶梯为空）
+}
+
+// ReferralGift - 被邀请人可享固定奖励（资产 + 记账单位）。
+message ReferralGift {
+  string asset = 1; // 奖励资产：amount | points
+  int64 value = 2;  // 奖励数量（记账单位：金额 1 元=10000，积分 1 积分=10000）
 }
 
 // MarketingSummary - 营销方案摘要（记账单位：金额 1 元 = 10000，积分 1 积分 = 10000；比例 万分比 500 = 5%）。

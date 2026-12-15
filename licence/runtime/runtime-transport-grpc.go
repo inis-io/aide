@@ -848,6 +848,19 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisReferralOverviewData(response))
 
+	case http.MethodGet + " /api/v1/apis/referral/poster":
+		request := &apisv1.ReferralPosterRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_ReferralPoster_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.ReferralPoster(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisReferralPosterData(response))
+
 	case http.MethodPost + " /api/v1/apis/referral/ensure-code":
 		request := &apisv1.ReferralEnsureCodeRequest{}
 		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_ReferralEnsureCode_FullMethodName, request, withSign)
@@ -1558,17 +1571,7 @@ func apisMarketingSummaryData(summary *apisv1.MarketingSummary) map[string]any {
 		data["referral"] = item
 	}
 	if buyer := summary.GetBuyer(); buyer != nil {
-		item := map[string]any{"rewardType": buyer.GetRewardType()}
-		if scene := buyer.GetPurchase(); scene != nil {
-			item["purchase"] = apisMarketingBuyerSceneData(scene)
-		}
-		if scene := buyer.GetRenew(); scene != nil {
-			item["renew"] = apisMarketingBuyerSceneData(scene)
-		}
-		if scene := buyer.GetUpgrade(); scene != nil {
-			item["upgrade"] = apisMarketingBuyerSceneData(scene)
-		}
-		data["buyer"] = item
+		data["buyer"] = apisMarketingBuyerData(buyer)
 	}
 	if gift := summary.GetGift(); gift != nil {
 		tiers := make([]map[string]any, 0, len(gift.GetTiers()))
@@ -1576,6 +1579,55 @@ func apisMarketingSummaryData(summary *apisv1.MarketingSummary) map[string]any {
 			tiers = append(tiers, map[string]any{"threshold": tier.GetThreshold(), "points": tier.GetPoints()})
 		}
 		data["gift"] = map[string]any{"tiers": tiers}
+	}
+	return data
+}
+
+// apisMarketingBuyerData - proto MarketingBuyer → HTTP 同形 buyer 对象（自购回馈）。
+func apisMarketingBuyerData(buyer *apisv1.MarketingBuyer) map[string]any {
+
+	item := map[string]any{"rewardType": buyer.GetRewardType()}
+	if scene := buyer.GetPurchase(); scene != nil {
+		item["purchase"] = apisMarketingBuyerSceneData(scene)
+	}
+	if scene := buyer.GetRenew(); scene != nil {
+		item["renew"] = apisMarketingBuyerSceneData(scene)
+	}
+	if scene := buyer.GetUpgrade(); scene != nil {
+		item["upgrade"] = apisMarketingBuyerSceneData(scene)
+	}
+	return item
+}
+
+// apisReferralPosterData - ReferralPosterResponse → 信封 data（{inviteCode, project, benefits?}）。
+// 账号维自助端点不计量、无 receipt；project 恒输出，benefits 无方案时省略（与 HTTP omitempty 对齐）。
+func apisReferralPosterData(response *apisv1.ReferralPosterResponse) map[string]any {
+
+	data := map[string]any{"inviteCode": response.GetInviteCode()}
+	project := response.GetProject()
+	if project == nil {
+		project = &apisv1.ReferralProject{}
+	}
+	data["project"] = map[string]any{
+		"projectId": project.GetProjectId(), "projectNo": project.GetProjectNo(),
+		"projectName": project.GetProjectName(),
+	}
+	if benefits := response.GetBenefits(); benefits != nil {
+		item := map[string]any{"endAt": benefits.GetEndAt()}
+		if gift := benefits.GetFirstPurchaseGift(); gift != nil {
+			item["firstPurchaseGift"] = map[string]any{"asset": gift.GetAsset(), "value": gift.GetValue()}
+		}
+		if buyer := benefits.GetBuyerRebate(); buyer != nil {
+			item["buyerRebate"] = apisMarketingBuyerData(buyer)
+		}
+		if tiers := benefits.GetGiftTiers(); len(tiers) > 0 {
+			list := make([]map[string]any, 0, len(tiers))
+			for _, tier := range tiers {
+				list = append(list, map[string]any{"threshold": tier.GetThreshold(), "points": tier.GetPoints()})
+			}
+			item["giftTiers"] = list
+		}
+		data["benefits"] = item
 	}
 	return data
 }
