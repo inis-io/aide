@@ -574,14 +574,18 @@ message PlanOrderCreateRequest {
   string plan_code = 1;
   string billing = 2;     // 计费周期：monthly / yearly / buyout
   string request_id = 3;  // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按实例+request_id 去重）
+  bool use_balance = 4;   // 是否使用账户余额抵扣（true：优先用可用余额抵扣，不足部分走收银台；false：全额走收银台）
 }
 
 // PlanOrderCreateResponse - 套餐下单回执
 message PlanOrderCreateResponse {
   string order_no = 1;
-  double amount = 2;      // 应付金额（元）
-  string pay_url = 3;     // inis-pay 收银台链接
+  double amount = 2;      // 订单应付总额（元，抵扣前）
+  string pay_url = 3;     // inis-pay 收银台链接（余额全额抵扣后为空）
   int64 expired_at = 4;   // 收银台过期时间（毫秒）
+  double balance_amount = 5; // 余额抵扣金额（元，0 = 未使用余额）
+  double cash_amount = 6;    // 需收银台支付的现金金额（元，= amount - balance_amount）
+  bool paid = 7;             // 是否已支付并交付（余额全额抵扣时为 true，无需轮询）
 }
 
 // PlanOrderQueryRequest - 查单请求
@@ -606,6 +610,8 @@ message PlanOrderItem {
   string pay_url = 8;     // 收银台链接（仅 pending 有值）
   int64 paid_at = 9;      // 支付时间（毫秒，0 = 未支付）
   int64 create_at = 10;   // 下单时间（毫秒）
+  double balance_amount = 11; // 余额抵扣金额（元，0 = 未使用余额）
+  double cash_amount = 12;    // 收银台现金金额（元，= amount - balance_amount）
 }
 
 // PlanOrderResponse - 单订单响应（query/cancel 共用）

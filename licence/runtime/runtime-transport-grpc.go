@@ -1493,7 +1493,7 @@ func apisSignInStatusData(response *apisv1.SignInStatusResponse) map[string]any 
 		"streak": int(response.GetStreak()), "cycleTotal": int(response.GetCycleTotal()),
 		"cycleDay": int(response.GetCycleDay()), "streakBonusAt": int(response.GetStreakBonusAt()),
 		"streakBonusPoints": response.GetStreakBonusPoints(),
-		"todayPoints": response.GetTodayPoints(), "nextPoints": response.GetNextPoints(),
+		"todayPoints":       response.GetTodayPoints(), "nextPoints": response.GetNextPoints(),
 		"totalDays": response.GetTotalDays(), "totalPoints": response.GetTotalPoints(),
 		"weekDays": weekDays,
 	}
@@ -1519,7 +1519,7 @@ func apisSignInCheckInData(response *apisv1.SignInCheckInResponse) map[string]an
 func apisReferralOverviewData(response *apisv1.ReferralOverviewResponse) map[string]any {
 
 	return map[string]any{
-		"inviteCode": response.GetInviteCode(),
+		"inviteCode":  response.GetInviteCode(),
 		"directCount": response.GetDirectCount(), "totalCount": response.GetTotalCount(),
 		"commission": map[string]any{
 			"amount": response.GetCommissionAmount(), "points": response.GetCommissionPoints(),
@@ -1957,9 +1957,10 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 
 // planOrderCreateBody - 套餐下单请求体（requestId 与凭证族的关系：体字段 + metadata 双通道同值）
 type planOrderCreateBody struct {
-	PlanCode  string `json:"planCode"`
-	Billing   string `json:"billing"`
-	RequestId string `json:"requestId"`
+	PlanCode   string `json:"planCode"`
+	Billing    string `json:"billing"`
+	RequestId  string `json:"requestId"`
+	UseBalance bool   `json:"useBalance"`
 }
 
 // planOrderNoBody - 查单/取消请求体
@@ -2053,6 +2054,7 @@ func planOrderItemMap(item *licencev1.PlanOrderItem) map[string]any {
 		"planCode": item.GetPlanCode(), "planName": item.GetPlanName(), "billing": item.GetBilling(),
 		"amount": item.GetAmount(), "status": item.GetStatus(), "payUrl": item.GetPayUrl(),
 		"paidAt": item.GetPaidAt(), "createAt": item.GetCreateAt(),
+		"balanceAmount": item.GetBalanceAmount(), "cashAmount": item.GetCashAmount(),
 	}
 }
 
@@ -2090,6 +2092,7 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 		}
 		request := &licencev1.PlanOrderCreateRequest{
 			PlanCode: input.PlanCode, Billing: input.Billing, RequestId: input.RequestId,
+			UseBalance: input.UseBalance,
 		}
 		callCtx, cancel, err := this.invokeContext(ctx, licencev1.PlanRuntimeService_PlanOrderCreate_FullMethodName, request, withSign)
 		if err != nil {
@@ -2103,6 +2106,8 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 		return planEnvelope(map[string]any{
 			"orderNo": response.GetOrderNo(), "amount": response.GetAmount(),
 			"payUrl": response.GetPayUrl(), "expiredAt": response.GetExpiredAt(),
+			"balanceAmount": response.GetBalanceAmount(), "cashAmount": response.GetCashAmount(),
+			"paid": response.GetPaid(),
 		})
 
 	case http.MethodPost + " /api/v1/plan-orders/query":

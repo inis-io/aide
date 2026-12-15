@@ -265,6 +265,7 @@ func (this *planFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		}
 		this.writeSuccessEnvelope(writer, map[string]any{
 			"orderNo": planCannedOrderNo, "amount": 999.0, "payUrl": planCannedPayUrl, "expiredAt": planCannedExpiredAt,
+			"balanceAmount": 0.0, "cashAmount": 999.0, "paid": false,
 		})
 	case "/api/v1/plan-orders/query":
 		this.record(request.Method, request.URL.Path, requestId, decoded)
@@ -452,6 +453,7 @@ func (this *planFakeGRPCServer) PlanOrderCreate(ctx context.Context, request *li
 	requestId := this.check(ctx, licencev1.PlanRuntimeService_PlanOrderCreate_FullMethodName, request)
 	this.fake.record(http.MethodPost, "/api/v1/plan-orders/create", requestId, map[string]any{
 		"planCode": request.GetPlanCode(), "billing": request.GetBilling(), "requestId": request.GetRequestId(),
+		"useBalance": request.GetUseBalance(),
 	})
 	this.fake.checkRequestIdMatch(requestId, request.GetRequestId(), "下单幂等键")
 	if err := this.failure(); err != nil {
@@ -459,6 +461,7 @@ func (this *planFakeGRPCServer) PlanOrderCreate(ctx context.Context, request *li
 	}
 	return &licencev1.PlanOrderCreateResponse{
 		OrderNo: planCannedOrderNo, Amount: 999, PayUrl: planCannedPayUrl, ExpiredAt: planCannedExpiredAt,
+		BalanceAmount: 0, CashAmount: 999, Paid: false,
 	}, nil
 }
 
@@ -621,7 +624,7 @@ func TestPlanDualOrderCreate(t *testing.T) {
 
 	runPlanDual(t, func(t *testing.T, fake *planFake, client *Client) {
 		result, err := client.PlanOrderCreate(t.Context(), PlanOrderCreateInput{
-			PlanCode: "pro", Billing: PlanBillingYearly, RequestId: "req-plan-1",
+			PlanCode: "pro", Billing: PlanBillingYearly, RequestId: "req-plan-1", UseBalance: true,
 		})
 		if err != nil {
 			t.Fatalf("PlanOrderCreate 失败: %v", err)
@@ -636,8 +639,11 @@ func TestPlanDualOrderCreate(t *testing.T) {
 		if request := fake.lastRequest(t); request.requestId != "req-plan-1" {
 			t.Fatalf("下单幂等键未透传：%+v", request)
 		}
+		if result.CashAmount != 999 || result.Paid {
+			t.Fatalf("下单回执余额字段不符：%+v", result)
+		}
 		if body := fake.bodyOf(t, "/api/v1/plan-orders/create"); body["planCode"] != "pro" ||
-			body["billing"] != "yearly" || body["requestId"] != "req-plan-1" {
+			body["billing"] != "yearly" || body["requestId"] != "req-plan-1" || body["useBalance"] != true {
 			t.Fatalf("下单请求体不符：%+v", body)
 		}
 

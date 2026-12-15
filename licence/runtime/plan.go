@@ -174,28 +174,40 @@ type PlanOrderCreateInput struct {
 	// RequestId - 幂等键（可选；缺省自动生成 req_ 前缀键并在结果中回显。
 	// 同一实例同一 requestId 重复下单返回既有订单，不重复建单）
 	RequestId string
+	// UseBalance - 是否使用账户余额抵扣：true 时优先用授权账号钱包可用余额抵扣（不足部分走收银台，
+	// 全额抵扣时订单立即交付）；false（默认）全额走收银台
+	UseBalance bool
 }
 
 // PlanOrderCreateResult - 套餐下单回执
 type PlanOrderCreateResult struct {
 	// OrderNo - 订单号（后续 PlanOrderQuery / PlanOrderCancel 使用同一单号）
 	OrderNo string
-	// Amount - 应付金额（元）
+	// Amount - 订单应付总额（元，抵扣前）
 	Amount float64
-	// PayUrl - inis-pay 收银台链接（引导客户跳转完成支付）
+	// PayUrl - inis-pay 收银台链接（余额全额抵扣后为空）
 	PayUrl string
 	// ExpiredAt - 收银台过期时间（毫秒；超期未支付服务端先查单再关单）
 	ExpiredAt int64
+	// BalanceAmount - 余额抵扣金额（元，0 = 未使用余额）
+	BalanceAmount float64
+	// CashAmount - 需收银台支付的现金金额（元，= Amount - BalanceAmount）
+	CashAmount float64
+	// Paid - 是否已支付并交付（余额全额抵扣时为 true，无需轮询支付结果）
+	Paid bool
 	// RequestId - 实际生效的幂等键（显式传入的原样回显，缺省的为自动生成值；对账依据）
 	RequestId string
 }
 
 // planOrderCreateData - 下单响应 data
 type planOrderCreateData struct {
-	OrderNo   string  `json:"orderNo"`
-	Amount    float64 `json:"amount"`
-	PayUrl    string  `json:"payUrl"`
-	ExpiredAt int64   `json:"expiredAt"`
+	OrderNo       string  `json:"orderNo"`
+	Amount        float64 `json:"amount"`
+	PayUrl        string  `json:"payUrl"`
+	ExpiredAt     int64   `json:"expiredAt"`
+	BalanceAmount float64 `json:"balanceAmount"`
+	CashAmount    float64 `json:"cashAmount"`
+	Paid          bool    `json:"paid"`
 }
 
 // PlanOrderCreate - 套餐下单：创建订单并返回 inis-pay 收银台链接。
@@ -219,7 +231,9 @@ func (this *Client) PlanOrderCreate(ctx context.Context, input PlanOrderCreateIn
 		return PlanOrderCreateResult{}, errors.New("plan: 计费周期必须为 monthly / yearly / buyout")
 	}
 	requestId := core.ResolveRequestID(input.RequestId)
-	body, err := json.Marshal(map[string]any{"planCode": planCode, "billing": billing, "requestId": requestId})
+	body, err := json.Marshal(map[string]any{
+		"planCode": planCode, "billing": billing, "requestId": requestId, "useBalance": input.UseBalance,
+	})
 	if err != nil {
 		return PlanOrderCreateResult{}, err
 	}
@@ -233,7 +247,8 @@ func (this *Client) PlanOrderCreate(ctx context.Context, input PlanOrderCreateIn
 	}
 	return PlanOrderCreateResult{
 		OrderNo: payload.OrderNo, Amount: payload.Amount, PayUrl: payload.PayUrl,
-		ExpiredAt: payload.ExpiredAt, RequestId: requestId,
+		ExpiredAt: payload.ExpiredAt, BalanceAmount: payload.BalanceAmount,
+		CashAmount: payload.CashAmount, Paid: payload.Paid, RequestId: requestId,
 	}, nil
 }
 
@@ -259,6 +274,10 @@ type PlanOrder struct {
 	PaidAt int64 `json:"paidAt"`
 	// CreateAt - 下单时间（毫秒）
 	CreateAt int64 `json:"createAt"`
+	// BalanceAmount - 余额抵扣金额（元，0 = 未使用余额）
+	BalanceAmount float64 `json:"balanceAmount"`
+	// CashAmount - 收银台现金金额（元，= Amount - BalanceAmount）
+	CashAmount float64 `json:"cashAmount"`
 }
 
 // PlanOrderQuery - 查单：按订单号查询本实例订单（支付后轮询用；他实例订单按 NOT_FOUND 模糊处理）。

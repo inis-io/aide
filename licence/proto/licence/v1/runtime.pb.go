@@ -3999,8 +3999,9 @@ func (x *PlanCatalogResponse) GetCurrentPlan() *PlanCurrentSnapshot {
 type PlanOrderCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PlanCode      string                 `protobuf:"bytes,1,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
-	Billing       string                 `protobuf:"bytes,2,opt,name=billing,proto3" json:"billing,omitempty"`                      // 计费周期：monthly / yearly / buyout
-	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按实例+request_id 去重）
+	Billing       string                 `protobuf:"bytes,2,opt,name=billing,proto3" json:"billing,omitempty"`                          // 计费周期：monthly / yearly / buyout
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`     // 幂等键（SDK 缺省自动生成 req_ 前缀；服务端按实例+request_id 去重）
+	UseBalance    bool                   `protobuf:"varint,4,opt,name=use_balance,json=useBalance,proto3" json:"use_balance,omitempty"` // 是否使用账户余额抵扣（true：优先用可用余额抵扣，不足部分走收银台；false：全额走收银台）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4056,13 +4057,23 @@ func (x *PlanOrderCreateRequest) GetRequestId() string {
 	return ""
 }
 
+func (x *PlanOrderCreateRequest) GetUseBalance() bool {
+	if x != nil {
+		return x.UseBalance
+	}
+	return false
+}
+
 // PlanOrderCreateResponse - 套餐下单回执
 type PlanOrderCreateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrderNo       string                 `protobuf:"bytes,1,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
-	Amount        float64                `protobuf:"fixed64,2,opt,name=amount,proto3" json:"amount,omitempty"`                       // 应付金额（元）
-	PayUrl        string                 `protobuf:"bytes,3,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`           // inis-pay 收银台链接
-	ExpiredAt     int64                  `protobuf:"varint,4,opt,name=expired_at,json=expiredAt,proto3" json:"expired_at,omitempty"` // 收银台过期时间（毫秒）
+	Amount        float64                `protobuf:"fixed64,2,opt,name=amount,proto3" json:"amount,omitempty"`                                    // 订单应付总额（元，抵扣前）
+	PayUrl        string                 `protobuf:"bytes,3,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`                        // inis-pay 收银台链接（余额全额抵扣后为空）
+	ExpiredAt     int64                  `protobuf:"varint,4,opt,name=expired_at,json=expiredAt,proto3" json:"expired_at,omitempty"`              // 收银台过期时间（毫秒）
+	BalanceAmount float64                `protobuf:"fixed64,5,opt,name=balance_amount,json=balanceAmount,proto3" json:"balance_amount,omitempty"` // 余额抵扣金额（元，0 = 未使用余额）
+	CashAmount    float64                `protobuf:"fixed64,6,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`          // 需收银台支付的现金金额（元，= amount - balance_amount）
+	Paid          bool                   `protobuf:"varint,7,opt,name=paid,proto3" json:"paid,omitempty"`                                         // 是否已支付并交付（余额全额抵扣时为 true，无需轮询）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4123,6 +4134,27 @@ func (x *PlanOrderCreateResponse) GetExpiredAt() int64 {
 		return x.ExpiredAt
 	}
 	return 0
+}
+
+func (x *PlanOrderCreateResponse) GetBalanceAmount() float64 {
+	if x != nil {
+		return x.BalanceAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderCreateResponse) GetCashAmount() float64 {
+	if x != nil {
+		return x.CashAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderCreateResponse) GetPaid() bool {
+	if x != nil {
+		return x.Paid
+	}
+	return false
 }
 
 // PlanOrderQueryRequest - 查单请求
@@ -4223,11 +4255,13 @@ type PlanOrderItem struct {
 	PlanCode      string                 `protobuf:"bytes,3,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
 	PlanName      string                 `protobuf:"bytes,4,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
 	Billing       string                 `protobuf:"bytes,5,opt,name=billing,proto3" json:"billing,omitempty"`
-	Amount        float64                `protobuf:"fixed64,6,opt,name=amount,proto3" json:"amount,omitempty"`                     // 金额（元）
-	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`                       // pending / paid / cancelled / closed
-	PayUrl        string                 `protobuf:"bytes,8,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`         // 收银台链接（仅 pending 有值）
-	PaidAt        int64                  `protobuf:"varint,9,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`        // 支付时间（毫秒，0 = 未支付）
-	CreateAt      int64                  `protobuf:"varint,10,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"` // 下单时间（毫秒）
+	Amount        float64                `protobuf:"fixed64,6,opt,name=amount,proto3" json:"amount,omitempty"`                                     // 金额（元）
+	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`                                       // pending / paid / cancelled / closed
+	PayUrl        string                 `protobuf:"bytes,8,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`                         // 收银台链接（仅 pending 有值）
+	PaidAt        int64                  `protobuf:"varint,9,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`                        // 支付时间（毫秒，0 = 未支付）
+	CreateAt      int64                  `protobuf:"varint,10,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`                 // 下单时间（毫秒）
+	BalanceAmount float64                `protobuf:"fixed64,11,opt,name=balance_amount,json=balanceAmount,proto3" json:"balance_amount,omitempty"` // 余额抵扣金额（元，0 = 未使用余额）
+	CashAmount    float64                `protobuf:"fixed64,12,opt,name=cash_amount,json=cashAmount,proto3" json:"cash_amount,omitempty"`          // 收银台现金金额（元，= amount - balance_amount）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4328,6 +4362,20 @@ func (x *PlanOrderItem) GetPaidAt() int64 {
 func (x *PlanOrderItem) GetCreateAt() int64 {
 	if x != nil {
 		return x.CreateAt
+	}
+	return 0
+}
+
+func (x *PlanOrderItem) GetBalanceAmount() float64 {
+	if x != nil {
+		return x.BalanceAmount
+	}
+	return 0
+}
+
+func (x *PlanOrderItem) GetCashAmount() float64 {
+	if x != nil {
+		return x.CashAmount
 	}
 	return 0
 }
@@ -6843,22 +6891,28 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"validUntil\"\x9e\x01\n" +
 	"\x13PlanCatalogResponse\x12:\n" +
 	"\x05plans\x18\x01 \x03(\v2$.licenhub.licence.v1.PlanCatalogItemR\x05plans\x12K\n" +
-	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\"n\n" +
+	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\"\x8f\x01\n" +
 	"\x16PlanOrderCreateRequest\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x18\n" +
 	"\abilling\x18\x02 \x01(\tR\abilling\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"\x84\x01\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12\x1f\n" +
+	"\vuse_balance\x18\x04 \x01(\bR\n" +
+	"useBalance\"\xe0\x01\n" +
 	"\x17PlanOrderCreateResponse\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\x01R\x06amount\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1d\n" +
 	"\n" +
-	"expired_at\x18\x04 \x01(\x03R\texpiredAt\"2\n" +
+	"expired_at\x18\x04 \x01(\x03R\texpiredAt\x12%\n" +
+	"\x0ebalance_amount\x18\x05 \x01(\x01R\rbalanceAmount\x12\x1f\n" +
+	"\vcash_amount\x18\x06 \x01(\x01R\n" +
+	"cashAmount\x12\x12\n" +
+	"\x04paid\x18\a \x01(\bR\x04paid\"2\n" +
 	"\x15PlanOrderQueryRequest\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\"3\n" +
 	"\x16PlanOrderCancelRequest\x12\x19\n" +
-	"\border_no\x18\x01 \x01(\tR\aorderNo\"\x9c\x02\n" +
+	"\border_no\x18\x01 \x01(\tR\aorderNo\"\xe4\x02\n" +
 	"\rPlanOrderItem\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x1d\n" +
 	"\n" +
@@ -6871,7 +6925,10 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"\apay_url\x18\b \x01(\tR\x06payUrl\x12\x17\n" +
 	"\apaid_at\x18\t \x01(\x03R\x06paidAt\x12\x1b\n" +
 	"\tcreate_at\x18\n" +
-	" \x01(\x03R\bcreateAt\"M\n" +
+	" \x01(\x03R\bcreateAt\x12%\n" +
+	"\x0ebalance_amount\x18\v \x01(\x01R\rbalanceAmount\x12\x1f\n" +
+	"\vcash_amount\x18\f \x01(\x01R\n" +
+	"cashAmount\"M\n" +
 	"\x11PlanOrderResponse\x128\n" +
 	"\x05order\x18\x01 \x01(\v2\".licenhub.licence.v1.PlanOrderItemR\x05order\"@\n" +
 	"\x14PlanOrderRowsRequest\x12\x12\n" +
