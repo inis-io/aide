@@ -1516,6 +1516,7 @@ func (*ReferralOverviewRequest) Descriptor() ([]byte, []int) {
 }
 
 // ReferralOverviewResponse - 推广总览（金额/积分均为万分口径，人数为注册口径）。
+// marketing 为项目当前生效营销方案摘要（仅含启用玩法；无可用方案时不返回）。
 type ReferralOverviewResponse struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	InviteCode       string                 `protobuf:"bytes,1,opt,name=invite_code,json=inviteCode,proto3" json:"invite_code,omitempty"`                    // 本人首个可用邀请码；空 = 无码
@@ -1523,6 +1524,7 @@ type ReferralOverviewResponse struct {
 	TotalCount       int64                  `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`                   // 团队总人数（不含本人）
 	CommissionAmount int64                  `protobuf:"varint,4,opt,name=commission_amount,json=commissionAmount,proto3" json:"commission_amount,omitempty"` // 累计返利金额（已入账）
 	CommissionPoints int64                  `protobuf:"varint,5,opt,name=commission_points,json=commissionPoints,proto3" json:"commission_points,omitempty"` // 累计返利积分（已入账）
+	Marketing        *MarketingSummary      `protobuf:"bytes,6,opt,name=marketing,proto3" json:"marketing,omitempty"`                                        // 项目营销方案摘要（可选；无方案/未启用/不在有效期为空）
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1592,6 +1594,579 @@ func (x *ReferralOverviewResponse) GetCommissionPoints() int64 {
 	return 0
 }
 
+func (x *ReferralOverviewResponse) GetMarketing() *MarketingSummary {
+	if x != nil {
+		return x.Marketing
+	}
+	return nil
+}
+
+// MarketingSummary - 营销方案摘要（记账单位：金额 1 元 = 10000，积分 1 积分 = 10000；比例 万分比 500 = 5%）。
+// 仅下发启用玩法，不包含预算、周期上限、文案模板等内部经营字段。
+type MarketingSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanName      string                 `protobuf:"bytes,1,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`          // 营销方案名称
+	EndAt         int64                  `protobuf:"varint,2,opt,name=end_at,json=endAt,proto3" json:"end_at,omitempty"`                  // 活动截止（毫秒，0 = 长期）
+	FirstInvite   *MarketingFirstInvite  `protobuf:"bytes,3,opt,name=first_invite,json=firstInvite,proto3" json:"first_invite,omitempty"` // 拉新双向奖（未启用为空）
+	Referral      *MarketingReferral     `protobuf:"bytes,4,opt,name=referral,proto3" json:"referral,omitempty"`                          // 推广返利（未启用为空）
+	Buyer         *MarketingBuyer        `protobuf:"bytes,5,opt,name=buyer,proto3" json:"buyer,omitempty"`                                // 自购回馈（未启用为空）
+	Gift          *MarketingGift         `protobuf:"bytes,6,opt,name=gift,proto3" json:"gift,omitempty"`                                  // 满额赠礼（未启用/无阶梯为空）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingSummary) Reset() {
+	*x = MarketingSummary{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingSummary) ProtoMessage() {}
+
+func (x *MarketingSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingSummary.ProtoReflect.Descriptor instead.
+func (*MarketingSummary) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *MarketingSummary) GetPlanName() string {
+	if x != nil {
+		return x.PlanName
+	}
+	return ""
+}
+
+func (x *MarketingSummary) GetEndAt() int64 {
+	if x != nil {
+		return x.EndAt
+	}
+	return 0
+}
+
+func (x *MarketingSummary) GetFirstInvite() *MarketingFirstInvite {
+	if x != nil {
+		return x.FirstInvite
+	}
+	return nil
+}
+
+func (x *MarketingSummary) GetReferral() *MarketingReferral {
+	if x != nil {
+		return x.Referral
+	}
+	return nil
+}
+
+func (x *MarketingSummary) GetBuyer() *MarketingBuyer {
+	if x != nil {
+		return x.Buyer
+	}
+	return nil
+}
+
+func (x *MarketingSummary) GetGift() *MarketingGift {
+	if x != nil {
+		return x.Gift
+	}
+	return nil
+}
+
+// MarketingFirstInvite - 拉新双向奖配置。
+type MarketingFirstInvite struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	InviterRewardType string                 `protobuf:"bytes,1,opt,name=inviter_reward_type,json=inviterRewardType,proto3" json:"inviter_reward_type,omitempty"` // 邀请人奖励资产：amount | points
+	InviterValue      int64                  `protobuf:"varint,2,opt,name=inviter_value,json=inviterValue,proto3" json:"inviter_value,omitempty"`                 // 邀请人固定额（记账单位）
+	BuyerGiftType     string                 `protobuf:"bytes,3,opt,name=buyer_gift_type,json=buyerGiftType,proto3" json:"buyer_gift_type,omitempty"`             // 被邀请人首购礼资产：amount | points
+	BuyerGiftValue    int64                  `protobuf:"varint,4,opt,name=buyer_gift_value,json=buyerGiftValue,proto3" json:"buyer_gift_value,omitempty"`         // 被邀请人首购礼固定额（记账单位）
+	StackReferral     bool                   `protobuf:"varint,5,opt,name=stack_referral,json=stackReferral,proto3" json:"stack_referral,omitempty"`              // 首单是否同时结算推广返利
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *MarketingFirstInvite) Reset() {
+	*x = MarketingFirstInvite{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingFirstInvite) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingFirstInvite) ProtoMessage() {}
+
+func (x *MarketingFirstInvite) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingFirstInvite.ProtoReflect.Descriptor instead.
+func (*MarketingFirstInvite) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *MarketingFirstInvite) GetInviterRewardType() string {
+	if x != nil {
+		return x.InviterRewardType
+	}
+	return ""
+}
+
+func (x *MarketingFirstInvite) GetInviterValue() int64 {
+	if x != nil {
+		return x.InviterValue
+	}
+	return 0
+}
+
+func (x *MarketingFirstInvite) GetBuyerGiftType() string {
+	if x != nil {
+		return x.BuyerGiftType
+	}
+	return ""
+}
+
+func (x *MarketingFirstInvite) GetBuyerGiftValue() int64 {
+	if x != nil {
+		return x.BuyerGiftValue
+	}
+	return 0
+}
+
+func (x *MarketingFirstInvite) GetStackReferral() bool {
+	if x != nil {
+		return x.StackReferral
+	}
+	return false
+}
+
+// MarketingLevelRate - 推广返利单层级比例。
+type MarketingLevelRate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Level         int32                  `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"` // 层级（1 起）
+	Rate          int64                  `protobuf:"varint,2,opt,name=rate,proto3" json:"rate,omitempty"`   // 万分比（500 = 5%）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingLevelRate) Reset() {
+	*x = MarketingLevelRate{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingLevelRate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingLevelRate) ProtoMessage() {}
+
+func (x *MarketingLevelRate) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingLevelRate.ProtoReflect.Descriptor instead.
+func (*MarketingLevelRate) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *MarketingLevelRate) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *MarketingLevelRate) GetRate() int64 {
+	if x != nil {
+		return x.Rate
+	}
+	return 0
+}
+
+// MarketingReferralScene - 推广返利单场景配置。
+type MarketingReferralScene struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MaxLevel      int32                  `protobuf:"varint,1,opt,name=max_level,json=maxLevel,proto3" json:"max_level,omitempty"` // 最大结算层级
+	Levels        []*MarketingLevelRate  `protobuf:"bytes,2,rep,name=levels,proto3" json:"levels,omitempty"`                      // 各层级比例
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingReferralScene) Reset() {
+	*x = MarketingReferralScene{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingReferralScene) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingReferralScene) ProtoMessage() {}
+
+func (x *MarketingReferralScene) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingReferralScene.ProtoReflect.Descriptor instead.
+func (*MarketingReferralScene) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *MarketingReferralScene) GetMaxLevel() int32 {
+	if x != nil {
+		return x.MaxLevel
+	}
+	return 0
+}
+
+func (x *MarketingReferralScene) GetLevels() []*MarketingLevelRate {
+	if x != nil {
+		return x.Levels
+	}
+	return nil
+}
+
+// MarketingReferral - 推广返利配置（按订单类型分场景，仅含启用场景）。
+type MarketingReferral struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	RewardType    string                  `protobuf:"bytes,1,opt,name=reward_type,json=rewardType,proto3" json:"reward_type,omitempty"` // 奖励资产：amount | points
+	Purchase      *MarketingReferralScene `protobuf:"bytes,2,opt,name=purchase,proto3" json:"purchase,omitempty"`                       // 首购
+	Renew         *MarketingReferralScene `protobuf:"bytes,3,opt,name=renew,proto3" json:"renew,omitempty"`                             // 续费
+	Upgrade       *MarketingReferralScene `protobuf:"bytes,4,opt,name=upgrade,proto3" json:"upgrade,omitempty"`                         // 升级
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingReferral) Reset() {
+	*x = MarketingReferral{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingReferral) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingReferral) ProtoMessage() {}
+
+func (x *MarketingReferral) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingReferral.ProtoReflect.Descriptor instead.
+func (*MarketingReferral) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *MarketingReferral) GetRewardType() string {
+	if x != nil {
+		return x.RewardType
+	}
+	return ""
+}
+
+func (x *MarketingReferral) GetPurchase() *MarketingReferralScene {
+	if x != nil {
+		return x.Purchase
+	}
+	return nil
+}
+
+func (x *MarketingReferral) GetRenew() *MarketingReferralScene {
+	if x != nil {
+		return x.Renew
+	}
+	return nil
+}
+
+func (x *MarketingReferral) GetUpgrade() *MarketingReferralScene {
+	if x != nil {
+		return x.Upgrade
+	}
+	return nil
+}
+
+// MarketingBuyerScene - 自购回馈单场景配置。
+type MarketingBuyerScene struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mode          string                 `protobuf:"bytes,1,opt,name=mode,proto3" json:"mode,omitempty"`    // rate（按实收比例）| fixed（固定额）
+	Rate          int64                  `protobuf:"varint,2,opt,name=rate,proto3" json:"rate,omitempty"`   // mode=rate 时的万分比
+	Value         int64                  `protobuf:"varint,3,opt,name=value,proto3" json:"value,omitempty"` // mode=fixed 时的固定额（记账单位）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingBuyerScene) Reset() {
+	*x = MarketingBuyerScene{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingBuyerScene) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingBuyerScene) ProtoMessage() {}
+
+func (x *MarketingBuyerScene) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingBuyerScene.ProtoReflect.Descriptor instead.
+func (*MarketingBuyerScene) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *MarketingBuyerScene) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *MarketingBuyerScene) GetRate() int64 {
+	if x != nil {
+		return x.Rate
+	}
+	return 0
+}
+
+func (x *MarketingBuyerScene) GetValue() int64 {
+	if x != nil {
+		return x.Value
+	}
+	return 0
+}
+
+// MarketingBuyer - 自购回馈配置（仅含启用场景）。
+type MarketingBuyer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RewardType    string                 `protobuf:"bytes,1,opt,name=reward_type,json=rewardType,proto3" json:"reward_type,omitempty"` // 奖励资产：amount | points
+	Purchase      *MarketingBuyerScene   `protobuf:"bytes,2,opt,name=purchase,proto3" json:"purchase,omitempty"`                       // 首购
+	Renew         *MarketingBuyerScene   `protobuf:"bytes,3,opt,name=renew,proto3" json:"renew,omitempty"`                             // 续费
+	Upgrade       *MarketingBuyerScene   `protobuf:"bytes,4,opt,name=upgrade,proto3" json:"upgrade,omitempty"`                         // 升级
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingBuyer) Reset() {
+	*x = MarketingBuyer{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingBuyer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingBuyer) ProtoMessage() {}
+
+func (x *MarketingBuyer) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingBuyer.ProtoReflect.Descriptor instead.
+func (*MarketingBuyer) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *MarketingBuyer) GetRewardType() string {
+	if x != nil {
+		return x.RewardType
+	}
+	return ""
+}
+
+func (x *MarketingBuyer) GetPurchase() *MarketingBuyerScene {
+	if x != nil {
+		return x.Purchase
+	}
+	return nil
+}
+
+func (x *MarketingBuyer) GetRenew() *MarketingBuyerScene {
+	if x != nil {
+		return x.Renew
+	}
+	return nil
+}
+
+func (x *MarketingBuyer) GetUpgrade() *MarketingBuyerScene {
+	if x != nil {
+		return x.Upgrade
+	}
+	return nil
+}
+
+// MarketingGiftTier - 满额赠礼单档阶梯。
+type MarketingGiftTier struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Threshold     int64                  `protobuf:"varint,1,opt,name=threshold,proto3" json:"threshold,omitempty"` // 实收门槛（金额记账单位）
+	Points        int64                  `protobuf:"varint,2,opt,name=points,proto3" json:"points,omitempty"`       // 赠送积分（积分记账单位）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingGiftTier) Reset() {
+	*x = MarketingGiftTier{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingGiftTier) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingGiftTier) ProtoMessage() {}
+
+func (x *MarketingGiftTier) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingGiftTier.ProtoReflect.Descriptor instead.
+func (*MarketingGiftTier) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *MarketingGiftTier) GetThreshold() int64 {
+	if x != nil {
+		return x.Threshold
+	}
+	return 0
+}
+
+func (x *MarketingGiftTier) GetPoints() int64 {
+	if x != nil {
+		return x.Points
+	}
+	return 0
+}
+
+// MarketingGift - 满额赠礼配置。
+type MarketingGift struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tiers         []*MarketingGiftTier   `protobuf:"bytes,1,rep,name=tiers,proto3" json:"tiers,omitempty"` // 阶梯表（按门槛升序）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketingGift) Reset() {
+	*x = MarketingGift{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketingGift) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketingGift) ProtoMessage() {}
+
+func (x *MarketingGift) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketingGift.ProtoReflect.Descriptor instead.
+func (*MarketingGift) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *MarketingGift) GetTiers() []*MarketingGiftTier {
+	if x != nil {
+		return x.Tiers
+	}
+	return nil
+}
+
 // ReferralEnsureCodeRequest - 自助建码入参（消息体恒为空，身份由凭证推导；码由服务端生成）。
 type ReferralEnsureCodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1601,7 +2176,7 @@ type ReferralEnsureCodeRequest struct {
 
 func (x *ReferralEnsureCodeRequest) Reset() {
 	*x = ReferralEnsureCodeRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	mi := &file_apis_v1_runtime_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1613,7 +2188,7 @@ func (x *ReferralEnsureCodeRequest) String() string {
 func (*ReferralEnsureCodeRequest) ProtoMessage() {}
 
 func (x *ReferralEnsureCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	mi := &file_apis_v1_runtime_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1626,7 +2201,7 @@ func (x *ReferralEnsureCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralEnsureCodeRequest.ProtoReflect.Descriptor instead.
 func (*ReferralEnsureCodeRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{21}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{30}
 }
 
 // ReferralEnsureCodeResponse - 自助建码结果（幂等：已有 active 码返回该码且 created=false）。
@@ -1640,7 +2215,7 @@ type ReferralEnsureCodeResponse struct {
 
 func (x *ReferralEnsureCodeResponse) Reset() {
 	*x = ReferralEnsureCodeResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	mi := &file_apis_v1_runtime_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1652,7 +2227,7 @@ func (x *ReferralEnsureCodeResponse) String() string {
 func (*ReferralEnsureCodeResponse) ProtoMessage() {}
 
 func (x *ReferralEnsureCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	mi := &file_apis_v1_runtime_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1665,7 +2240,7 @@ func (x *ReferralEnsureCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralEnsureCodeResponse.ProtoReflect.Descriptor instead.
 func (*ReferralEnsureCodeResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{22}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ReferralEnsureCodeResponse) GetCode() string {
@@ -1826,7 +2401,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x06points\x18\x03 \x01(\x03R\x06points\x12\x16\n" +
 	"\x06streak\x18\x04 \x01(\x05R\x06streak\x12%\n" +
 	"\x0epoints_balance\x18\x05 \x01(\x03R\rpointsBalance\"\x19\n" +
-	"\x17ReferralOverviewRequest\"\xd9\x01\n" +
+	"\x17ReferralOverviewRequest\"\x9b\x02\n" +
 	"\x18ReferralOverviewResponse\x12\x1f\n" +
 	"\vinvite_code\x18\x01 \x01(\tR\n" +
 	"inviteCode\x12!\n" +
@@ -1834,7 +2409,48 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12+\n" +
 	"\x11commission_amount\x18\x04 \x01(\x03R\x10commissionAmount\x12+\n" +
-	"\x11commission_points\x18\x05 \x01(\x03R\x10commissionPoints\"\x1b\n" +
+	"\x11commission_points\x18\x05 \x01(\x03R\x10commissionPoints\x12@\n" +
+	"\tmarketing\x18\x06 \x01(\v2\".licenhub.apis.v1.MarketingSummaryR\tmarketing\"\xbf\x02\n" +
+	"\x10MarketingSummary\x12\x1b\n" +
+	"\tplan_name\x18\x01 \x01(\tR\bplanName\x12\x15\n" +
+	"\x06end_at\x18\x02 \x01(\x03R\x05endAt\x12I\n" +
+	"\ffirst_invite\x18\x03 \x01(\v2&.licenhub.apis.v1.MarketingFirstInviteR\vfirstInvite\x12?\n" +
+	"\breferral\x18\x04 \x01(\v2#.licenhub.apis.v1.MarketingReferralR\breferral\x126\n" +
+	"\x05buyer\x18\x05 \x01(\v2 .licenhub.apis.v1.MarketingBuyerR\x05buyer\x123\n" +
+	"\x04gift\x18\x06 \x01(\v2\x1f.licenhub.apis.v1.MarketingGiftR\x04gift\"\xe4\x01\n" +
+	"\x14MarketingFirstInvite\x12.\n" +
+	"\x13inviter_reward_type\x18\x01 \x01(\tR\x11inviterRewardType\x12#\n" +
+	"\rinviter_value\x18\x02 \x01(\x03R\finviterValue\x12&\n" +
+	"\x0fbuyer_gift_type\x18\x03 \x01(\tR\rbuyerGiftType\x12(\n" +
+	"\x10buyer_gift_value\x18\x04 \x01(\x03R\x0ebuyerGiftValue\x12%\n" +
+	"\x0estack_referral\x18\x05 \x01(\bR\rstackReferral\">\n" +
+	"\x12MarketingLevelRate\x12\x14\n" +
+	"\x05level\x18\x01 \x01(\x05R\x05level\x12\x12\n" +
+	"\x04rate\x18\x02 \x01(\x03R\x04rate\"s\n" +
+	"\x16MarketingReferralScene\x12\x1b\n" +
+	"\tmax_level\x18\x01 \x01(\x05R\bmaxLevel\x12<\n" +
+	"\x06levels\x18\x02 \x03(\v2$.licenhub.apis.v1.MarketingLevelRateR\x06levels\"\xfe\x01\n" +
+	"\x11MarketingReferral\x12\x1f\n" +
+	"\vreward_type\x18\x01 \x01(\tR\n" +
+	"rewardType\x12D\n" +
+	"\bpurchase\x18\x02 \x01(\v2(.licenhub.apis.v1.MarketingReferralSceneR\bpurchase\x12>\n" +
+	"\x05renew\x18\x03 \x01(\v2(.licenhub.apis.v1.MarketingReferralSceneR\x05renew\x12B\n" +
+	"\aupgrade\x18\x04 \x01(\v2(.licenhub.apis.v1.MarketingReferralSceneR\aupgrade\"S\n" +
+	"\x13MarketingBuyerScene\x12\x12\n" +
+	"\x04mode\x18\x01 \x01(\tR\x04mode\x12\x12\n" +
+	"\x04rate\x18\x02 \x01(\x03R\x04rate\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\x03R\x05value\"\xf2\x01\n" +
+	"\x0eMarketingBuyer\x12\x1f\n" +
+	"\vreward_type\x18\x01 \x01(\tR\n" +
+	"rewardType\x12A\n" +
+	"\bpurchase\x18\x02 \x01(\v2%.licenhub.apis.v1.MarketingBuyerSceneR\bpurchase\x12;\n" +
+	"\x05renew\x18\x03 \x01(\v2%.licenhub.apis.v1.MarketingBuyerSceneR\x05renew\x12?\n" +
+	"\aupgrade\x18\x04 \x01(\v2%.licenhub.apis.v1.MarketingBuyerSceneR\aupgrade\"I\n" +
+	"\x11MarketingGiftTier\x12\x1c\n" +
+	"\tthreshold\x18\x01 \x01(\x03R\tthreshold\x12\x16\n" +
+	"\x06points\x18\x02 \x01(\x03R\x06points\"J\n" +
+	"\rMarketingGift\x129\n" +
+	"\x05tiers\x18\x01 \x03(\v2#.licenhub.apis.v1.MarketingGiftTierR\x05tiers\"\x1b\n" +
 	"\x19ReferralEnsureCodeRequest\"J\n" +
 	"\x1aReferralEnsureCodeResponse\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
@@ -1862,7 +2478,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -1885,13 +2501,22 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*SignInCheckInResponse)(nil),      // 18: licenhub.apis.v1.SignInCheckInResponse
 	(*ReferralOverviewRequest)(nil),    // 19: licenhub.apis.v1.ReferralOverviewRequest
 	(*ReferralOverviewResponse)(nil),   // 20: licenhub.apis.v1.ReferralOverviewResponse
-	(*ReferralEnsureCodeRequest)(nil),  // 21: licenhub.apis.v1.ReferralEnsureCodeRequest
-	(*ReferralEnsureCodeResponse)(nil), // 22: licenhub.apis.v1.ReferralEnsureCodeResponse
-	(*structpb.Struct)(nil),            // 23: google.protobuf.Struct
+	(*MarketingSummary)(nil),           // 21: licenhub.apis.v1.MarketingSummary
+	(*MarketingFirstInvite)(nil),       // 22: licenhub.apis.v1.MarketingFirstInvite
+	(*MarketingLevelRate)(nil),         // 23: licenhub.apis.v1.MarketingLevelRate
+	(*MarketingReferralScene)(nil),     // 24: licenhub.apis.v1.MarketingReferralScene
+	(*MarketingReferral)(nil),          // 25: licenhub.apis.v1.MarketingReferral
+	(*MarketingBuyerScene)(nil),        // 26: licenhub.apis.v1.MarketingBuyerScene
+	(*MarketingBuyer)(nil),             // 27: licenhub.apis.v1.MarketingBuyer
+	(*MarketingGiftTier)(nil),          // 28: licenhub.apis.v1.MarketingGiftTier
+	(*MarketingGift)(nil),              // 29: licenhub.apis.v1.MarketingGift
+	(*ReferralEnsureCodeRequest)(nil),  // 30: licenhub.apis.v1.ReferralEnsureCodeRequest
+	(*ReferralEnsureCodeResponse)(nil), // 31: licenhub.apis.v1.ReferralEnsureCodeResponse
+	(*structpb.Struct)(nil),            // 32: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	23, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	23, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	32, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	32, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -1899,29 +2524,42 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	10, // 6: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
 	5,  // 7: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	15, // 8: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
-	0,  // 9: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,  // 10: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,  // 11: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,  // 12: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12, // 13: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14, // 14: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	17, // 15: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	19, // 16: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	21, // 17: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	1,  // 18: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 19: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 20: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 21: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13, // 22: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16, // 23: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18, // 24: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20, // 25: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	22, // 26: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	18, // [18:27] is the sub-list for method output_type
-	9,  // [9:18] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	21, // 9: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
+	22, // 10: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
+	25, // 11: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
+	27, // 12: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
+	29, // 13: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
+	23, // 14: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
+	24, // 15: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
+	24, // 16: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
+	24, // 17: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
+	26, // 18: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	26, // 19: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	26, // 20: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	28, // 21: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	0,  // 22: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,  // 23: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,  // 24: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	9,  // 25: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	12, // 26: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	14, // 27: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	17, // 28: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	19, // 29: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	30, // 30: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	1,  // 31: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,  // 32: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,  // 33: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11, // 34: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13, // 35: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16, // 36: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18, // 37: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20, // 38: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	31, // 39: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	31, // [31:40] is the sub-list for method output_type
+	22, // [22:31] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -1935,7 +2573,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1518,13 +1518,82 @@ func apisSignInCheckInData(response *apisv1.SignInCheckInResponse) map[string]an
 // 组合成嵌套对象，保证双协议下 data 形态完全一致。
 func apisReferralOverviewData(response *apisv1.ReferralOverviewResponse) map[string]any {
 
-	return map[string]any{
+	data := map[string]any{
 		"inviteCode":  response.GetInviteCode(),
 		"directCount": response.GetDirectCount(), "totalCount": response.GetTotalCount(),
 		"commission": map[string]any{
 			"amount": response.GetCommissionAmount(), "points": response.GetCommissionPoints(),
 		},
 	}
+	if marketing := response.GetMarketing(); marketing != nil {
+		data["marketing"] = apisMarketingSummaryData(marketing)
+	}
+	return data
+}
+
+// apisMarketingSummaryData - proto MarketingSummary → 信封 data.marketing（字段名与 HTTP JSON 逐字对齐）。
+func apisMarketingSummaryData(summary *apisv1.MarketingSummary) map[string]any {
+
+	data := map[string]any{
+		"planName": summary.GetPlanName(), "endAt": summary.GetEndAt(),
+	}
+	if first := summary.GetFirstInvite(); first != nil {
+		data["firstInvite"] = map[string]any{
+			"inviterRewardType": first.GetInviterRewardType(), "inviterValue": first.GetInviterValue(),
+			"buyerGiftType": first.GetBuyerGiftType(), "buyerGiftValue": first.GetBuyerGiftValue(),
+			"stackReferral": first.GetStackReferral(),
+		}
+	}
+	if referral := summary.GetReferral(); referral != nil {
+		item := map[string]any{"rewardType": referral.GetRewardType()}
+		if scene := referral.GetPurchase(); scene != nil {
+			item["purchase"] = apisMarketingReferralSceneData(scene)
+		}
+		if scene := referral.GetRenew(); scene != nil {
+			item["renew"] = apisMarketingReferralSceneData(scene)
+		}
+		if scene := referral.GetUpgrade(); scene != nil {
+			item["upgrade"] = apisMarketingReferralSceneData(scene)
+		}
+		data["referral"] = item
+	}
+	if buyer := summary.GetBuyer(); buyer != nil {
+		item := map[string]any{"rewardType": buyer.GetRewardType()}
+		if scene := buyer.GetPurchase(); scene != nil {
+			item["purchase"] = apisMarketingBuyerSceneData(scene)
+		}
+		if scene := buyer.GetRenew(); scene != nil {
+			item["renew"] = apisMarketingBuyerSceneData(scene)
+		}
+		if scene := buyer.GetUpgrade(); scene != nil {
+			item["upgrade"] = apisMarketingBuyerSceneData(scene)
+		}
+		data["buyer"] = item
+	}
+	if gift := summary.GetGift(); gift != nil {
+		tiers := make([]map[string]any, 0, len(gift.GetTiers()))
+		for _, tier := range gift.GetTiers() {
+			tiers = append(tiers, map[string]any{"threshold": tier.GetThreshold(), "points": tier.GetPoints()})
+		}
+		data["gift"] = map[string]any{"tiers": tiers}
+	}
+	return data
+}
+
+// apisMarketingReferralSceneData - proto MarketingReferralScene → HTTP 同形 scene 对象。
+func apisMarketingReferralSceneData(scene *apisv1.MarketingReferralScene) map[string]any {
+
+	levels := make([]map[string]any, 0, len(scene.GetLevels()))
+	for _, level := range scene.GetLevels() {
+		levels = append(levels, map[string]any{"level": int(level.GetLevel()), "rate": level.GetRate()})
+	}
+	return map[string]any{"maxLevel": int(scene.GetMaxLevel()), "levels": levels}
+}
+
+// apisMarketingBuyerSceneData - proto MarketingBuyerScene → HTTP 同形 scene 对象。
+func apisMarketingBuyerSceneData(scene *apisv1.MarketingBuyerScene) map[string]any {
+
+	return map[string]any{"mode": scene.GetMode(), "rate": scene.GetRate(), "value": scene.GetValue()}
 }
 
 // apisReferralEnsureCodeData - ReferralEnsureCodeResponse → 信封 data（{code, created}）。

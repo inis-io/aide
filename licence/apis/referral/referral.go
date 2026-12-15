@@ -70,6 +70,100 @@ type Commission struct {
 	Points int64 `json:"points"`
 }
 
+// MarketingFirstInvite - 拉新双向奖摘要（记账单位：金额 1 元 = 10000，积分 1 积分 = 10000）
+type MarketingFirstInvite struct {
+	// InviterRewardType - 邀请人奖励资产：amount | points
+	InviterRewardType string `json:"inviterRewardType"`
+	// InviterValue - 邀请人固定额（记账单位）
+	InviterValue int64 `json:"inviterValue"`
+	// BuyerGiftType - 被邀请人首购礼资产：amount | points
+	BuyerGiftType string `json:"buyerGiftType"`
+	// BuyerGiftValue - 被邀请人首购礼固定额（记账单位）
+	BuyerGiftValue int64 `json:"buyerGiftValue"`
+	// StackReferral - 首单是否同时结算推广返利
+	StackReferral bool `json:"stackReferral"`
+}
+
+// MarketingLevelRate - 推广返利单层级比例（rate 为万分比，500 = 5%）
+type MarketingLevelRate struct {
+	// Level - 层级（1 起）
+	Level int `json:"level"`
+	// Rate - 万分比
+	Rate int64 `json:"rate"`
+}
+
+// MarketingReferralScene - 推广返利单场景配置
+type MarketingReferralScene struct {
+	// MaxLevel - 最大结算层级
+	MaxLevel int `json:"maxLevel"`
+	// Levels - 各层级比例
+	Levels []MarketingLevelRate `json:"levels"`
+}
+
+// MarketingReferral - 推广返利摘要（按订单类型分场景，仅含启用场景；rewardType：amount | points）
+type MarketingReferral struct {
+	// RewardType - 奖励资产：amount | points
+	RewardType string `json:"rewardType"`
+	// Purchase - 首购场景
+	Purchase *MarketingReferralScene `json:"purchase,omitempty"`
+	// Renew - 续费场景
+	Renew *MarketingReferralScene `json:"renew,omitempty"`
+	// Upgrade - 升级场景
+	Upgrade *MarketingReferralScene `json:"upgrade,omitempty"`
+}
+
+// MarketingBuyerScene - 自购回馈单场景配置（mode=rate 看 rate；mode=fixed 看 value）
+type MarketingBuyerScene struct {
+	// Mode - rate（按实收比例）| fixed（固定额）
+	Mode string `json:"mode"`
+	// Rate - mode=rate 时的万分比
+	Rate int64 `json:"rate"`
+	// Value - mode=fixed 时的固定额（记账单位）
+	Value int64 `json:"value"`
+}
+
+// MarketingBuyer - 自购回馈摘要（仅含启用场景；rewardType：amount | points）
+type MarketingBuyer struct {
+	// RewardType - 奖励资产：amount | points
+	RewardType string `json:"rewardType"`
+	// Purchase - 首购场景
+	Purchase *MarketingBuyerScene `json:"purchase,omitempty"`
+	// Renew - 续费场景
+	Renew *MarketingBuyerScene `json:"renew,omitempty"`
+	// Upgrade - 升级场景
+	Upgrade *MarketingBuyerScene `json:"upgrade,omitempty"`
+}
+
+// MarketingGiftTier - 满额赠礼单档阶梯
+type MarketingGiftTier struct {
+	// Threshold - 实收门槛（金额记账单位）
+	Threshold int64 `json:"threshold"`
+	// Points - 赠送积分（积分记账单位）
+	Points int64 `json:"points"`
+}
+
+// MarketingGift - 满额赠礼摘要
+type MarketingGift struct {
+	// Tiers - 阶梯表
+	Tiers []MarketingGiftTier `json:"tiers"`
+}
+
+// MarketingSummary - 项目当前生效营销方案摘要（仅含启用玩法；无方案时不返回）
+type MarketingSummary struct {
+	// PlanName - 营销方案名称
+	PlanName string `json:"planName"`
+	// EndAt - 活动截止（毫秒，0 = 长期）
+	EndAt int64 `json:"endAt"`
+	// FirstInvite - 拉新双向奖（未启用为空）
+	FirstInvite *MarketingFirstInvite `json:"firstInvite,omitempty"`
+	// Referral - 推广返利（未启用为空）
+	Referral *MarketingReferral `json:"referral,omitempty"`
+	// Buyer - 自购回馈（未启用为空）
+	Buyer *MarketingBuyer `json:"buyer,omitempty"`
+	// Gift - 满额赠礼（未启用或无阶梯为空）
+	Gift *MarketingGift `json:"gift,omitempty"`
+}
+
 // Overview - 推广总览（信封 data 本体；只读查询无计量回执，返回形态为 (Overview, error)）。
 type Overview struct {
 	// InviteCode - 本人首个可用邀请码；空 = 无码
@@ -80,6 +174,8 @@ type Overview struct {
 	TotalCount int64 `json:"totalCount"`
 	// Commission - 累计返利（金额/积分，均万分口径）
 	Commission Commission `json:"commission"`
+	// Marketing - 项目营销方案摘要（可选；无方案/未启用/不在有效期为空）
+	Marketing *MarketingSummary `json:"marketing,omitempty"`
 }
 
 // Resource - 推广总览能力资源（由 apis 根包 Client 挂载为 lic.Apis.Referral）。

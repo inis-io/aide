@@ -473,11 +473,37 @@ func apisCannedSignInCheckInData() map[string]any {
 }
 
 // apisCannedReferralOverviewData - 假平台推广总览（HTTP 侧返利为 commission 嵌套对象；
-// gRPC proto 为 commission_amount / commission_points 扁平字段，传输层负责组合回嵌套形态）
+// gRPC proto 为 commission_amount / commission_points 扁平字段，传输层负责组合回嵌套形态；
+// marketing 摘要为 ReferralOverview 增量字段，双协议字段名一致）
 func apisCannedReferralOverviewData() map[string]any {
 	return map[string]any{
 		"inviteCode": "INV8K2QZ", "directCount": int64(12), "totalCount": int64(35),
 		"commission": map[string]any{"amount": int64(1234500), "points": int64(67890000)},
+		"marketing": map[string]any{
+			"planName": "正式推广奖励方案", "endAt": int64(0),
+			"firstInvite": map[string]any{
+				"inviterRewardType": "points", "inviterValue": int64(1000000),
+				"buyerGiftType": "points", "buyerGiftValue": int64(500000),
+				"stackReferral": true,
+			},
+			"referral": map[string]any{
+				"rewardType": "amount",
+				"purchase": map[string]any{"maxLevel": 3, "levels": []map[string]any{
+					{"level": 1, "rate": int64(500)}, {"level": 2, "rate": int64(200)}, {"level": 3, "rate": int64(100)},
+				}},
+				"renew": map[string]any{"maxLevel": 3, "levels": []map[string]any{
+					{"level": 1, "rate": int64(200)}, {"level": 2, "rate": int64(50)}, {"level": 3, "rate": int64(50)},
+				}},
+			},
+			"buyer": map[string]any{
+				"rewardType": "points",
+				"purchase":   map[string]any{"mode": "rate", "rate": int64(200), "value": int64(0)},
+			},
+			"gift": map[string]any{"tiers": []map[string]any{
+				{"threshold": int64(590000), "points": int64(1000000)},
+				{"threshold": int64(1990000), "points": int64(3000000)},
+			}},
+		},
 	}
 }
 
@@ -504,6 +530,29 @@ func apisExpectedReferralOverview() referral.Overview {
 	return referral.Overview{
 		InviteCode: "INV8K2QZ", DirectCount: 12, TotalCount: 35,
 		Commission: referral.Commission{Amount: 1234500, Points: 67890000},
+		Marketing: &referral.MarketingSummary{
+			PlanName: "正式推广奖励方案", EndAt: 0,
+			FirstInvite: &referral.MarketingFirstInvite{
+				InviterRewardType: "points", InviterValue: 1000000,
+				BuyerGiftType: "points", BuyerGiftValue: 500000, StackReferral: true,
+			},
+			Referral: &referral.MarketingReferral{
+				RewardType: "amount",
+				Purchase: &referral.MarketingReferralScene{MaxLevel: 3, Levels: []referral.MarketingLevelRate{
+					{Level: 1, Rate: 500}, {Level: 2, Rate: 200}, {Level: 3, Rate: 100},
+				}},
+				Renew: &referral.MarketingReferralScene{MaxLevel: 3, Levels: []referral.MarketingLevelRate{
+					{Level: 1, Rate: 200}, {Level: 2, Rate: 50}, {Level: 3, Rate: 50},
+				}},
+			},
+			Buyer: &referral.MarketingBuyer{
+				RewardType: "points",
+				Purchase:   &referral.MarketingBuyerScene{Mode: "rate", Rate: 200, Value: 0},
+			},
+			Gift: &referral.MarketingGift{Tiers: []referral.MarketingGiftTier{
+				{Threshold: 590000, Points: 1000000}, {Threshold: 1990000, Points: 3000000},
+			}},
+		},
 	}
 }
 
@@ -756,6 +805,29 @@ func (this *apisFakeGRPCServer) ReferralOverview(ctx context.Context, request *a
 	return &apisv1.ReferralOverviewResponse{
 		InviteCode: "INV8K2QZ", DirectCount: 12, TotalCount: 35,
 		CommissionAmount: 1234500, CommissionPoints: 67890000,
+		Marketing: &apisv1.MarketingSummary{
+			PlanName: "正式推广奖励方案", EndAt: 0,
+			FirstInvite: &apisv1.MarketingFirstInvite{
+				InviterRewardType: "points", InviterValue: 1000000,
+				BuyerGiftType: "points", BuyerGiftValue: 500000, StackReferral: true,
+			},
+			Referral: &apisv1.MarketingReferral{
+				RewardType: "amount",
+				Purchase: &apisv1.MarketingReferralScene{MaxLevel: 3, Levels: []*apisv1.MarketingLevelRate{
+					{Level: 1, Rate: 500}, {Level: 2, Rate: 200}, {Level: 3, Rate: 100},
+				}},
+				Renew: &apisv1.MarketingReferralScene{MaxLevel: 3, Levels: []*apisv1.MarketingLevelRate{
+					{Level: 1, Rate: 200}, {Level: 2, Rate: 50}, {Level: 3, Rate: 50},
+				}},
+			},
+			Buyer: &apisv1.MarketingBuyer{
+				RewardType: "points",
+				Purchase:   &apisv1.MarketingBuyerScene{Mode: "rate", Rate: 200, Value: 0},
+			},
+			Gift: &apisv1.MarketingGift{Tiers: []*apisv1.MarketingGiftTier{
+				{Threshold: 590000, Points: 1000000}, {Threshold: 1990000, Points: 3000000},
+			}},
+		},
 	}, nil
 }
 
@@ -1069,7 +1141,7 @@ func TestApisDualReferralOverview(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Referral.Overview 失败: %v", err)
 		}
-		if want := apisExpectedReferralOverview(); overview != want {
+		if want := apisExpectedReferralOverview(); !reflect.DeepEqual(overview, want) {
 			t.Fatalf("推广总览不符：%+v（期望 %+v）", overview, want)
 		}
 		request := fake.lastRequest(t)

@@ -244,12 +244,80 @@ message SignInCheckInResponse {
 message ReferralOverviewRequest {}
 
 // ReferralOverviewResponse - 推广总览（金额/积分均为万分口径，人数为注册口径）。
+// marketing 为项目当前生效营销方案摘要（仅含启用玩法；无可用方案时不返回）。
 message ReferralOverviewResponse {
   string invite_code = 1;        // 本人首个可用邀请码；空 = 无码
   int64 direct_count = 2;        // 直推人数
   int64 total_count = 3;         // 团队总人数（不含本人）
   int64 commission_amount = 4;   // 累计返利金额（已入账）
   int64 commission_points = 5;   // 累计返利积分（已入账）
+  MarketingSummary marketing = 6; // 项目营销方案摘要（可选；无方案/未启用/不在有效期为空）
+}
+
+// MarketingSummary - 营销方案摘要（记账单位：金额 1 元 = 10000，积分 1 积分 = 10000；比例 万分比 500 = 5%）。
+// 仅下发启用玩法，不包含预算、周期上限、文案模板等内部经营字段。
+message MarketingSummary {
+  string plan_name = 1;                   // 营销方案名称
+  int64 end_at = 2;                       // 活动截止（毫秒，0 = 长期）
+  MarketingFirstInvite first_invite = 3;  // 拉新双向奖（未启用为空）
+  MarketingReferral referral = 4;         // 推广返利（未启用为空）
+  MarketingBuyer buyer = 5;               // 自购回馈（未启用为空）
+  MarketingGift gift = 6;                 // 满额赠礼（未启用/无阶梯为空）
+}
+
+// MarketingFirstInvite - 拉新双向奖配置。
+message MarketingFirstInvite {
+  string inviter_reward_type = 1; // 邀请人奖励资产：amount | points
+  int64 inviter_value = 2;        // 邀请人固定额（记账单位）
+  string buyer_gift_type = 3;     // 被邀请人首购礼资产：amount | points
+  int64 buyer_gift_value = 4;     // 被邀请人首购礼固定额（记账单位）
+  bool stack_referral = 5;        // 首单是否同时结算推广返利
+}
+
+// MarketingLevelRate - 推广返利单层级比例。
+message MarketingLevelRate {
+  int32 level = 1; // 层级（1 起）
+  int64 rate = 2;  // 万分比（500 = 5%）
+}
+
+// MarketingReferralScene - 推广返利单场景配置。
+message MarketingReferralScene {
+  int32 max_level = 1;                    // 最大结算层级
+  repeated MarketingLevelRate levels = 2; // 各层级比例
+}
+
+// MarketingReferral - 推广返利配置（按订单类型分场景，仅含启用场景）。
+message MarketingReferral {
+  string reward_type = 1;               // 奖励资产：amount | points
+  MarketingReferralScene purchase = 2;  // 首购
+  MarketingReferralScene renew = 3;     // 续费
+  MarketingReferralScene upgrade = 4;   // 升级
+}
+
+// MarketingBuyerScene - 自购回馈单场景配置。
+message MarketingBuyerScene {
+  string mode = 1; // rate（按实收比例）| fixed（固定额）
+  int64 rate = 2;  // mode=rate 时的万分比
+  int64 value = 3; // mode=fixed 时的固定额（记账单位）
+}
+
+// MarketingBuyer - 自购回馈配置（仅含启用场景）。
+message MarketingBuyer {
+  string reward_type = 1;          // 奖励资产：amount | points
+  MarketingBuyerScene purchase = 2; // 首购
+  MarketingBuyerScene renew = 3;    // 续费
+  MarketingBuyerScene upgrade = 4;  // 升级
+}
+
+// MarketingGiftTier - 满额赠礼单档阶梯。
+message MarketingGiftTier {
+  int64 threshold = 1; // 实收门槛（金额记账单位）
+  int64 points = 2;    // 赠送积分（积分记账单位）
+}
+
+// MarketingGift - 满额赠礼配置。
+message MarketingGift {
+  repeated MarketingGiftTier tiers = 1; // 阶梯表（按门槛升序）
 }
 
 // ReferralEnsureCodeRequest - 自助建码入参（消息体恒为空，身份由凭证推导；码由服务端生成）。
