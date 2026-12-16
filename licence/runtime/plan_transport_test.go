@@ -784,8 +784,7 @@ func TestPlanDualGateNotActivated(t *testing.T) {
 			t.Fatalf("无 token 应返回 ErrPlanNotActivated，实际 %v", err)
 		}
 		for _, status := range []string{
-			LicenceProtocol.StatusExpired, LicenceProtocol.StatusRevoked,
-			LicenceProtocol.StatusSuspended, LicenceProtocol.StatusSeatReleased,
+			LicenceProtocol.StatusRevoked, LicenceProtocol.StatusSuspended, LicenceProtocol.StatusSeatReleased,
 		} {
 			client.mu.Lock()
 			client.state.ActivationToken = "token"
@@ -893,5 +892,34 @@ func TestPlanNetworkError(t *testing.T) {
 		_ = conn.Close() // 关闭底层连接，后续 RPC 直接失败
 		_, err := client.PlansCatalog(t.Context())
 		assertTransportError(t, err)
+	})
+}
+
+// TestPlanDualGateNaturalExpired - 自然过期允许套餐五方法，HTTP/gRPC 均真实触达平台。
+func TestPlanDualGateNaturalExpired(t *testing.T) {
+
+	runPlanDual(t, func(t *testing.T, fake *planFake, client *Client) {
+		client.mu.Lock()
+		client.state.ActivationToken = "token"
+		client.state.Status = LicenceProtocol.StatusExpired
+		client.mu.Unlock()
+		if _, err := client.PlansCatalog(t.Context()); err != nil {
+			t.Fatalf("过期目录查询应放行: %v", err)
+		}
+		if _, err := client.PlanOrderCreate(t.Context(), PlanOrderCreateInput{PlanCode: "pro", Billing: PlanBillingMonthly}); err != nil {
+			t.Fatalf("过期下单应放行: %v", err)
+		}
+		if _, err := client.PlanOrderQuery(t.Context(), planCannedOrderNo); err != nil {
+			t.Fatalf("过期查单应放行: %v", err)
+		}
+		if _, err := client.PlanOrderCancel(t.Context(), planCannedOrderNo); err != nil {
+			t.Fatalf("过期取消应放行: %v", err)
+		}
+		if _, err := client.PlanOrderRows(t.Context(), 1); err != nil {
+			t.Fatalf("过期订单分页应放行: %v", err)
+		}
+		if requests := fake.requestsSnapshot(); len(requests) != 5 {
+			t.Fatalf("套餐五方法均应触达平台，实际请求 %d 次", len(requests))
+		}
 	})
 }

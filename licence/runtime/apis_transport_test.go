@@ -371,6 +371,8 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.writeSuccessEnvelope(writer, apisCannedReferralOverviewData())
 	case "/api/v1/apis/referral/poster":
 		this.writeSuccessEnvelope(writer, apisCannedReferralPosterData())
+	case "/api/v1/apis/referral/ensure-code":
+		this.writeSuccessEnvelope(writer, map[string]any{"code": "005253", "created": true})
 	default:
 		writer.WriteHeader(http.StatusNotFound)
 	}
@@ -903,6 +905,15 @@ func (this *apisFakeGRPCServer) ReferralPoster(ctx context.Context, request *api
 			},
 		},
 	}, nil
+}
+
+// ReferralEnsureCode - 自助建码：返回固定邀请码与新建标记（不计量、无回执）。
+func (this *apisFakeGRPCServer) ReferralEnsureCode(ctx context.Context, request *apisv1.ReferralEnsureCodeRequest) (*apisv1.ReferralEnsureCodeResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/referral/ensure-code", apisv1.ApisRuntimeService_ReferralEnsureCode_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.ReferralEnsureCodeResponse{Code: "005253", Created: true}, nil
 }
 
 // ============================= 双协议客户端装配与用例驱动 =============================
@@ -1492,4 +1503,46 @@ func TestGRPCApisTransportFailurePassthrough(t *testing.T) {
 	if status.Convert(err).Code() != codes.Unavailable {
 		t.Fatalf("拨号失败应映射为 Unavailable，实际 %v", err)
 	}
+}
+
+// TestApisDualCustomerNaturalExpired - 账户增长六路径接受自然过期，邮件/IP 定位仍严格拒绝。
+func TestApisDualCustomerNaturalExpired(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		client.mu.Lock()
+		client.state.ActivationToken = "token"
+		client.state.Status = LicenceProtocol.StatusExpired
+		client.mu.Unlock()
+		if _, err := client.Apis.Account(t.Context()); err != nil {
+			t.Fatalf("过期账户总览应放行: %v", err)
+		}
+		if _, err := client.Apis.SignIn.Status(t.Context()); err != nil {
+			t.Fatalf("过期签到状态应放行: %v", err)
+		}
+		if _, err := client.Apis.SignIn.CheckIn(t.Context()); err != nil {
+			t.Fatalf("过期签到应放行: %v", err)
+		}
+		if _, err := client.Apis.Referral.Overview(t.Context()); err != nil {
+			t.Fatalf("过期推广总览应放行: %v", err)
+		}
+		if _, err := client.Apis.Referral.Poster(t.Context()); err != nil {
+			t.Fatalf("过期推广海报应放行: %v", err)
+		}
+		if _, err := client.Apis.Referral.EnsureCode(t.Context()); err != nil {
+			t.Fatalf("过期自助建码应放行: %v", err)
+		}
+		before := len(fake.requestsSnapshot())
+		if before != 6 {
+			t.Fatalf("账户增长六路径均应触达平台，实际请求 %d 次", before)
+		}
+		if _, _, err := client.Apis.IPLocate.Query(t.Context(), "203.0.113.10"); !errors.Is(err, apis.ErrNotActivated) {
+			t.Fatalf("过期 IP 定位仍应拒绝: %v", err)
+		}
+		if _, _, err := client.Apis.Email.Send(t.Context(), email.Input{To: []string{"a@example.com"}, Subject: "test", Content: "test"}); !errors.Is(err, apis.ErrNotActivated) {
+			t.Fatalf("过期邮件代发仍应拒绝: %v", err)
+		}
+		if after := len(fake.requestsSnapshot()); after != before {
+			t.Fatalf("严格能力过期不得发出请求，请求数 %d → %d", before, after)
+		}
+	})
 }

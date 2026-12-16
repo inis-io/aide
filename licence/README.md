@@ -934,7 +934,8 @@ fmt.Println(float64(view.Balance)/10000, float64(view.PointsBalance)/10000, view
 - **错误归一**：双协议统一为 `*apis.Error{Code, Message, Detail, HTTPStatus}`（`errors.As` 断言），
   业务码与平台 `ServiceError.Code` 逐字一致（`apis.ErrorCodeQuotaExceeded` /
   `apis.ErrorCodeInsufficientBalance` / `apis.ErrorCodeIPNotFound` / `apis.ErrorCodeNotFound` … 17 码常量）。
-  未激活或授权状态非放行态时本地返回 `apis.ErrNotActivated`（不发请求）。
+  未激活或授权状态非放行态时本地返回 `apis.ErrNotActivated`（不发请求）。自然过期仅对
+  `Account`、签到两方法与推广三方法放行；邮件代发、IP 定位、Invoke、Usage 仍严格拒绝。
 - **新增能力的落点**：在 `licence/apis/` 下新增能力子包（Resource + 能力专属类型，共享件一律用
   `apis/core`），由根 `Client` 挂载为 `lic.Apis.<能力名>`；施工步骤见 licen-hub `docs/plan/apis/08` 能力接入指南。
 - **契约出处**：`proto/apis/v1/runtime.proto` + 同目录 `protocol-matrix.yaml`（协议矩阵）；
@@ -1050,8 +1051,8 @@ fmt.Println(rows.Count, len(rows.Records))
 
 要点：
 
-- **未激活闸门**：根 `Client` 未激活（无 activation token）或授权状态非放行态时，五个方法本地直接
-  返回 `ErrPlanNotActivated`（不发请求）；服务端的凭证校验仍是最终边界。
+- **未激活闸门**：根 `Client` 无 activation token，或授权状态既非放行态也非自然过期时，五个方法本地直接
+  返回 `ErrPlanNotActivated`（不发请求）；自然过期允许续费与换档新购，服务端的凭证校验仍是最终边界。
 - **幂等键**：下单幂等键 = `requestId`（显式传入优先，缺省自动生成 `req_` 前缀键，同时写入请求体
   与 `X-Request-Id` 头 / metadata `x-request-id` 双通道，`PlanOrderCreateResult.RequestId` 回显实际
   用键；同一实例同一 requestId 重复下单返回既有订单，不重复建单）；取消幂等键 = 订单号（重复取消

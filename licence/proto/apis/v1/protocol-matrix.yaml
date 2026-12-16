@@ -44,6 +44,7 @@ runtime:
   - [Client.Apis.MailSend, POST, /api/v1/apis/mail-send/send, licenhub.apis.v1.ApisRuntimeService/MailSend, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
   # Account（账户总览自助查询，2026-12）：只读路径（幂等列 read-only），不占闸门、不计量不收费；
   # 身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态（万分/万分之一积分口径）。
+  # Account + 签到两路径 + 推广三路径允许自然过期用于商业恢复；Invoke/IPLocate/Usage/MailSend 仍严格拒绝。
   - [Client.Apis.Account, GET, /api/v1/apis/account, licenhub.apis.v1.ApisRuntimeService/Account, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INTERNAL_ERROR", landed]
   # 每日签到 + 推广总览（2026-12）：账号维自助端点，不计量、不计费、无 Receipt（08 指南例外段）；
   # 认证与错误口径同 Account（身份由凭证推导，只能查自己）。

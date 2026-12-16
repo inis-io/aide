@@ -458,6 +458,7 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 - **错误**：双协议统一 `*apis.Error`（HTTP 失败信封 `code/msg/detail` 与 gRPC `errdetails.ErrorInfo.Reason`
   在传输层合成为同一形态）；调用方取消/超时与传输层故障保持传输错误形态（不伪装业务码）。
 - **未激活闸门**：无 activation token 或授权状态非放行态时本地返回 `apis.ErrNotActivated`（不发请求）。
+  自然过期仅对 `Account`、签到两方法与推广三方法放行；邮件代发、IP 定位、Invoke、Usage 仍严格拒绝。
 - **新增能力落点**：在 `licence/apis/` 下新增能力子包（Resource + 能力专属类型，共享件一律用 `apis/core`），
   由根 `Client` 挂载为 `lic.Apis.<能力名>`；施工步骤见 licen-hub `docs/plan/apis/08` 能力接入指南。
 
@@ -558,7 +559,7 @@ type llm.Error struct {
 | `PlanBillingMonthly` / `PlanBillingYearly` / `PlanBillingBuyout` | 计费周期：`monthly` / `yearly` / `buyout` |
 | `PlanOrderTypePurchase` / `PlanOrderTypeUpgrade` / `PlanOrderTypeRenew` | 订单类型：新购 / 升级 / 续费（由服务端按当前套餐自动判定） |
 | `PlanOrderStatusPending` / `PlanOrderStatusPaid` / `PlanOrderStatusCancelled` / `PlanOrderStatusClosed` | 订单状态机：仅 `pending` 可取消；`closed` = 超期未支付由服务端关单 |
-| `ErrPlanNotActivated` | 未激活闸门错误：根 `Client` 未激活或授权状态非放行态时五个方法本地直接返回（不发请求） |
+| `ErrPlanNotActivated` | 未激活闸门错误：根 `Client` 无 activation token，或状态既非放行态也非自然过期时五个方法本地直接返回（不发请求）；自然过期允许续费与换档新购 |
 
 要点：
 

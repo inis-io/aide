@@ -61,9 +61,9 @@ const (
 	PlanOrderStatusClosed = "closed"
 )
 
-// ErrPlanNotActivated - 套餐运行面未激活闸门：根 Client 未完成激活（无 activation token）
-// 或授权状态非放行态时，PlansCatalog/PlanOrder* 直接返回本错误（不发请求）；
-// 服务端的凭证校验仍是最终边界。
+// ErrPlanNotActivated - 套餐运行面未激活闸门：根 Client 无 activation token，
+// 或授权状态既非放行态也非自然过期时，PlansCatalog/PlanOrder* 直接返回本错误（不发请求）；
+// 自然过期允许续费与换档新购，服务端的凭证校验仍是最终边界。
 var ErrPlanNotActivated = errors.New("plan: 许可证未激活或授权状态不可用")
 
 // PlanCatalogOption - 套餐计费选项
@@ -406,7 +406,7 @@ func (this *Client) planCall(ctx context.Context, method, path string, body []by
 	token := this.state.ActivationToken
 	status := this.state.Status
 	this.mu.RUnlock()
-	if token == "" || !LicenceProtocol.PassThrough(status) {
+	if token == "" || (!LicenceProtocol.PassThrough(status) && status != LicenceProtocol.StatusExpired) {
 		return nil, ErrPlanNotActivated
 	}
 	_, raw, err := this.doRequest(withApisRequestID(ctx, requestId), method, path, body, true)
