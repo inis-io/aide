@@ -31,7 +31,8 @@ type rejectingRuntimeLicenseServer struct {
 }
 
 func (rejectingRuntimeLicenseServer) Activate(context.Context, *licencev1.ActivateRequest) (*licencev1.RuntimeResponse, error) {
-	return &licencev1.RuntimeResponse{Status: LicenceProtocol.StatusExpired, ServerTime: time.Now().UnixMilli()}, nil
+	// 终态拒绝：自然过期（EXPIRED）已被产品语义放开为免费版激活，拒绝语义无信封不落盘以吊销态为例
+	return &licencev1.RuntimeResponse{Status: LicenceProtocol.StatusRevoked, ServerTime: time.Now().UnixMilli()}, nil
 }
 
 func (s runtimeLicenseServer) check(ctx context.Context, signed bool) {
@@ -184,7 +185,7 @@ func TestGRPCRejectedActivationDoesNotPoisonState(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = first.Close() })
-	if err = first.Start(t.Context()); err == nil || err.Error() != "激活被拒绝："+LicenceProtocol.StatusExpired {
+	if err = first.Start(t.Context()); err == nil || err.Error() != "激活被拒绝："+LicenceProtocol.StatusRevoked {
 		t.Fatalf("gRPC 首次激活应返回业务拒绝，实际: %v", err)
 	}
 	entries, err := os.ReadDir(dir)
@@ -200,7 +201,7 @@ func TestGRPCRejectedActivationDoesNotPoisonState(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = second.Close() })
-	if err = second.Start(t.Context()); err == nil || err.Error() != "激活被拒绝："+LicenceProtocol.StatusExpired {
+	if err = second.Start(t.Context()); err == nil || err.Error() != "激活被拒绝："+LicenceProtocol.StatusRevoked {
 		t.Fatalf("gRPC 重启后应继续返回业务拒绝，实际: %v", err)
 	}
 }

@@ -1292,8 +1292,10 @@ func TestClientResumeWithoutReactivate(t *testing.T) {
 	}
 }
 
-// TestClientRejectedActivationDoesNotPoisonState - 首次激活被拒绝不得落盘缺失信封的半成品状态。
-func TestClientRejectedActivationDoesNotPoisonState(t *testing.T) {
+// TestClientExpiredActivationStartsInFreeTier - 自然过期的许可证不再拒绝激活（产品语义：
+// 套餐过期授权依旧激活、权益降级免费版）——平台照常签发 token + 信封并如实返回 EXPIRED，
+// 客户端完整落盘后按免费版运行，重启状态完好，保有商业身份可续费恢复。
+func TestClientExpiredActivationStartsInFreeTier(t *testing.T) {
 
 	platform := newFakePlatform(t)
 	platform.mu.Lock()
@@ -1305,8 +1307,55 @@ func TestClientRejectedActivationDoesNotPoisonState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New 失败: %v", err)
 	}
-	if err = first.Start(t.Context()); err == nil || !strings.Contains(err.Error(), "激活被拒绝："+LicenceProtocol.StatusExpired) {
-		t.Fatalf("首次激活应返回业务拒绝，实际: %v", err)
+	if err = first.Start(t.Context()); err != nil {
+		t.Fatalf("自然过期应激活成功（EXPIRED 免费版），实际: %v", err)
+	}
+	defer first.Close()
+	if got := first.Status(); got != LicenceProtocol.StatusExpired {
+		t.Fatalf("状态应为 EXPIRED，实际 %s", got)
+	}
+	first.mu.RLock()
+	token := first.state.ActivationToken
+	first.mu.RUnlock()
+	if token == "" {
+		t.Fatal("自然过期激活必须持有 token（商业身份恢复的前提）")
+	}
+	if _, has := first.Envelope(); !has {
+		t.Fatal("自然过期激活必须持有信封（免费版权益与套餐展示的依据）")
+	}
+	_ = first.Close()
+
+	second, err := New(testOptions(platform, dir))
+	if err != nil {
+		t.Fatalf("第二次 New 失败: %v", err)
+	}
+	if err = second.Start(t.Context()); err != nil {
+		t.Fatalf("重启后应正常恢复 EXPIRED 状态，实际: %v", err)
+	}
+	defer second.Close()
+	second.mu.RLock()
+	restored := second.state.ActivationToken
+	second.mu.RUnlock()
+	if restored != token {
+		t.Fatalf("重启后 token 不应变化：got %q want %q", restored, token)
+	}
+}
+
+// TestClientRejectedActivationDoesNotPoisonState - 终态拒绝（吊销/暂停）不得落盘缺失信封的半成品状态。
+func TestClientRejectedActivationDoesNotPoisonState(t *testing.T) {
+
+	platform := newFakePlatform(t)
+	platform.mu.Lock()
+	platform.forceStatus = LicenceProtocol.StatusRevoked
+	platform.mu.Unlock()
+	dir := t.TempDir()
+
+	first, err := New(testOptions(platform, dir))
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = first.Start(t.Context()); err == nil || !strings.Contains(err.Error(), "激活被拒绝："+LicenceProtocol.StatusRevoked) {
+		t.Fatalf("终态首次激活应返回业务拒绝，实际: %v", err)
 	}
 	entries, readErr := os.ReadDir(dir)
 	if readErr != nil {
@@ -1320,7 +1369,7 @@ func TestClientRejectedActivationDoesNotPoisonState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("第二次 New 失败: %v", err)
 	}
-	if err = second.Start(t.Context()); err == nil || !strings.Contains(err.Error(), "激活被拒绝："+LicenceProtocol.StatusExpired) {
+	if err = second.Start(t.Context()); err == nil || !strings.Contains(err.Error(), "激活被拒绝："+LicenceProtocol.StatusRevoked) {
 		t.Fatalf("重启后应继续返回业务拒绝而非状态解析错误，实际: %v", err)
 	}
 }

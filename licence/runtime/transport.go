@@ -161,7 +161,11 @@ func (this *Client) activateLocked(ctx context.Context) error {
 	}
 	this.updateClockOffset(response.ServerTime)
 
-	if response.Status != LicenceProtocol.StatusValid && response.Status != LicenceProtocol.StatusExpiring && response.Status != LicenceProtocol.StatusGrace {
+	// EXPIRED（自然过期）同样视为激活成功：产品语义是「套餐过期授权依旧激活、权益降级免费版」，
+	// 平台对自然过期证照发信封与 token（licen-hub activate 已放开），客户端原样落盘；
+	// 对接旧平台时其 EXPIRED 响应不带信封，applyEnvelope 会因缺信封报错，行为自动拒绝、向后兼容。
+	if response.Status != LicenceProtocol.StatusValid && response.Status != LicenceProtocol.StatusExpiring &&
+		response.Status != LicenceProtocol.StatusGrace && response.Status != LicenceProtocol.StatusExpired {
 		this.setStatus(response.Status)
 		this.persist()
 		return errors.New("激活被拒绝：" + response.Status)
