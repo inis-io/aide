@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	LicenceProtocol "github.com/inis-io/aide/licence/protocol"
@@ -228,11 +229,17 @@ func (this *Client) validateLocked(ctx context.Context) error {
 		return errors.New("服务端故障：" + response.Message)
 	}
 
-	// 凭证失效：保留旧凭证并立即尝试重新激活；自然过期后套餐交易与账户增长域仍需凭它恢复，
-	// 新激活成功会覆盖 token，失败则由服务端继续判定旧凭证是否有效，不在本地永久清空。
+	// EXPIRED 二分（平台约定：自然过期不带 Message，凭证失效必带引导 Message）：
+	//   - 自然过期：授权依旧激活、权益降级免费版——保留凭证原地等待续费/换购，
+	//     续费后许可证恢复有效，下轮 validate 滑动刷新静默恢复，不触发重新激活；
+	//   - 凭证失效（token 作废/席位凭证失配）：保留旧凭证并立即尝试重新激活，
+	//     新激活成功会覆盖 token，失败则由服务端继续判定旧凭证是否有效，不在本地永久清空。
 	if response.Status == LicenceProtocol.StatusExpired {
 		this.setStatus(LicenceProtocol.StatusExpired)
 		this.persist()
+		if strings.TrimSpace(response.Message) == "" {
+			return nil
+		}
 		return this.activateLocked(ctx)
 	}
 

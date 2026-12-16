@@ -2256,8 +2256,9 @@ func TestClientSiteDomainNormalize(t *testing.T) {
 	}
 }
 
-// TestValidateExpiredRetainsCredentialForCommercialRecovery - 自然过期激活失败后保留旧 token 供套餐/账户域恢复，
-// 许可证恢复有效后仍可通过后续 validate 完成重新激活。
+// TestValidateExpiredRetainsCredentialForCommercialRecovery - 自然过期（平台返回空 Message 的 EXPIRED）
+// 不是凭证失效：状态落 EXPIRED、token 保留、不触发重新激活（产品语义：授权依旧激活，权益降级免费版），
+// 许可证恢复有效后经后续 validate 滑动刷新静默恢复，token 全程不变。
 func TestValidateExpiredRetainsCredentialForCommercialRecovery(t *testing.T) {
 	platform := newFakePlatform(t)
 	client, err := New(testOptions(platform, t.TempDir()))
@@ -2276,19 +2277,28 @@ func TestValidateExpiredRetainsCredentialForCommercialRecovery(t *testing.T) {
 		t.Fatal("首次激活后应有 activation token")
 	}
 	platform.mu.Lock()
+	activateCalls := platform.activateCalls
 	platform.validUntil = time.Now().Add(-20 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	platform.mu.Unlock()
 	client.opMu.Lock()
 	err = client.validateLocked(t.Context())
 	client.opMu.Unlock()
-	if err == nil || !strings.Contains(err.Error(), LicenceProtocol.StatusExpired) {
-		t.Fatalf("自然过期应返回 EXPIRED，实际 %v", err)
+	if err != nil {
+		t.Fatalf("自然过期应静默落 EXPIRED（返回 nil），实际 %v", err)
 	}
+	if got := client.Status(); got != LicenceProtocol.StatusExpired {
+		t.Fatalf("自然过期后状态应为 EXPIRED，实际 %q", got)
+	}
+	platform.mu.Lock()
+	if platform.activateCalls != activateCalls {
+		t.Fatalf("自然过期不得触发重新激活：activateCalls %d → %d", activateCalls, platform.activateCalls)
+	}
+	platform.mu.Unlock()
 	client.mu.RLock()
 	retained := client.state.ActivationToken
 	client.mu.RUnlock()
 	if retained != originalToken {
-		t.Fatalf("自然过期激活失败后不得清除旧 token：got %q want %q", retained, originalToken)
+		t.Fatalf("自然过期不得清除旧 token：got %q want %q", retained, originalToken)
 	}
 	raw, loadErr := client.store.Load()
 	if loadErr != nil {
@@ -2303,18 +2313,67 @@ func TestValidateExpiredRetainsCredentialForCommercialRecovery(t *testing.T) {
 	}
 
 	platform.mu.Lock()
-	platform.validUntil = time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339)
+	platform.validUntil = time.Now().Add(40 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	platform.mu.Unlock()
 	client.opMu.Lock()
 	err = client.validateLocked(t.Context())
 	client.opMu.Unlock()
 	if err != nil {
-		t.Fatalf("许可证恢复有效后应重新激活成功: %v", err)
+		t.Fatalf("许可证恢复有效后滑动刷新应成功: %v", err)
 	}
+	if got := client.Status(); !LicenceProtocol.PassThrough(got) {
+		t.Fatalf("许可证恢复有效后状态应放行，实际 %q", got)
+	}
+	client.mu.RLock()
+	recovered := client.state.ActivationToken
+	client.mu.RUnlock()
+	if recovered != originalToken {
+		t.Fatalf("滑动刷新恢复不得更换 token：got %q want %q", recovered, originalToken)
+	}
+}
+
+// TestValidateExpiredCredentialInvalidReactivates - 凭证失效（平台返回带引导 Message 的 EXPIRED）
+// 才是真正的凭证终态：立即重新激活换新 token 恢复；与自然过期（空 Message）严格区分。
+func TestValidateExpiredCredentialInvalidReactivates(t *testing.T) {
+	platform := newFakePlatform(t)
+	client, err := New(testOptions(platform, t.TempDir()))
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer client.Close()
+
+	client.mu.RLock()
+	originalToken := client.state.ActivationToken
+	client.mu.RUnlock()
+	if originalToken == "" {
+		t.Fatal("首次激活后应有 activation token")
+	}
+	// 平台侧凭证作废（token 哈希不再匹配）：validate 返回带引导 Message 的 EXPIRED
+	platform.mu.Lock()
+	platform.tokenHash = ""
+	activateCalls := platform.activateCalls
+	platform.mu.Unlock()
+	client.opMu.Lock()
+	err = client.validateLocked(t.Context())
+	client.opMu.Unlock()
+	if err != nil {
+		t.Fatalf("凭证失效后重新激活应成功: %v", err)
+	}
+	platform.mu.Lock()
+	if platform.activateCalls != activateCalls+1 {
+		t.Fatalf("凭证失效应触发一次重新激活：activateCalls %d → %d", activateCalls, platform.activateCalls)
+	}
+	platform.mu.Unlock()
 	client.mu.RLock()
 	reactivated := client.state.ActivationToken
 	client.mu.RUnlock()
-	if reactivated == "" {
-		t.Fatal("重新激活后应有 activation token")
+	if reactivated == "" || reactivated == originalToken {
+		t.Fatalf("重新激活应换发新 token：got %q", reactivated)
+	}
+	if got := client.Status(); !LicenceProtocol.PassThrough(got) {
+		t.Fatalf("重新激活后状态应放行，实际 %q", got)
 	}
 }
