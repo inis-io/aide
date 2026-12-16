@@ -23,6 +23,7 @@ const (
 	LicenseRuntimeService_Validate_FullMethodName                = "/licenhub.licence.v1.LicenseRuntimeService/Validate"
 	LicenseRuntimeService_Current_FullMethodName                 = "/licenhub.licence.v1.LicenseRuntimeService/Current"
 	LicenseRuntimeService_ProvisionByPlan_FullMethodName         = "/licenhub.licence.v1.LicenseRuntimeService/ProvisionByPlan"
+	LicenseRuntimeService_Presence_FullMethodName                = "/licenhub.licence.v1.LicenseRuntimeService/Presence"
 	LicenseRuntimeService_CustomerBind_FullMethodName            = "/licenhub.licence.v1.LicenseRuntimeService/CustomerBind"
 	LicenseRuntimeService_CustomerUnbindOptions_FullMethodName   = "/licenhub.licence.v1.LicenseRuntimeService/CustomerUnbindOptions"
 	LicenseRuntimeService_CustomerUnbindChallenge_FullMethodName = "/licenhub.licence.v1.LicenseRuntimeService/CustomerUnbindChallenge"
@@ -45,6 +46,10 @@ type LicenseRuntimeServiceClient interface {
 	// activation_code = 激活码入座（占用客户既有许可证的一个席位、不签发新证）；
 	// migration_code 仅用于识别旧客户端并返回 MIGRATION_REMOVED，不再提供迁移成功路径。
 	ProvisionByPlan(ctx context.Context, in *ProvisionRequest, opts ...grpc.CallOption) (*ProvisionResponse, error)
+	// Presence - 部署存在感上报（匿名 Public：project_no + install_sn + 指纹定位，不要求激活凭证）。
+	// 只要实例部署运行着就周期上报心跳（未激活/过期降级免费版也上报），平台自动建/更新实例档案；
+	// 管理面「连接状态」在线可见，用于观察免费版持续使用与未激活部署。v0.9.70 追加。
+	Presence(ctx context.Context, in *PresenceRequest, opts ...grpc.CallOption) (*PresenceResponse, error)
 	// CustomerBind - 客户账号绑定（门户授权确认页签发的一次性票据；activation-sign-v1 实例签名防重放）。
 	// 绑定成功后许可证归属客户账号，不改变席位或套餐。
 	CustomerBind(ctx context.Context, in *CustomerBindRequest, opts ...grpc.CallOption) (*CustomerBindResponse, error)
@@ -100,6 +105,16 @@ func (c *licenseRuntimeServiceClient) ProvisionByPlan(ctx context.Context, in *P
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ProvisionResponse)
 	err := c.cc.Invoke(ctx, LicenseRuntimeService_ProvisionByPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *licenseRuntimeServiceClient) Presence(ctx context.Context, in *PresenceRequest, opts ...grpc.CallOption) (*PresenceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PresenceResponse)
+	err := c.cc.Invoke(ctx, LicenseRuntimeService_Presence_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -171,6 +186,10 @@ type LicenseRuntimeServiceServer interface {
 	// activation_code = 激活码入座（占用客户既有许可证的一个席位、不签发新证）；
 	// migration_code 仅用于识别旧客户端并返回 MIGRATION_REMOVED，不再提供迁移成功路径。
 	ProvisionByPlan(context.Context, *ProvisionRequest) (*ProvisionResponse, error)
+	// Presence - 部署存在感上报（匿名 Public：project_no + install_sn + 指纹定位，不要求激活凭证）。
+	// 只要实例部署运行着就周期上报心跳（未激活/过期降级免费版也上报），平台自动建/更新实例档案；
+	// 管理面「连接状态」在线可见，用于观察免费版持续使用与未激活部署。v0.9.70 追加。
+	Presence(context.Context, *PresenceRequest) (*PresenceResponse, error)
 	// CustomerBind - 客户账号绑定（门户授权确认页签发的一次性票据；activation-sign-v1 实例签名防重放）。
 	// 绑定成功后许可证归属客户账号，不改变席位或套餐。
 	CustomerBind(context.Context, *CustomerBindRequest) (*CustomerBindResponse, error)
@@ -203,6 +222,9 @@ func (UnimplementedLicenseRuntimeServiceServer) Current(context.Context, *Curren
 }
 func (UnimplementedLicenseRuntimeServiceServer) ProvisionByPlan(context.Context, *ProvisionRequest) (*ProvisionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ProvisionByPlan not implemented")
+}
+func (UnimplementedLicenseRuntimeServiceServer) Presence(context.Context, *PresenceRequest) (*PresenceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Presence not implemented")
 }
 func (UnimplementedLicenseRuntimeServiceServer) CustomerBind(context.Context, *CustomerBindRequest) (*CustomerBindResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CustomerBind not implemented")
@@ -308,6 +330,24 @@ func _LicenseRuntimeService_ProvisionByPlan_Handler(srv interface{}, ctx context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(LicenseRuntimeServiceServer).ProvisionByPlan(ctx, req.(*ProvisionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LicenseRuntimeService_Presence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PresenceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LicenseRuntimeServiceServer).Presence(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LicenseRuntimeService_Presence_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LicenseRuntimeServiceServer).Presence(ctx, req.(*PresenceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -424,6 +464,10 @@ var LicenseRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ProvisionByPlan",
 			Handler:    _LicenseRuntimeService_ProvisionByPlan_Handler,
+		},
+		{
+			MethodName: "Presence",
+			Handler:    _LicenseRuntimeService_Presence_Handler,
 		},
 		{
 			MethodName: "CustomerBind",

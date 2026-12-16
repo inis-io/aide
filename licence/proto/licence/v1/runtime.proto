@@ -15,6 +15,10 @@ service LicenseRuntimeService {
   // activation_code = 激活码入座（占用客户既有许可证的一个席位、不签发新证）；
   // migration_code 仅用于识别旧客户端并返回 MIGRATION_REMOVED，不再提供迁移成功路径。
   rpc ProvisionByPlan(ProvisionRequest) returns (ProvisionResponse);
+  // Presence - 部署存在感上报（匿名 Public：project_no + install_sn + 指纹定位，不要求激活凭证）。
+  // 只要实例部署运行着就周期上报心跳（未激活/过期降级免费版也上报），平台自动建/更新实例档案；
+  // 管理面「连接状态」在线可见，用于观察免费版持续使用与未激活部署。v0.9.70 追加。
+  rpc Presence(PresenceRequest) returns (PresenceResponse);
   // CustomerBind - 客户账号绑定（门户授权确认页签发的一次性票据；activation-sign-v1 实例签名防重放）。
   // 绑定成功后许可证归属客户账号，不改变席位或套餐。
   rpc CustomerBind(CustomerBindRequest) returns (CustomerBindResponse);
@@ -150,6 +154,24 @@ message ProvisionResponse {
   // retry_after_ms - 限流退避提示（仅 status=RATE_LIMITED 时下发）：当前限流窗口剩余毫秒，
   // 客户端按此时长退避后重试，未下发（0）时由调用方自定退避节奏。
   int64 retry_after_ms = 13;
+}
+
+// PresenceRequest - 部署存在感上报请求（匿名 Public，不要求激活凭证）。
+message PresenceRequest {
+  string project_no = 1;        // 项目编号（必填）
+  string install_sn = 2;        // 安装唯一标识（必填，与装机申领同一 install.sn）
+  string fingerprint_hash = 3;  // 机器指纹哈希（可选，与激活指纹同算法，用于激活复用实例档案）
+  string version = 4;           // 运行版本（可选，随心跳回写实例运行版本）
+  string site_domain = 5;       // 站点域名（可选，随心跳回写实例域名）
+  string integrity = 6;         // 二进制完整性状态（可选：ok / violation / unknown）
+}
+
+// PresenceResponse - 部署存在感上报响应（200 传输，业务状态放 status 字段）。
+message PresenceResponse {
+  string status = 1;        // OK / RATE_LIMITED / INVALID_ARGUMENT / NOT_FOUND
+  int64 server_time = 2;
+  string instance_no = 3;   // 平台部署实例编号（自动建档或命中的现有实例）
+  string message = 4;
 }
 
 // ProvisionCustomerView - 许可证已绑定的客户账号视图（仅展示脱敏信息）。
@@ -656,6 +678,12 @@ message CommandPullRequest {
   string license_no = 1;
   // timeout_ms - 长轮询 hold 时长（0 = 服务端默认 10000，硬上限 30000）
   int32 timeout_ms = 2;
+  // version - 运行版本（随心跳回写实例运行版本，v0.9.70 追加）
+  string version = 3;
+  // site_domain - 站点域名（随心跳回写实例域名，v0.9.70 追加）
+  string site_domain = 4;
+  // integrity - 二进制完整性状态（ok / violation / unknown，v0.9.70 追加）
+  string integrity = 5;
 }
 
 // CommandTask - 平台下发的一条远程指令。

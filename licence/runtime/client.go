@@ -276,11 +276,21 @@ func New(options Options) (*Client, error) {
 
 // Start - 启动客户端：恢复本地状态或执行首激活，随后进入后台滑动刷新循环
 // 有可用缓存（验签通过且在宽限内）时即使平台不可达也能降级启动；
-// 无缓存且激活失败时返回错误。
+// 无缓存且激活失败时返回错误（部署存在感心跳循环与激活解耦，先于激活启动；
+// 未激活/无套餐的部署同样持续上报，供管理面观察在线活跃与未激活部署）。
 func (this *Client) Start(ctx context.Context) error {
 
 	if err := this.restore(); err != nil {
 		return err
+	}
+
+	loopCtx, cancel := context.WithCancel(context.Background())
+	this.cancel = cancel
+	// 部署存在感心跳：不依赖激活凭证，有项目编号即启动（未激活/过期/免费版均在线可见）
+	if this.options.ProjectNo != "" {
+		if installSN, snErr := resolveInstallSN(this.options.StorageDir, ""); snErr == nil && installSN != "" {
+			go this.presenceLoop(loopCtx, installSN)
+		}
 	}
 
 	// 无有效凭证：同步执行首激活（失败且无缓存可降级时返回错误）
@@ -298,8 +308,6 @@ func (this *Client) Start(ctx context.Context) error {
 		}
 	}
 
-	loopCtx, cancel := context.WithCancel(context.Background())
-	this.cancel = cancel
 	go this.loop(loopCtx)
 	if !this.options.DisableConsumptionReport {
 		go this.consumptionLoop(loopCtx)

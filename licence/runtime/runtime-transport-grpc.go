@@ -419,7 +419,11 @@ func (this *grpcRuntimeTransport) PullCommands(ctx context.Context, licenseNo st
 	}
 	callCtx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
-	request := &licencev1.CommandPullRequest{LicenseNo: licenseNo, TimeoutMs: int32(hold.Milliseconds())}
+	version, siteDomain, integrity := this.client.pullTelemetry()
+	request := &licencev1.CommandPullRequest{
+		LicenseNo: licenseNo, TimeoutMs: int32(hold.Milliseconds()),
+		Version: version, SiteDomain: siteDomain, Integrity: integrity,
+	}
 	signed, err := this.signedContext(callCtx, licencev1.CommandRuntimeService_Pull_FullMethodName, request)
 	if err != nil {
 		return commandPullResult{}, err
@@ -593,6 +597,31 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 			return code, nil, mapped
 		}
 		return marshalMap(provisionMap(response))
+
+	case http.MethodPost + " /api/v1/licenses/presence":
+		var input presenceBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &licencev1.PresenceRequest{
+			ProjectNo: input.ProjectNo, InstallSn: input.InstallSN,
+			FingerprintHash: input.FingerprintHash, Version: input.Version,
+			SiteDomain: input.SiteDomain, Integrity: input.Integrity,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, licencev1.LicenseRuntimeService_Presence_FullMethodName, request, false)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.license.Presence(callCtx, request)
+		if err != nil {
+			code, mapped := grpcHTTPCode(err)
+			return code, nil, mapped
+		}
+		return marshalMap(map[string]any{
+			"status": response.GetStatus(), "serverTime": response.GetServerTime(),
+			"instanceNo": response.GetInstanceNo(), "message": response.GetMessage(),
+		})
 
 	case http.MethodGet + " /api/v1/licenses/customer-unbind/options":
 		request := &licencev1.CustomerUnbindOptionsRequest{}

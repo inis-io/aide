@@ -21,6 +21,8 @@ runtime:
   # 激活码换证（Client.ActivateByCode）携带 currentLicenseNo 时请求带 activation-sign-v1 签名，
   # 成功返回目标许可证与 customer 视图；付费证冲突返回 ACTIVATION_CONFLICT + conflict 对比载荷（不消费码）。
   - [Client.ProvisionByPlan, POST, /api/v1/licenses/provision, LicenseRuntimeService/ProvisionByPlan, public, "", license, write, normal, false, "keyset,customer,conflict"]
+  # 部署存在感心跳（SDK Client.Start 内部循环自动上报，匿名 Public；未激活/过期降级免费版也上报）。
+  - [Client.PresenceLoop, POST, /api/v1/licenses/presence, LicenseRuntimeService/Presence, public, "", license, write, normal, false, "instanceNo"]
   # 旧换证协议兼容入口（与 ProvisionByPlan 同端点，activationCode+currentLicenseNo 分支，
   # 必须 activation-sign-v1 签名）；当前平台一律 ACTIVATION_INVALID 且不消费码，不再支持换证或同证重复使用。
   - [Client.ActivateByCode, POST, /api/v1/licenses/provision, LicenseRuntimeService/ProvisionByPlan, activation-sign-v1, "", license, write, critical, false, "keyset,customer,conflict"]

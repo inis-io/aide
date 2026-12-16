@@ -276,8 +276,10 @@ func (this *httpRuntimeTransport) PullCommands(ctx context.Context, licenseNo st
 	if hold > commandMaxHold {
 		hold = commandMaxHold
 	}
+	version, siteDomain, integrity := this.client.pullTelemetry()
 	body, err := json.Marshal(map[string]any{
 		"licenseNo": licenseNo, "timeoutMs": hold.Milliseconds(),
+		"version": version, "siteDomain": siteDomain, "integrity": integrity,
 	})
 	if err != nil {
 		return commandPullResult{}, err
