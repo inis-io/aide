@@ -407,7 +407,7 @@ sub.SetWatermark(lastEventId) // 可选：跳过已消费的历史事件
 n, err := sub.Poll(ctx)       // 一轮长轮询拉取并分发，返回条数；或 _ = sub.Run(ctx) 后台循环
 ```
 
-订阅器按 `eventId` 单调推进水位，`deliveryNo` 稳定为 `SUB-{eventNo}` 跨轮去重；非放行态统一返回 `许可证非放行态：{status}`。接口明细见 §19.6。
+订阅器按 `eventId` 单调推进水位，`deliveryNo` 稳定为 `SUB-{eventNo}` 跨轮去重；自然过期 `EXPIRED`（= 免费版激活）照常下发事件，其余非放行态统一返回 `许可证非放行态：{status}`。接口明细见 §19.6。
 
 回调只是「变更信号」，全量事实仍通过拉取收敛。配置同步后可直接读本地快照：
 
@@ -1338,7 +1338,7 @@ func ParseCallbackEnvelope(data []byte) (CallbackEnvelope, []byte, error)
 
 - 事件按 `eventId` 升序消费：`success/ok/ignored` 推进水位；`retry/rejected` 或验签失败停在该事件不推进（下轮重拉，`deliveryNo` 去重 TTL 内不重复分发）。`Poll` 不持有 `client.opMu`，长轮询 hold 不阻塞 validate/activate 刷新循环。
 - 单轮 hold 默认 15s；HTTP 传输用专用更长超时的 http.Client（`HTTPTimeout+30s`），gRPC 传输 `context.WithTimeout(hold+10s)`。
-- 非放行态归一：HTTP 200 body 的 `status` 与 gRPC `FailedPrecondition` 均归一为 `许可证非放行态：{status}`；`ERROR` 返回 `服务端故障：{message}`（镜像 `TenantSync`）。
+- 非放行态归一：自然过期 `EXPIRED`（= 免费版激活）双协议放行、事件照常下发（续费 `license.plan.changed` 与建议回执等事件通道不因降级中断）；其余非放行态下，HTTP 200 body 的 `status` 与 gRPC `FailedPrecondition` 均归一为 `许可证非放行态：{status}`；`ERROR` 返回 `服务端故障：{message}`（镜像 `TenantSync`）。
 - 未注册事件自动 `AckIgnored` 计入水位，不进入重试风暴。事件常量与 `data` 字段见 API.md §2.4（含 `EventSaasTenantCreated`）。
 
 ```go

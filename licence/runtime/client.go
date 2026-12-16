@@ -991,7 +991,9 @@ func (this *Client) PullEvents(ctx context.Context, sinceEventId int64, hold tim
 	if result.Status == LicenceProtocol.StatusError {
 		return nil, errors.New("服务端故障：" + result.Message)
 	}
-	if !LicenceProtocol.PassThrough(result.Status) {
+	// 自然过期（EXPIRED = 免费版激活）照常拉取：续费 license.plan.changed 与建议回执等
+	// 事件通道不因降级中断；凭证失效形态平台本就不下发事件，吊销/暂停等终态依旧拒绝。
+	if !LicenceProtocol.PassThrough(result.Status) && result.Status != LicenceProtocol.StatusExpired {
 		return nil, errors.New("许可证非放行态：" + result.Status)
 	}
 	return result.Events, nil

@@ -242,12 +242,12 @@ func TestEventSubscriberRetryStopsWatermark(t *testing.T) {
 func TestEventSubscriberPullError(t *testing.T) {
 
 	puller, publicKey := newTestPuller(t)
-	puller.err = errors.New("许可证非放行态：EXPIRED")
+	puller.err = errors.New("许可证非放行态：REVOKED")
 	subscriber := NewEventSubscriber(puller, CallbackOptions{
 		PublicKeys: map[string]string{"license-key-test": publicKey},
 	})
 	delivered, err := subscriber.Poll(t.Context())
-	if err == nil || err.Error() != "许可证非放行态：EXPIRED" {
+	if err == nil || err.Error() != "许可证非放行态：REVOKED" {
 		t.Fatalf("拉取错误应原样透出，实际 %v", err)
 	}
 	if delivered != 0 || subscriber.Watermark() != 0 {

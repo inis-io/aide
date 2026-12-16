@@ -1041,7 +1041,7 @@ _ = sub.Run(ctx)              // 或后台循环直到 ctx 取消
 |---|---|
 | 水位 | `Poll` 按 `eventId` 升序消费；`success/ok/ignored` 视为已消费并把水位推进到该事件；`retry/rejected` 或验签失败停在该事件不推进（下轮重拉，`deliveryNo` 去重 TTL 内不重复分发）；`Run` 循环直至 `ctx` 取消 |
 | hold | 单轮长轮询 hold 默认 15s；HTTP 传输使用专用更长超时的 http.Client（`HTTPTimeout+30s`），gRPC 传输 `context.WithTimeout(hold+10s)`，互不阻塞 `client.opMu` 下的 validate/activate 刷新循环 |
-| 非放行态 | HTTP 200 body 的 `status` 与 gRPC `FailedPrecondition` 均归一为 `errors.New("许可证非放行态：{status}")`；`ERROR` 返回 `服务端故障：{message}` |
+| 非放行态 | 自然过期 `EXPIRED`（= 免费版激活）双协议放行、事件照常下发；其余非放行态下，HTTP 200 body 的 `status` 与 gRPC `FailedPrecondition` 均归一为 `errors.New("许可证非放行态：{status}")`；`ERROR` 返回 `服务端故障：{message}` |
 | 事件匹配 | 与 §9.3 回调同一套分发顺序（精确 → 前缀通配如 `saas.*` → `OnAny` → 自动 `ignored`）；未注册事件自动 `AckIgnored` 计入水位，不进入重试风暴 |
 | 传输 | 双协议任选：HTTP `POST /api/v1/events/subscribe`（长轮询）或 gRPC `EventRuntimeService/Subscribe`（服务端流）；传输选择见 §7 `Options.Transport` / `TransportGRPC` |
 

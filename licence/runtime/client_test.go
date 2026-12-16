@@ -348,7 +348,8 @@ func (this *fakePlatform) handleSubscribe(writer http.ResponseWriter, request *h
 		return
 	}
 	status := this.status()
-	if !LicenceProtocol.PassThrough(status) {
+	// 镜像平台 EventsPassThrough：放行态与自然过期（EXPIRED）下发事件，其余终态 fail-closed
+	if !LicenceProtocol.PassThrough(status) && status != LicenceProtocol.StatusExpired {
 		writeJson(writer, map[string]any{"status": status, "serverTime": time.Now().UnixMilli()})
 		return
 	}
@@ -1764,7 +1765,7 @@ func TestPullEventsHTTP(t *testing.T) {
 	}
 }
 
-// TestPullEventsHTTPNonPassThrough - 非放行态（宽限耗尽）错误文本归一
+// TestPullEventsHTTPNonPassThrough - 非放行终态（吊销）错误文本归一
 func TestPullEventsHTTPNonPassThrough(t *testing.T) {
 
 	platform := newFakePlatform(t)
@@ -1772,7 +1773,29 @@ func TestPullEventsHTTPNonPassThrough(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New 失败: %v", err)
 	}
-	// 先以有效状态激活（EXPIRED 时 Start 会拒绝），随后让许可证宽限耗尽
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer client.Close()
+	platform.mu.Lock()
+	platform.forceStatus = LicenceProtocol.StatusRevoked
+	platform.mu.Unlock()
+
+	_, err = client.PullEvents(t.Context(), 0, time.Second)
+	if err == nil || err.Error() != "许可证非放行态：REVOKED" {
+		t.Fatalf("期望'许可证非放行态：REVOKED'，实际 %v", err)
+	}
+}
+
+// TestPullEventsHTTPExpiredServesEvents - 自然过期（EXPIRED = 免费版激活）照常拉取事件：
+// 续费 license.plan.changed 与建议回执等事件通道不因降级中断
+func TestPullEventsHTTPExpiredServesEvents(t *testing.T) {
+
+	platform := newFakePlatform(t)
+	client, err := New(testOptions(platform, t.TempDir()))
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
 	if err = client.Start(t.Context()); err != nil {
 		t.Fatalf("Start 失败: %v", err)
 	}
@@ -1781,9 +1804,15 @@ func TestPullEventsHTTPNonPassThrough(t *testing.T) {
 	platform.validUntil = time.Now().Add(-20 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	platform.mu.Unlock()
 
-	_, err = client.PullEvents(t.Context(), 0, time.Second)
-	if err == nil || err.Error() != "许可证非放行态：EXPIRED" {
-		t.Fatalf("期望'许可证非放行态：EXPIRED'，实际 %v", err)
+	if _, err = platform.pushEvent("license.plan.changed", map[string]any{"planCode": "pro"}); err != nil {
+		t.Fatalf("pushEvent 失败: %v", err)
+	}
+	events, err := client.PullEvents(t.Context(), 0, time.Second)
+	if err != nil {
+		t.Fatalf("EXPIRED 不应再报非放行态: %v", err)
+	}
+	if len(events) != 1 {
+		t.Fatalf("EXPIRED 应照常返回事件，实际 %d 条", len(events))
 	}
 }
 
