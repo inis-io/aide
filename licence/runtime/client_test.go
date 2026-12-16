@@ -2255,3 +2255,66 @@ func TestClientSiteDomainNormalize(t *testing.T) {
 		t.Fatalf("站点域名超长未截断: %d", len(client.SiteDomain()))
 	}
 }
+
+// TestValidateExpiredRetainsCredentialForCommercialRecovery - 自然过期激活失败后保留旧 token 供套餐/账户域恢复，
+// 许可证恢复有效后仍可通过后续 validate 完成重新激活。
+func TestValidateExpiredRetainsCredentialForCommercialRecovery(t *testing.T) {
+	platform := newFakePlatform(t)
+	client, err := New(testOptions(platform, t.TempDir()))
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer client.Close()
+
+	client.mu.RLock()
+	originalToken := client.state.ActivationToken
+	client.mu.RUnlock()
+	if originalToken == "" {
+		t.Fatal("首次激活后应有 activation token")
+	}
+	platform.mu.Lock()
+	platform.validUntil = time.Now().Add(-20 * 24 * time.Hour).UTC().Format(time.RFC3339)
+	platform.mu.Unlock()
+	client.opMu.Lock()
+	err = client.validateLocked(t.Context())
+	client.opMu.Unlock()
+	if err == nil || !strings.Contains(err.Error(), LicenceProtocol.StatusExpired) {
+		t.Fatalf("自然过期应返回 EXPIRED，实际 %v", err)
+	}
+	client.mu.RLock()
+	retained := client.state.ActivationToken
+	client.mu.RUnlock()
+	if retained != originalToken {
+		t.Fatalf("自然过期激活失败后不得清除旧 token：got %q want %q", retained, originalToken)
+	}
+	raw, loadErr := client.store.Load()
+	if loadErr != nil {
+		t.Fatalf("读取持久化状态失败: %v", loadErr)
+	}
+	var persisted runtimeState
+	if err = json.Unmarshal(raw, &persisted); err != nil {
+		t.Fatalf("解析持久化状态失败: %v", err)
+	}
+	if persisted.ActivationToken != originalToken {
+		t.Fatalf("持久化状态不得清除旧 token：got %q want %q", persisted.ActivationToken, originalToken)
+	}
+
+	platform.mu.Lock()
+	platform.validUntil = time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339)
+	platform.mu.Unlock()
+	client.opMu.Lock()
+	err = client.validateLocked(t.Context())
+	client.opMu.Unlock()
+	if err != nil {
+		t.Fatalf("许可证恢复有效后应重新激活成功: %v", err)
+	}
+	client.mu.RLock()
+	reactivated := client.state.ActivationToken
+	client.mu.RUnlock()
+	if reactivated == "" {
+		t.Fatal("重新激活后应有 activation token")
+	}
+}

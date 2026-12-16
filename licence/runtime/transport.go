@@ -228,11 +228,9 @@ func (this *Client) validateLocked(ctx context.Context) error {
 		return errors.New("服务端故障：" + response.Message)
 	}
 
-	// 凭证失效：清除本地凭证并立即尝试重新激活（引导路径）
+	// 凭证失效：保留旧凭证并立即尝试重新激活；自然过期后套餐交易与账户增长域仍需凭它恢复，
+	// 新激活成功会覆盖 token，失败则由服务端继续判定旧凭证是否有效，不在本地永久清空。
 	if response.Status == LicenceProtocol.StatusExpired {
-		this.mu.Lock()
-		this.state.ActivationToken = ""
-		this.mu.Unlock()
 		this.setStatus(LicenceProtocol.StatusExpired)
 		this.persist()
 		return this.activateLocked(ctx)
