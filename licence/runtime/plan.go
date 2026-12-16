@@ -72,6 +72,8 @@ type PlanCatalogOption struct {
 	Billing string `json:"billing"`
 	// Price - 标价（元）
 	Price float64 `json:"price"`
+	// ComparePrice - 划线价（元，0 = 未设置）：仅展示用参考原价（划线显示），不参与任何计价
+	ComparePrice float64 `json:"comparePrice"`
 	// SalePrice - 货架展示价（元）：按该实例视角算入生效的创始价或折扣
 	// （创始价与常规折扣/召回互斥，命中其一即不再叠加），不含升级抵扣；
 	// 仅供展示，下单金额以 PlanOrderCreate 服务端结算为准

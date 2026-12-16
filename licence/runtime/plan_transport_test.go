@@ -62,7 +62,7 @@ func planCannedCatalogPlans() []map[string]any {
 			"planCode": "pro", "planName": "专业版", "grade": 100, "badge": "推荐", "summary": "团队进阶",
 			"entitlements": map[string]any{"ai.chat": true, "max_users": 100},
 			"options": []map[string]any{
-				{"billing": "monthly", "price": 99.0, "salePrice": 79.2, "discountTag": "8折·试用期内", "founderLeft": -1},
+				{"billing": "monthly", "price": 99.0, "comparePrice": 129.0, "salePrice": 79.2, "discountTag": "8折·试用期内", "founderLeft": -1},
 				{"billing": "yearly", "price": 999.0, "salePrice": 999.0, "discountTag": "", "founderLeft": 37},
 				{"billing": "buyout", "price": 2999.0, "salePrice": 2999.0, "discountTag": "", "founderLeft": -1, "creditAmount": 300.0},
 			},
@@ -434,7 +434,7 @@ func (this *planFakeGRPCServer) PlanCatalog(ctx context.Context, request *licenc
 				PlanCode: "pro", PlanName: "专业版", Grade: 100, Badge: "推荐", Summary: "团队进阶",
 				EntitlementsJson: proEntitlements,
 				Options: []*licencev1.PlanCatalogOption{
-					{Billing: "monthly", Price: 99, SalePrice: 79.2, DiscountTag: "8折·试用期内", FounderLeft: -1},
+					{Billing: "monthly", Price: 99, ComparePrice: 129, SalePrice: 79.2, DiscountTag: "8折·试用期内", FounderLeft: -1},
 					{Billing: "yearly", Price: 999, SalePrice: 999, DiscountTag: "", FounderLeft: 37},
 					{Billing: "buyout", Price: 2999, SalePrice: 2999, DiscountTag: "", FounderLeft: -1, CreditAmount: 300},
 				},
@@ -590,7 +590,8 @@ func TestPlanDualCatalog(t *testing.T) {
 			t.Fatalf("计费选项数不符：%+v", pro.Options)
 		}
 		monthly := pro.Options[0]
-		if monthly.Billing != "monthly" || monthly.Price != 99 || monthly.SalePrice != 79.2 ||
+		if monthly.Billing != "monthly" || monthly.Price != 99 || monthly.ComparePrice != 129 ||
+			monthly.SalePrice != 79.2 ||
 			monthly.DiscountTag != "8折·试用期内" || monthly.FounderLeft != -1 {
 			t.Fatalf("包月选项不符：%+v", monthly)
 		}

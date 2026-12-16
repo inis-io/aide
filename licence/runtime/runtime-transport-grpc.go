@@ -2140,7 +2140,8 @@ func planFailureEnvelope(err error) (int, []byte, error) {
 // planCatalogOptionMap - 计费选项 proto → 信封条目（camelCase 键与 HTTP 侧目录项逐字一致）
 func planCatalogOptionMap(option *licencev1.PlanCatalogOption) map[string]any {
 	return map[string]any{
-		"billing": option.GetBilling(), "price": option.GetPrice(), "salePrice": option.GetSalePrice(),
+		"billing": option.GetBilling(), "price": option.GetPrice(), "comparePrice": option.GetComparePrice(),
+		"salePrice": option.GetSalePrice(),
 		"discountTag": option.GetDiscountTag(), "founderLeft": option.GetFounderLeft(),
 		"creditAmount": option.GetCreditAmount(), "discountExpireAt": option.GetDiscountExpireAt(),
 	}
