@@ -34,6 +34,26 @@ const (
 	ApisRuntimeService_RegionLookup_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/RegionLookup"
 	ApisRuntimeService_RegionChildren_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/RegionChildren"
 	ApisRuntimeService_RegionSearch_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/RegionSearch"
+	ApisRuntimeService_WorkdayCheck_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/WorkdayCheck"
+	ApisRuntimeService_WorkdayNext_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/WorkdayNext"
+	ApisRuntimeService_WorkdayAdd_FullMethodName         = "/licenhub.apis.v1.ApisRuntimeService/WorkdayAdd"
+	ApisRuntimeService_WorkdayDiff_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/WorkdayDiff"
+	ApisRuntimeService_USCCValidate_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/USCCValidate"
+	ApisRuntimeService_USCCParse_FullMethodName          = "/licenhub.apis.v1.ApisRuntimeService/USCCParse"
+	ApisRuntimeService_IDCardValidate_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/IDCardValidate"
+	ApisRuntimeService_IDCardParse_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/IDCardParse"
+	ApisRuntimeService_PostcodeLookup_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/PostcodeLookup"
+	ApisRuntimeService_PostcodeAdcode_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/PostcodeAdcode"
+	ApisRuntimeService_PostcodeSearch_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/PostcodeSearch"
+	ApisRuntimeService_LunarConvert_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/LunarConvert"
+	ApisRuntimeService_LunarDay_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/LunarDay"
+	ApisRuntimeService_LunarTerms_FullMethodName         = "/licenhub.apis.v1.ApisRuntimeService/LunarTerms"
+	ApisRuntimeService_CountryLookup_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/CountryLookup"
+	ApisRuntimeService_CountrySearch_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/CountrySearch"
+	ApisRuntimeService_CountryList_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/CountryList"
+	ApisRuntimeService_PhoneLookup_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/PhoneLookup"
+	ApisRuntimeService_SiteCheck_FullMethodName          = "/licenhub.apis.v1.ApisRuntimeService/SiteCheck"
+	ApisRuntimeService_UAParse_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/UAParse"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -113,6 +133,46 @@ type ApisRuntimeServiceClient interface {
 	// RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
 	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
 	RegionSearch(ctx context.Context, in *RegionSearchRequest, opts ...grpc.CallOption) (*RegionSearchResponse, error)
+	// WorkdayCheck - 工作日单日判定（typed 便捷方法；能力/动作固定为 cn-workday/check）。
+	WorkdayCheck(ctx context.Context, in *WorkdayCheckRequest, opts ...grpc.CallOption) (*WorkdayCheckResponse, error)
+	// WorkdayNext - 下一个工作日（typed 便捷方法；能力/动作固定为 cn-workday/next）。
+	WorkdayNext(ctx context.Context, in *WorkdayNextRequest, opts ...grpc.CallOption) (*WorkdayNextResponse, error)
+	// WorkdayAdd - 工作日加减推算（typed 便捷方法；能力/动作固定为 cn-workday/add）。
+	WorkdayAdd(ctx context.Context, in *WorkdayAddRequest, opts ...grpc.CallOption) (*WorkdayAddResponse, error)
+	// WorkdayDiff - 工作日区间统计（typed 便捷方法；能力/动作固定为 cn-workday/diff）。
+	WorkdayDiff(ctx context.Context, in *WorkdayDiffRequest, opts ...grpc.CallOption) (*WorkdayDiffResponse, error)
+	// USCCValidate - 统一社会信用代码校验（typed 便捷方法；能力/动作固定为 uscc-validate/validate）。
+	USCCValidate(ctx context.Context, in *USCCValidateRequest, opts ...grpc.CallOption) (*USCCValidateResponse, error)
+	// USCCParse - 统一社会信用代码解析（typed 便捷方法；能力/动作固定为 uscc-validate/parse）。
+	USCCParse(ctx context.Context, in *USCCParseRequest, opts ...grpc.CallOption) (*USCCParseResponse, error)
+	// IDCardValidate - 身份证号校验（typed 便捷方法；能力/动作固定为 id-card/validate）。
+	IDCardValidate(ctx context.Context, in *IDCardValidateRequest, opts ...grpc.CallOption) (*IDCardValidateResponse, error)
+	// IDCardParse - 身份证号解析（typed 便捷方法；能力/动作固定为 id-card/parse）。
+	IDCardParse(ctx context.Context, in *IDCardParseRequest, opts ...grpc.CallOption) (*IDCardParseResponse, error)
+	// PostcodeLookup - 按邮编反查地区（typed 便捷方法；能力/动作固定为 cn-postcode/lookup）。
+	PostcodeLookup(ctx context.Context, in *PostcodeLookupRequest, opts ...grpc.CallOption) (*PostcodeLookupResponse, error)
+	// PostcodeAdcode - 按行政区划代码查询邮编（typed 便捷方法；能力/动作固定为 cn-postcode/adcode）。
+	PostcodeAdcode(ctx context.Context, in *PostcodeAdcodeRequest, opts ...grpc.CallOption) (*PostcodeAdcodeResponse, error)
+	// PostcodeSearch - 邮编关键词搜索（typed 便捷方法；能力/动作固定为 cn-postcode/search）。
+	PostcodeSearch(ctx context.Context, in *PostcodeSearchRequest, opts ...grpc.CallOption) (*PostcodeSearchResponse, error)
+	// LunarConvert - 公农历互转（typed 便捷方法；能力/动作固定为 cn-lunar/convert）。
+	LunarConvert(ctx context.Context, in *LunarConvertRequest, opts ...grpc.CallOption) (*LunarConvertResponse, error)
+	// LunarDay - 单日农历详情与节日（typed 便捷方法；能力/动作固定为 cn-lunar/day）。
+	LunarDay(ctx context.Context, in *LunarDayRequest, opts ...grpc.CallOption) (*LunarDayResponse, error)
+	// LunarTerms - 全年二十四节气（typed 便捷方法；能力/动作固定为 cn-lunar/terms）。
+	LunarTerms(ctx context.Context, in *LunarTermsRequest, opts ...grpc.CallOption) (*LunarTermsResponse, error)
+	// CountryLookup - 国家/地区代码查询（typed 便捷方法；能力/动作固定为 country-info/lookup）。
+	CountryLookup(ctx context.Context, in *CountryLookupRequest, opts ...grpc.CallOption) (*CountryLookupResponse, error)
+	// CountrySearch - 国家/地区关键词搜索（typed 便捷方法；能力/动作固定为 country-info/search）。
+	CountrySearch(ctx context.Context, in *CountrySearchRequest, opts ...grpc.CallOption) (*CountrySearchResponse, error)
+	// CountryList - 国家/地区大洲列表（typed 便捷方法；能力/动作固定为 country-info/list）。
+	CountryList(ctx context.Context, in *CountryListRequest, opts ...grpc.CallOption) (*CountryListResponse, error)
+	// PhoneLookup - 手机号归属地查询（typed 便捷方法；能力/动作固定为 phone-locate/lookup）。
+	PhoneLookup(ctx context.Context, in *PhoneLookupRequest, opts ...grpc.CallOption) (*PhoneLookupResponse, error)
+	// SiteCheck - 网站可用性与 TLS 检测（typed 便捷方法；能力/动作固定为 site-check/check）。
+	SiteCheck(ctx context.Context, in *SiteCheckRequest, opts ...grpc.CallOption) (*SiteCheckResponse, error)
+	// UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
+	UAParse(ctx context.Context, in *UAParseRequest, opts ...grpc.CallOption) (*UAParseResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -273,6 +333,206 @@ func (c *apisRuntimeServiceClient) RegionSearch(ctx context.Context, in *RegionS
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) WorkdayCheck(ctx context.Context, in *WorkdayCheckRequest, opts ...grpc.CallOption) (*WorkdayCheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WorkdayCheckResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_WorkdayCheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) WorkdayNext(ctx context.Context, in *WorkdayNextRequest, opts ...grpc.CallOption) (*WorkdayNextResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WorkdayNextResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_WorkdayNext_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) WorkdayAdd(ctx context.Context, in *WorkdayAddRequest, opts ...grpc.CallOption) (*WorkdayAddResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WorkdayAddResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_WorkdayAdd_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) WorkdayDiff(ctx context.Context, in *WorkdayDiffRequest, opts ...grpc.CallOption) (*WorkdayDiffResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WorkdayDiffResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_WorkdayDiff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) USCCValidate(ctx context.Context, in *USCCValidateRequest, opts ...grpc.CallOption) (*USCCValidateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(USCCValidateResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_USCCValidate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) USCCParse(ctx context.Context, in *USCCParseRequest, opts ...grpc.CallOption) (*USCCParseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(USCCParseResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_USCCParse_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) IDCardValidate(ctx context.Context, in *IDCardValidateRequest, opts ...grpc.CallOption) (*IDCardValidateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IDCardValidateResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_IDCardValidate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) IDCardParse(ctx context.Context, in *IDCardParseRequest, opts ...grpc.CallOption) (*IDCardParseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IDCardParseResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_IDCardParse_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) PostcodeLookup(ctx context.Context, in *PostcodeLookupRequest, opts ...grpc.CallOption) (*PostcodeLookupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PostcodeLookupResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_PostcodeLookup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) PostcodeAdcode(ctx context.Context, in *PostcodeAdcodeRequest, opts ...grpc.CallOption) (*PostcodeAdcodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PostcodeAdcodeResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_PostcodeAdcode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) PostcodeSearch(ctx context.Context, in *PostcodeSearchRequest, opts ...grpc.CallOption) (*PostcodeSearchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PostcodeSearchResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_PostcodeSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) LunarConvert(ctx context.Context, in *LunarConvertRequest, opts ...grpc.CallOption) (*LunarConvertResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LunarConvertResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_LunarConvert_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) LunarDay(ctx context.Context, in *LunarDayRequest, opts ...grpc.CallOption) (*LunarDayResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LunarDayResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_LunarDay_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) LunarTerms(ctx context.Context, in *LunarTermsRequest, opts ...grpc.CallOption) (*LunarTermsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LunarTermsResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_LunarTerms_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) CountryLookup(ctx context.Context, in *CountryLookupRequest, opts ...grpc.CallOption) (*CountryLookupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CountryLookupResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_CountryLookup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) CountrySearch(ctx context.Context, in *CountrySearchRequest, opts ...grpc.CallOption) (*CountrySearchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CountrySearchResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_CountrySearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) CountryList(ctx context.Context, in *CountryListRequest, opts ...grpc.CallOption) (*CountryListResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CountryListResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_CountryList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) PhoneLookup(ctx context.Context, in *PhoneLookupRequest, opts ...grpc.CallOption) (*PhoneLookupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PhoneLookupResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_PhoneLookup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) SiteCheck(ctx context.Context, in *SiteCheckRequest, opts ...grpc.CallOption) (*SiteCheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SiteCheckResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_SiteCheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) UAParse(ctx context.Context, in *UAParseRequest, opts ...grpc.CallOption) (*UAParseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UAParseResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_UAParse_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -350,6 +610,46 @@ type ApisRuntimeServiceServer interface {
 	// RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
 	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
 	RegionSearch(context.Context, *RegionSearchRequest) (*RegionSearchResponse, error)
+	// WorkdayCheck - 工作日单日判定（typed 便捷方法；能力/动作固定为 cn-workday/check）。
+	WorkdayCheck(context.Context, *WorkdayCheckRequest) (*WorkdayCheckResponse, error)
+	// WorkdayNext - 下一个工作日（typed 便捷方法；能力/动作固定为 cn-workday/next）。
+	WorkdayNext(context.Context, *WorkdayNextRequest) (*WorkdayNextResponse, error)
+	// WorkdayAdd - 工作日加减推算（typed 便捷方法；能力/动作固定为 cn-workday/add）。
+	WorkdayAdd(context.Context, *WorkdayAddRequest) (*WorkdayAddResponse, error)
+	// WorkdayDiff - 工作日区间统计（typed 便捷方法；能力/动作固定为 cn-workday/diff）。
+	WorkdayDiff(context.Context, *WorkdayDiffRequest) (*WorkdayDiffResponse, error)
+	// USCCValidate - 统一社会信用代码校验（typed 便捷方法；能力/动作固定为 uscc-validate/validate）。
+	USCCValidate(context.Context, *USCCValidateRequest) (*USCCValidateResponse, error)
+	// USCCParse - 统一社会信用代码解析（typed 便捷方法；能力/动作固定为 uscc-validate/parse）。
+	USCCParse(context.Context, *USCCParseRequest) (*USCCParseResponse, error)
+	// IDCardValidate - 身份证号校验（typed 便捷方法；能力/动作固定为 id-card/validate）。
+	IDCardValidate(context.Context, *IDCardValidateRequest) (*IDCardValidateResponse, error)
+	// IDCardParse - 身份证号解析（typed 便捷方法；能力/动作固定为 id-card/parse）。
+	IDCardParse(context.Context, *IDCardParseRequest) (*IDCardParseResponse, error)
+	// PostcodeLookup - 按邮编反查地区（typed 便捷方法；能力/动作固定为 cn-postcode/lookup）。
+	PostcodeLookup(context.Context, *PostcodeLookupRequest) (*PostcodeLookupResponse, error)
+	// PostcodeAdcode - 按行政区划代码查询邮编（typed 便捷方法；能力/动作固定为 cn-postcode/adcode）。
+	PostcodeAdcode(context.Context, *PostcodeAdcodeRequest) (*PostcodeAdcodeResponse, error)
+	// PostcodeSearch - 邮编关键词搜索（typed 便捷方法；能力/动作固定为 cn-postcode/search）。
+	PostcodeSearch(context.Context, *PostcodeSearchRequest) (*PostcodeSearchResponse, error)
+	// LunarConvert - 公农历互转（typed 便捷方法；能力/动作固定为 cn-lunar/convert）。
+	LunarConvert(context.Context, *LunarConvertRequest) (*LunarConvertResponse, error)
+	// LunarDay - 单日农历详情与节日（typed 便捷方法；能力/动作固定为 cn-lunar/day）。
+	LunarDay(context.Context, *LunarDayRequest) (*LunarDayResponse, error)
+	// LunarTerms - 全年二十四节气（typed 便捷方法；能力/动作固定为 cn-lunar/terms）。
+	LunarTerms(context.Context, *LunarTermsRequest) (*LunarTermsResponse, error)
+	// CountryLookup - 国家/地区代码查询（typed 便捷方法；能力/动作固定为 country-info/lookup）。
+	CountryLookup(context.Context, *CountryLookupRequest) (*CountryLookupResponse, error)
+	// CountrySearch - 国家/地区关键词搜索（typed 便捷方法；能力/动作固定为 country-info/search）。
+	CountrySearch(context.Context, *CountrySearchRequest) (*CountrySearchResponse, error)
+	// CountryList - 国家/地区大洲列表（typed 便捷方法；能力/动作固定为 country-info/list）。
+	CountryList(context.Context, *CountryListRequest) (*CountryListResponse, error)
+	// PhoneLookup - 手机号归属地查询（typed 便捷方法；能力/动作固定为 phone-locate/lookup）。
+	PhoneLookup(context.Context, *PhoneLookupRequest) (*PhoneLookupResponse, error)
+	// SiteCheck - 网站可用性与 TLS 检测（typed 便捷方法；能力/动作固定为 site-check/check）。
+	SiteCheck(context.Context, *SiteCheckRequest) (*SiteCheckResponse, error)
+	// UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
+	UAParse(context.Context, *UAParseRequest) (*UAParseResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -404,6 +704,66 @@ func (UnimplementedApisRuntimeServiceServer) RegionChildren(context.Context, *Re
 }
 func (UnimplementedApisRuntimeServiceServer) RegionSearch(context.Context, *RegionSearchRequest) (*RegionSearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RegionSearch not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) WorkdayCheck(context.Context, *WorkdayCheckRequest) (*WorkdayCheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WorkdayCheck not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) WorkdayNext(context.Context, *WorkdayNextRequest) (*WorkdayNextResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WorkdayNext not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) WorkdayAdd(context.Context, *WorkdayAddRequest) (*WorkdayAddResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WorkdayAdd not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) WorkdayDiff(context.Context, *WorkdayDiffRequest) (*WorkdayDiffResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WorkdayDiff not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) USCCValidate(context.Context, *USCCValidateRequest) (*USCCValidateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method USCCValidate not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) USCCParse(context.Context, *USCCParseRequest) (*USCCParseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method USCCParse not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) IDCardValidate(context.Context, *IDCardValidateRequest) (*IDCardValidateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IDCardValidate not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) IDCardParse(context.Context, *IDCardParseRequest) (*IDCardParseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IDCardParse not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) PostcodeLookup(context.Context, *PostcodeLookupRequest) (*PostcodeLookupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostcodeLookup not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) PostcodeAdcode(context.Context, *PostcodeAdcodeRequest) (*PostcodeAdcodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostcodeAdcode not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) PostcodeSearch(context.Context, *PostcodeSearchRequest) (*PostcodeSearchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostcodeSearch not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) LunarConvert(context.Context, *LunarConvertRequest) (*LunarConvertResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LunarConvert not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) LunarDay(context.Context, *LunarDayRequest) (*LunarDayResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LunarDay not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) LunarTerms(context.Context, *LunarTermsRequest) (*LunarTermsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method LunarTerms not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) CountryLookup(context.Context, *CountryLookupRequest) (*CountryLookupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountryLookup not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) CountrySearch(context.Context, *CountrySearchRequest) (*CountrySearchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountrySearch not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) CountryList(context.Context, *CountryListRequest) (*CountryListResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountryList not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) PhoneLookup(context.Context, *PhoneLookupRequest) (*PhoneLookupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PhoneLookup not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) SiteCheck(context.Context, *SiteCheckRequest) (*SiteCheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SiteCheck not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) UAParse(context.Context, *UAParseRequest) (*UAParseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UAParse not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -696,6 +1056,366 @@ func _ApisRuntimeService_RegionSearch_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_WorkdayCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WorkdayCheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).WorkdayCheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_WorkdayCheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).WorkdayCheck(ctx, req.(*WorkdayCheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_WorkdayNext_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WorkdayNextRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).WorkdayNext(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_WorkdayNext_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).WorkdayNext(ctx, req.(*WorkdayNextRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_WorkdayAdd_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WorkdayAddRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).WorkdayAdd(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_WorkdayAdd_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).WorkdayAdd(ctx, req.(*WorkdayAddRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_WorkdayDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WorkdayDiffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).WorkdayDiff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_WorkdayDiff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).WorkdayDiff(ctx, req.(*WorkdayDiffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_USCCValidate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(USCCValidateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).USCCValidate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_USCCValidate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).USCCValidate(ctx, req.(*USCCValidateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_USCCParse_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(USCCParseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).USCCParse(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_USCCParse_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).USCCParse(ctx, req.(*USCCParseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_IDCardValidate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDCardValidateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).IDCardValidate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_IDCardValidate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).IDCardValidate(ctx, req.(*IDCardValidateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_IDCardParse_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDCardParseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).IDCardParse(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_IDCardParse_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).IDCardParse(ctx, req.(*IDCardParseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_PostcodeLookup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostcodeLookupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).PostcodeLookup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_PostcodeLookup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).PostcodeLookup(ctx, req.(*PostcodeLookupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_PostcodeAdcode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostcodeAdcodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).PostcodeAdcode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_PostcodeAdcode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).PostcodeAdcode(ctx, req.(*PostcodeAdcodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_PostcodeSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostcodeSearchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).PostcodeSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_PostcodeSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).PostcodeSearch(ctx, req.(*PostcodeSearchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_LunarConvert_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LunarConvertRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).LunarConvert(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_LunarConvert_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).LunarConvert(ctx, req.(*LunarConvertRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_LunarDay_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LunarDayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).LunarDay(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_LunarDay_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).LunarDay(ctx, req.(*LunarDayRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_LunarTerms_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LunarTermsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).LunarTerms(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_LunarTerms_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).LunarTerms(ctx, req.(*LunarTermsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_CountryLookup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CountryLookupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).CountryLookup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_CountryLookup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).CountryLookup(ctx, req.(*CountryLookupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_CountrySearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CountrySearchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).CountrySearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_CountrySearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).CountrySearch(ctx, req.(*CountrySearchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_CountryList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CountryListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).CountryList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_CountryList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).CountryList(ctx, req.(*CountryListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_PhoneLookup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PhoneLookupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).PhoneLookup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_PhoneLookup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).PhoneLookup(ctx, req.(*PhoneLookupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_SiteCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SiteCheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).SiteCheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_SiteCheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).SiteCheck(ctx, req.(*SiteCheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_UAParse_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UAParseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).UAParse(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_UAParse_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).UAParse(ctx, req.(*UAParseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -762,6 +1482,86 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RegionSearch",
 			Handler:    _ApisRuntimeService_RegionSearch_Handler,
+		},
+		{
+			MethodName: "WorkdayCheck",
+			Handler:    _ApisRuntimeService_WorkdayCheck_Handler,
+		},
+		{
+			MethodName: "WorkdayNext",
+			Handler:    _ApisRuntimeService_WorkdayNext_Handler,
+		},
+		{
+			MethodName: "WorkdayAdd",
+			Handler:    _ApisRuntimeService_WorkdayAdd_Handler,
+		},
+		{
+			MethodName: "WorkdayDiff",
+			Handler:    _ApisRuntimeService_WorkdayDiff_Handler,
+		},
+		{
+			MethodName: "USCCValidate",
+			Handler:    _ApisRuntimeService_USCCValidate_Handler,
+		},
+		{
+			MethodName: "USCCParse",
+			Handler:    _ApisRuntimeService_USCCParse_Handler,
+		},
+		{
+			MethodName: "IDCardValidate",
+			Handler:    _ApisRuntimeService_IDCardValidate_Handler,
+		},
+		{
+			MethodName: "IDCardParse",
+			Handler:    _ApisRuntimeService_IDCardParse_Handler,
+		},
+		{
+			MethodName: "PostcodeLookup",
+			Handler:    _ApisRuntimeService_PostcodeLookup_Handler,
+		},
+		{
+			MethodName: "PostcodeAdcode",
+			Handler:    _ApisRuntimeService_PostcodeAdcode_Handler,
+		},
+		{
+			MethodName: "PostcodeSearch",
+			Handler:    _ApisRuntimeService_PostcodeSearch_Handler,
+		},
+		{
+			MethodName: "LunarConvert",
+			Handler:    _ApisRuntimeService_LunarConvert_Handler,
+		},
+		{
+			MethodName: "LunarDay",
+			Handler:    _ApisRuntimeService_LunarDay_Handler,
+		},
+		{
+			MethodName: "LunarTerms",
+			Handler:    _ApisRuntimeService_LunarTerms_Handler,
+		},
+		{
+			MethodName: "CountryLookup",
+			Handler:    _ApisRuntimeService_CountryLookup_Handler,
+		},
+		{
+			MethodName: "CountrySearch",
+			Handler:    _ApisRuntimeService_CountrySearch_Handler,
+		},
+		{
+			MethodName: "CountryList",
+			Handler:    _ApisRuntimeService_CountryList_Handler,
+		},
+		{
+			MethodName: "PhoneLookup",
+			Handler:    _ApisRuntimeService_PhoneLookup_Handler,
+		},
+		{
+			MethodName: "SiteCheck",
+			Handler:    _ApisRuntimeService_SiteCheck_Handler,
+		},
+		{
+			MethodName: "UAParse",
+			Handler:    _ApisRuntimeService_UAParse_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

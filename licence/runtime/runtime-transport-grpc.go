@@ -925,6 +925,349 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisRegionSearchData(response))
 
+	case http.MethodPost + " /api/v1/apis/cn-workday/check":
+		var input apisWorkdayCheckBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.WorkdayCheckRequest{Date: input.Date}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_WorkdayCheck_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.WorkdayCheck(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisWorkdayCheckData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-workday/next":
+		var input apisWorkdayNextBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.WorkdayNextRequest{Date: input.Date, IncludeSelf: input.IncludeSelf}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_WorkdayNext_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.WorkdayNext(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisWorkdayNextData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-workday/add":
+		var input apisWorkdayAddBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.WorkdayAddRequest{Date: input.Date, Days: int32(input.Days)}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_WorkdayAdd_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.WorkdayAdd(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisWorkdayAddData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-workday/diff":
+		var input apisWorkdayDiffBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.WorkdayDiffRequest{StartDate: input.StartDate, EndDate: input.EndDate}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_WorkdayDiff_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.WorkdayDiff(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisWorkdayDiffData(response))
+
+	case http.MethodPost + " /api/v1/apis/uscc-validate/validate":
+		var input apisUSCCCodeBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.USCCValidateRequest{Code: input.Code}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_USCCValidate_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.USCCValidate(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisUSCCValidateData(response))
+
+	case http.MethodPost + " /api/v1/apis/uscc-validate/parse":
+		var input apisUSCCCodeBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.USCCParseRequest{Code: input.Code}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_USCCParse_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.USCCParse(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisUSCCParseData(response))
+
+	case http.MethodPost + " /api/v1/apis/id-card/validate":
+		var input apisIDCardBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.IDCardValidateRequest{IdCard: input.IDCard}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_IDCardValidate_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.IDCardValidate(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisIDCardValidateData(response))
+
+	case http.MethodPost + " /api/v1/apis/id-card/parse":
+		var input apisIDCardBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.IDCardParseRequest{IdCard: input.IDCard}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_IDCardParse_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.IDCardParse(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisIDCardParseData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-postcode/lookup":
+		var input apisPostcodeLookupBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.PostcodeLookupRequest{Postcode: input.Postcode}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_PostcodeLookup_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.PostcodeLookup(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisPostcodeLookupData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-postcode/adcode":
+		var input apisPostcodeAdcodeBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.PostcodeAdcodeRequest{Adcode: input.Adcode}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_PostcodeAdcode_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.PostcodeAdcode(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisPostcodeAdcodeData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-postcode/search":
+		var input apisPostcodeSearchBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.PostcodeSearchRequest{Keyword: input.Keyword, Limit: int32(input.Limit)}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_PostcodeSearch_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.PostcodeSearch(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisPostcodeSearchData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-lunar/convert":
+		var input apisLunarConvertBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.LunarConvertRequest{
+			Date: input.Date, LunarYear: int32(input.LunarYear), LunarMonth: int32(input.LunarMonth),
+			LunarDay: int32(input.LunarDay), IsLeapMonth: input.IsLeapMonth,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_LunarConvert_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.LunarConvert(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisLunarConvertData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-lunar/day":
+		var input apisLunarDayBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.LunarDayRequest{Date: input.Date}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_LunarDay_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.LunarDay(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisLunarDayData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-lunar/terms":
+		var input apisLunarTermsBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.LunarTermsRequest{Year: int32(input.Year)}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_LunarTerms_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.LunarTerms(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisLunarTermsData(response))
+
+	case http.MethodPost + " /api/v1/apis/country-info/lookup":
+		var input apisCountryLookupBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.CountryLookupRequest{Code: input.Code}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_CountryLookup_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.CountryLookup(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisCountryLookupData(response))
+
+	case http.MethodPost + " /api/v1/apis/country-info/search":
+		var input apisCountrySearchBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.CountrySearchRequest{Keyword: input.Keyword, Limit: int32(input.Limit)}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_CountrySearch_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.CountrySearch(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisCountrySearchData(response))
+
+	case http.MethodPost + " /api/v1/apis/country-info/list":
+		var input apisCountryListBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.CountryListRequest{Continent: input.Continent}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_CountryList_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.CountryList(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisCountryListDataResponse(response))
+
+	case http.MethodPost + " /api/v1/apis/phone-locate/lookup":
+		var input apisPhoneLookupBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.PhoneLookupRequest{Phone: input.Phone}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_PhoneLookup_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.PhoneLookup(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisPhoneLookupData(response))
+
+	case http.MethodPost + " /api/v1/apis/site-check/check":
+		var input apisSiteCheckBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.SiteCheckRequest{Url: input.URL}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SiteCheck_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.SiteCheck(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisSiteCheckData(response))
+
+	case http.MethodPost + " /api/v1/apis/ua-parse/parse":
+		var input apisUAParseBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.UAParseRequest{Ua: input.UA}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_UAParse_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.UAParse(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisUAParseData(response))
+
 	case http.MethodGet + " /api/v1/apis/signin/status":
 		request := &apisv1.SignInStatusRequest{}
 		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request, withSign)

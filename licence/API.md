@@ -39,7 +39,7 @@ SDK 按职责拆为「根包 + 子包」，客户项目接入仍只需 import �
 | 回调接收与事件订阅 | `licence/callback` | `callback.NewCallbackHandler(CallbackOptions)`、`callback.NewEventSubscriber(client, CallbackOptions)` | 客户项目接收 webhook / 主动订阅平台事件 |
 | 配置定义校验引擎 | `licence/config` | `config.ValidateConfigDefinition` / `ValidateConfigValue` / `ParseConfigRuleSet` | SDK 本地预校验与 licen-hub backend 共享的唯一实现（纯引擎叶子包） |
 | 管理面客户端 | `licence/admin` | `admin.NewAdmin(AdminOptions)` → `*admin.AdminClient` | 商户运维系统 / CI 自动化（登录态接口，勿随交付项目分发） |
-| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage` 在根包，`IPLocate`/`Email`/`Holiday`/`Region` 等按能力子包挂载 `lic.Apis.IPLocate.Query` / `lic.Apis.Email.Send` / `lic.Apis.Holiday.Check` / `lic.Apis.Region.Lookup`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
+| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage` 在根包，`IPLocate`/`Email`/`Holiday`/`Region` 及 9 个扩展能力按子包挂载 `lic.Apis.<能力>.<方法>`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
 
 依赖方向（编译期保证无环）：根包为纯门面（doc.go + facade.go 别名镜像）→ `runtime` / `protocol`；`runtime` → `protocol` / `config` / `apis`；`admin` / `updater` / `callback` → `runtime` + `protocol`；`proto/licence/v1` 为共享契约包，`protocol` / `config` / `apis/core` 为叶子包。`apis` 根包 → `apis/core` + 能力子包（`apis/iplocate` / `apis/email`），能力子包 → `apis/core`，互不反向依赖。
 
@@ -394,8 +394,17 @@ licence/apis/
 ├── email/     # 邮件代发能力：Resource{Send(ctx, input, requestId…)} + Input / Result 类型
 ├── holiday/   # 法定节假日查询能力（cn-holiday）：Resource{Check/Year(ctx, …, requestId…)} + CheckResult/YearResult/Period
 ├── region/    # 行政区划代码能力（cn-region）：Resource{Lookup/Children/Provinces/Search} + Region/LookupResult/ChildrenResult/SearchInput/SearchResult + 层级常量/LevelName
+├── workday/   # 工作日计算能力（cn-workday）：Resource{Check/Next/Add/Diff} + CheckResult/NextResult/AddResult/DiffResult
+├── uscc/      # 统一社会信用代码能力（uscc-validate）：Resource{Validate/Parse} + ValidateResult/ParseResult
+├── idcard/    # 身份证号能力（id-card）：Resource{Validate/Parse} + ValidateResult/ParseResult
+├── postcode/  # 邮政编码能力（cn-postcode）：Resource{Lookup/Adcode/Search} + Entry/LookupResult/SearchInput/SearchResult
+├── lunar/     # 农历与节气能力（cn-lunar）：Resource{Convert/Day/Terms} + ConvertInput/SolarInfo/LunarInfo/ConvertResult/DayResult/SolarTermInfo/TermsResult
+├── country/   # 国家/地区基础数据能力（country-info）：Resource{Lookup/Search/List} + Country/SearchInput/SearchResult/ListResult
+├── phone/     # 手机号归属地能力（phone-locate）：Resource{Lookup} + LookupResult（仅脱敏号码）
+├── sitecheck/ # 网站可用性与 TLS 检测能力（site-check）：Resource{Check} + CheckResult/TLSInfo
+├── uaparse/   # UA 解析能力（ua-parse）：Resource{Parse} + ParseResult/BrowserInfo/OSInfo/EngineInfo
 ├── llm/       # LLM 网关独立轻客户端（不挂 lic.Apis：sk-key Bearer 认证，见 §7.5）
-├── client.go  # 根 Client：挂载 IPLocate / Email / SignIn / Referral / Holiday / Region 子资源 + 共享件 type alias re-export
+├── client.go  # 根 Client：挂载 IPLocate / Email / SignIn / Referral / Holiday / Region 及 9 个扩展能力子资源 + 共享件 type alias re-export
 ├── invoke.go  # Invoke 通用兜底（跨能力，留根包）
 └── usage.go   # Usage 用量对账（跨能力，留根包）
 ```
@@ -450,6 +459,26 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 | `Client.Region.Children` | `func (this *Resource) Children(ctx context.Context, parentCode string, requestId ...string) (region.ChildrenResult, Receipt, error)` | 行政区划按上级代码查直接下级（`POST /api/v1/apis/cn-region/children` / `ApisRuntimeService.RegionChildren`）；空 parentCode = 全国省级列表（Parent 为 nil；Level 以实际子节点为准） |
 | `Client.Region.Provinces` | `func (this *Resource) Provinces(ctx context.Context, requestId ...string) (region.ChildrenResult, Receipt, error)` | 全国省级行政区划列表（等价 `Children(ctx, "")`，同一 HTTP/gRPC 端点）；Parent 恒为 nil、Level=1 |
 | `Client.Region.Search` | `func (this *Resource) Search(ctx context.Context, input region.SearchInput, requestId ...string) (region.SearchResult, Receipt, error)` | 行政区划关键词搜索（`POST /api/v1/apis/cn-region/search` / `ApisRuntimeService.RegionSearch`）；Keyword 必填、Level 0=不限、Limit 0=默认 20 上限 100，返回 Truncated 截断标记 |
+| `Client.Workday.Check` | `Check(ctx, date string, requestId ...string) (workday.CheckResult, Receipt, error)` | 工作日单日判定（`POST /api/v1/apis/cn-workday/check` / `WorkdayCheck`）；date=YYYY-MM-DD，2000~2100 |
+| `Client.Workday.Next` | `Next(ctx, date string, includeSelf bool, requestId ...string) (workday.NextResult, Receipt, error)` | 下一个工作日（`/cn-workday/next` / `WorkdayNext`）；includeSelf=true 当日为工作日时返回当日 |
+| `Client.Workday.Add` | `Add(ctx, date string, days int, requestId ...string) (workday.AddResult, Receipt, error)` | 工作日加减推算（`/cn-workday/add` / `WorkdayAdd`）；days 正数向后、负数向前，-3660~3660 |
+| `Client.Workday.Diff` | `Diff(ctx, startDate, endDate string, requestId ...string) (workday.DiffResult, Receipt, error)` | 工作日区间统计（`/cn-workday/diff` / `WorkdayDiff`）；含首尾，跨度 ≤3660 天 |
+| `Client.USCC.Validate` | `Validate(ctx, code string, requestId ...string) (uscc.ValidateResult, Receipt, error)` | 统一社会信用代码校验（`/uscc-validate/validate` / `USCCValidate`）；非法格式返回 valid=false + reason |
+| `Client.USCC.Parse` | `Parse(ctx, code string, requestId ...string) (uscc.ParseResult, Receipt, error)` | 统一社会信用代码解析（`/uscc-validate/parse` / `USCCParse`）；含登记管理部门/机构类别/行政区划路径/组织机构代码 |
+| `Client.IDCard.Validate` | `Validate(ctx, idCard string, requestId ...string) (idcard.ValidateResult, Receipt, error)` | 身份证号校验（`/id-card/validate` / `IDCardValidate`）；仅返回脱敏号码 |
+| `Client.IDCard.Parse` | `Parse(ctx, idCard string, requestId ...string) (idcard.ParseResult, Receipt, error)` | 身份证号解析（`/id-card/parse` / `IDCardParse`）；出生日期/性别/年龄/行政区划，仅返回脱敏号码 |
+| `Client.Postcode.Lookup` | `Lookup(ctx, postcode string, requestId ...string) (postcode.LookupResult, Receipt, error)` | 按邮编反查地区（`/cn-postcode/lookup` / `PostcodeLookup`）；postcode 6 位 |
+| `Client.Postcode.Adcode` | `Adcode(ctx, adcode string, requestId ...string) (postcode.Entry, Receipt, error)` | 按行政区划代码查邮编（`/cn-postcode/adcode` / `PostcodeAdcode`）；adcode 6~12 位 |
+| `Client.Postcode.Search` | `Search(ctx, input postcode.SearchInput, requestId ...string) (postcode.SearchResult, Receipt, error)` | 邮编关键词搜索（`/cn-postcode/search` / `PostcodeSearch`）；Keyword 1~64 字、Limit 0=默认 20 上限 100 |
+| `Client.Lunar.Convert` | `Convert(ctx, input lunar.ConvertInput, requestId ...string) (lunar.ConvertResult, Receipt, error)` | 公农历互转（`/cn-lunar/convert` / `LunarConvert`）；传 Date 公转农，否则 LunarYear/Month/Day/IsLeapMonth 农转公 |
+| `Client.Lunar.Day` | `Day(ctx, date string, requestId ...string) (lunar.DayResult, Receipt, error)` | 单日农历详情（`/cn-lunar/day` / `LunarDay`）；含节气与农历/公历节日 |
+| `Client.Lunar.Terms` | `Terms(ctx, year int, requestId ...string) (lunar.TermsResult, Receipt, error)` | 全年二十四节气（`/cn-lunar/terms` / `LunarTerms`）；year 1900~2100 |
+| `Client.Country.Lookup` | `Lookup(ctx, code string, requestId ...string) (country.Country, Receipt, error)` | 国家/地区代码查询（`/country-info/lookup` / `CountryLookup`）；alpha-2/alpha-3/数字码，大小写不敏感 |
+| `Client.Country.Search` | `Search(ctx, input country.SearchInput, requestId ...string) (country.SearchResult, Receipt, error)` | 国家/地区搜索（`/country-info/search` / `CountrySearch`）；中英文名/本地名/别名/代码/首都/区号/货币/大洲 |
+| `Client.Country.List` | `List(ctx, continent string, requestId ...string) (country.ListResult, Receipt, error)` | 国家/地区列表（`/country-info/list` / `CountryList`）；continent 代码或中文大洲名，空=全部 |
+| `Client.Phone.Lookup` | `Lookup(ctx, phone string, requestId ...string) (phone.LookupResult, Receipt, error)` | 手机号归属地（`/phone-locate/lookup` / `PhoneLookup`）；7 位或 11 位，支持 +86/分隔符，响应仅含脱敏号码 |
+| `Client.SiteCheck.Check` | `Check(ctx, url string, requestId ...string) (sitecheck.CheckResult, Receipt, error)` | 网站可用性与 TLS 检测（`/site-check/check` / `SiteCheck`）；公网 http/https，返回状态码/耗时/重定向/TLS |
+| `Client.UAParse.Parse` | `Parse(ctx, ua string, requestId ...string) (uaparse.ParseResult, Receipt, error)` | UA 解析（`/ua-parse/parse` / `UAParse`）；1~2048 字，返回浏览器/OS/引擎/平台/移动端/爬虫 |
 
 配套类型：`Receipt`（计量回执：`RequestId/ChargeMode/CacheHit/Quantity/Amount/QuotaRemaining/BalanceAfter/ServerTime/Asset/PointsAmount`，
 `apis.Receipt = core.Receipt` 别名；`Asset` 为扣费资产 amount/points（空 = amount），`PointsAmount` 为积分轨实收积分、
@@ -460,7 +489,7 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 
 语义要点：
 
-- **幂等键**：`Invoke`/`IPLocate.Query`/`Email.Send`/`Holiday.Check`/`Holiday.Year`/`Region.Lookup`/`Region.Children`/`Region.Provinces`/`Region.Search` 缺省自动生成 `req_` + 32 位无横线 UUID，随 `X-Request-Id`（HTTP）或
+- **幂等键**：`Invoke`/`IPLocate.Query`/`Email.Send`/`Holiday.Check`/`Holiday.Year`/`Region.*` 及全部扩展能力 typed 方法（`Workday`/`USCC`/`IDCard`/`Postcode`/`Lunar`/`Country`/`Phone`/`SiteCheck`/`UAParse`）缺省自动生成 `req_` + 32 位无横线 UUID，随 `X-Request-Id`（HTTP）或
   metadata `x-request-id`（gRPC）下发，**不进签名 canonical**；`Receipt.RequestId` 回显本次实际用键。
   自填时不得使用系统保留前缀 `renew:` / `sys:`；重试必须复用同一值。
 - **错误**：双协议统一 `*apis.Error`（HTTP 失败信封 `code/msg/detail` 与 gRPC `errdetails.ErrorInfo.Reason`
@@ -1583,5 +1612,5 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `callback/` | 回调接收端 `CallbackHandler`（验签、防重放、幂等分发）+ 事件订阅器 `EventSubscriber`（水位推进，HTTP/gRPC 双传输） |
 | `updater/` | 在线更新执行器 `Updater`（自更新 swap/unpack/restart/state，`EventUpdates()` 事件触发检查） |
 | `admin/` | 管理面 AdminClient：`admin.go`（登录态、请求出口）/ `admin-response.go`（错误分层）/ `admin-types.go`（DTO）/ `apis-types.go`（API 商城 DTO）/ `admin-transport*.go`（HTTP/gRPC 传输）+ 15 个资源文件（`qualification.go`/`projects.go`/`instances.go`/`licenses.go`/`signingkeys.go`/`artifacts.go`/`versions.go`/`upgrade-records.go`/`projectmodules.go`/`saasmenus.go`/`saasfeatures.go`/`saasplans.go`/`saastenants.go`/`saasreview.go`/`apis.go`；`apis.go` 94 条商城受控路由 + 94 个 proto-less full method 常量（含法定节假日数据 11 条、行政区划代码数据 10 条），与平台 `ApisSpecs` 登记表三向对账见 `apis_reconcile_test.go`） |
-| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email, SignIn, Referral, Holiday, Region}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/` = IP 定位能力（`Resource.Query` + `Result`）；`apis/email/` = 邮件代发能力（`Resource.Send` + `Input`/`Result`）；`apis/holiday/` = 法定节假日查询能力（`Resource.Check/Year` + `CheckResult`/`YearResult`/`Period`）；`apis/region/` = 行政区划代码能力（`Resource.Lookup/Children/Provinces/Search` + `Region`/`LookupResult`/`ChildrenResult`/`SearchInput`/`SearchResult` + 层级常量与 `LevelName`）；只认 JSON，不 import runtime/proto |
-| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService{Invoke,IPLocate,MailSend,Usage,HolidayCheck,HolidayYear,RegionLookup,RegionChildren,RegionSearch}`） |
+| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email, SignIn, Referral, Holiday, Region, Workday, USCC, IDCard, Postcode, Lunar, Country, Phone, SiteCheck, UAParse}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/`、`apis/email/`、`apis/holiday/`、`apis/region/` 与 9 个扩展能力子包（`workday`/`uscc`/`idcard`/`postcode`/`lunar`/`country`/`phone`/`sitecheck`/`uaparse`）各自提供 Resource + 专属 DTO；只认 JSON，不 import runtime/proto |
+| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService` 全量 35 个 RPC，含 20 个扩展能力 typed 方法） |

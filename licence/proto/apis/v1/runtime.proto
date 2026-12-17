@@ -79,6 +79,46 @@ service ApisRuntimeService {
   // RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
   // 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
   rpc RegionSearch(RegionSearchRequest) returns (RegionSearchResponse);
+  // WorkdayCheck - 工作日单日判定（typed 便捷方法；能力/动作固定为 cn-workday/check）。
+  rpc WorkdayCheck(WorkdayCheckRequest) returns (WorkdayCheckResponse);
+  // WorkdayNext - 下一个工作日（typed 便捷方法；能力/动作固定为 cn-workday/next）。
+  rpc WorkdayNext(WorkdayNextRequest) returns (WorkdayNextResponse);
+  // WorkdayAdd - 工作日加减推算（typed 便捷方法；能力/动作固定为 cn-workday/add）。
+  rpc WorkdayAdd(WorkdayAddRequest) returns (WorkdayAddResponse);
+  // WorkdayDiff - 工作日区间统计（typed 便捷方法；能力/动作固定为 cn-workday/diff）。
+  rpc WorkdayDiff(WorkdayDiffRequest) returns (WorkdayDiffResponse);
+  // USCCValidate - 统一社会信用代码校验（typed 便捷方法；能力/动作固定为 uscc-validate/validate）。
+  rpc USCCValidate(USCCValidateRequest) returns (USCCValidateResponse);
+  // USCCParse - 统一社会信用代码解析（typed 便捷方法；能力/动作固定为 uscc-validate/parse）。
+  rpc USCCParse(USCCParseRequest) returns (USCCParseResponse);
+  // IDCardValidate - 身份证号校验（typed 便捷方法；能力/动作固定为 id-card/validate）。
+  rpc IDCardValidate(IDCardValidateRequest) returns (IDCardValidateResponse);
+  // IDCardParse - 身份证号解析（typed 便捷方法；能力/动作固定为 id-card/parse）。
+  rpc IDCardParse(IDCardParseRequest) returns (IDCardParseResponse);
+  // PostcodeLookup - 按邮编反查地区（typed 便捷方法；能力/动作固定为 cn-postcode/lookup）。
+  rpc PostcodeLookup(PostcodeLookupRequest) returns (PostcodeLookupResponse);
+  // PostcodeAdcode - 按行政区划代码查询邮编（typed 便捷方法；能力/动作固定为 cn-postcode/adcode）。
+  rpc PostcodeAdcode(PostcodeAdcodeRequest) returns (PostcodeAdcodeResponse);
+  // PostcodeSearch - 邮编关键词搜索（typed 便捷方法；能力/动作固定为 cn-postcode/search）。
+  rpc PostcodeSearch(PostcodeSearchRequest) returns (PostcodeSearchResponse);
+  // LunarConvert - 公农历互转（typed 便捷方法；能力/动作固定为 cn-lunar/convert）。
+  rpc LunarConvert(LunarConvertRequest) returns (LunarConvertResponse);
+  // LunarDay - 单日农历详情与节日（typed 便捷方法；能力/动作固定为 cn-lunar/day）。
+  rpc LunarDay(LunarDayRequest) returns (LunarDayResponse);
+  // LunarTerms - 全年二十四节气（typed 便捷方法；能力/动作固定为 cn-lunar/terms）。
+  rpc LunarTerms(LunarTermsRequest) returns (LunarTermsResponse);
+  // CountryLookup - 国家/地区代码查询（typed 便捷方法；能力/动作固定为 country-info/lookup）。
+  rpc CountryLookup(CountryLookupRequest) returns (CountryLookupResponse);
+  // CountrySearch - 国家/地区关键词搜索（typed 便捷方法；能力/动作固定为 country-info/search）。
+  rpc CountrySearch(CountrySearchRequest) returns (CountrySearchResponse);
+  // CountryList - 国家/地区大洲列表（typed 便捷方法；能力/动作固定为 country-info/list）。
+  rpc CountryList(CountryListRequest) returns (CountryListResponse);
+  // PhoneLookup - 手机号归属地查询（typed 便捷方法；能力/动作固定为 phone-locate/lookup）。
+  rpc PhoneLookup(PhoneLookupRequest) returns (PhoneLookupResponse);
+  // SiteCheck - 网站可用性与 TLS 检测（typed 便捷方法；能力/动作固定为 site-check/check）。
+  rpc SiteCheck(SiteCheckRequest) returns (SiteCheckResponse);
+  // UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
+  rpc UAParse(UAParseRequest) returns (UAParseResponse);
 }
 
 // InvokeRequest - 通用调用入参（镜像运行面 InvokeParams，凭证族 Proof 与 requestId 走 metadata）。
@@ -491,5 +531,491 @@ message RegionSearchResult {
 // RegionSearchResponse - 行政区划关键词搜索响应（typed 契约：result + receipt）。
 message RegionSearchResponse {
   RegionSearchResult result = 1;
+  Receipt receipt = 2;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 扩展能力 typed 契约（工作日 / 信用代码 / 身份证 / 邮编 / 农历 / 国家地区 / 手机号 / 网站检测 / UA）
+// ────────────────────────────────────────────────────────────────────────────
+
+// WorkdayCheckRequest - 工作日单日判定请求（能力/动作固定为 cn-workday/check）。
+message WorkdayCheckRequest {
+  string date = 1;  // 查询日期（YYYY-MM-DD，2000 ~ 2100）
+}
+
+// WorkdayCheckResult - 工作日单日判定结果（与 HTTP data.result 字段一致）。
+message WorkdayCheckResult {
+  string date = 1;          // 查询日期（YYYY-MM-DD）
+  int32 year = 2;           // 所属年份
+  int32 weekday = 3;        // 星期（0=周日 … 6=周六）
+  bool is_workday = 4;      // 是否工作日（调休上班日与未调休的周一至周五为 true）
+  bool is_holiday = 5;      // 是否法定节假日放假日
+  bool is_weekend = 6;      // 是否周六/周日
+  string name = 7;          // 节日名称（普通日期为空，调休上班日填对应节日名）
+}
+
+// WorkdayCheckResponse - 工作日单日判定响应。
+message WorkdayCheckResponse {
+  WorkdayCheckResult result = 1;
+  Receipt receipt = 2;
+}
+
+// WorkdayNextRequest - 下一个工作日查询请求（能力/动作固定为 cn-workday/next）。
+message WorkdayNextRequest {
+  string date = 1;          // 起始日期（YYYY-MM-DD）
+  bool include_self = 2;    // true = 当日为工作日时返回当日，默认 false
+}
+
+// WorkdayNextResult - 下一个工作日查询结果。
+message WorkdayNextResult {
+  string date = 1;          // 起始日期（YYYY-MM-DD）
+  string result_date = 2;   // 下一个工作日（YYYY-MM-DD）
+}
+
+// WorkdayNextResponse - 下一个工作日查询响应。
+message WorkdayNextResponse {
+  WorkdayNextResult result = 1;
+  Receipt receipt = 2;
+}
+
+// WorkdayAddRequest - 工作日加减推算请求（能力/动作固定为 cn-workday/add）。
+message WorkdayAddRequest {
+  string date = 1;  // 起始日期（YYYY-MM-DD）
+  int32 days = 2;   // 工作日偏移（正数向后、负数向前，-3660 ~ 3660）
+}
+
+// WorkdayAddResult - 工作日加减推算结果。
+message WorkdayAddResult {
+  string date = 1;         // 起始日期（YYYY-MM-DD）
+  int32 days = 2;          // 工作日偏移
+  string result_date = 3;  // 推算结果日期（YYYY-MM-DD）
+}
+
+// WorkdayAddResponse - 工作日加减推算响应。
+message WorkdayAddResponse {
+  WorkdayAddResult result = 1;
+  Receipt receipt = 2;
+}
+
+// WorkdayDiffRequest - 工作日区间统计请求（能力/动作固定为 cn-workday/diff）。
+message WorkdayDiffRequest {
+  string start_date = 1;  // 开始日期（YYYY-MM-DD）
+  string end_date = 2;    // 结束日期（YYYY-MM-DD，须不早于 start_date）
+}
+
+// WorkdayDiffResult - 工作日区间统计结果（含首尾两天）。
+message WorkdayDiffResult {
+  string start_date = 1;  // 开始日期（YYYY-MM-DD）
+  string end_date = 2;    // 结束日期（YYYY-MM-DD）
+  int32 days = 3;         // 区间自然日总数（含首尾）
+  int32 workdays = 4;     // 区间工作日数（含调休上班日）
+  int32 rest_days = 5;    // 区间休息日数
+}
+
+// WorkdayDiffResponse - 工作日区间统计响应。
+message WorkdayDiffResponse {
+  WorkdayDiffResult result = 1;
+  Receipt receipt = 2;
+}
+
+// USCCValidateRequest - 统一社会信用代码校验请求（能力/动作固定为 uscc-validate/validate）。
+message USCCValidateRequest {
+  string code = 1;  // 18 位统一社会信用代码
+}
+
+// USCCValidateResult - 统一社会信用代码校验结果。
+message USCCValidateResult {
+  string code = 1;     // 归一化后的代码（去空白并转大写）
+  bool valid = 2;      // 是否合法
+  string reason = 3;   // 非法原因（合法时为空串）
+}
+
+// USCCValidateResponse - 统一社会信用代码校验响应。
+message USCCValidateResponse {
+  USCCValidateResult result = 1;
+  Receipt receipt = 2;
+}
+
+// USCCParseRequest - 统一社会信用代码解析请求（能力/动作固定为 uscc-validate/parse）。
+message USCCParseRequest {
+  string code = 1;  // 18 位统一社会信用代码
+}
+
+// USCCParseResult - 统一社会信用代码解析结果。
+message USCCParseResult {
+  string code = 1;                            // 归一化后的 18 位统一社会信用代码
+  string registration_authority = 2;          // 登记管理部门代码（第 1 位）
+  string registration_authority_name = 3;     // 登记管理部门名称
+  string entity_type = 4;                     // 机构类别代码（第 2 位）
+  string entity_type_name = 5;                // 机构类别名称
+  string administrative_division_code = 6;    // 行政区划代码（第 3~8 位）
+  string administrative_division = 7;         // 行政区划名称
+  repeated string region_path = 8;            // 完整行政路径（省 → … → 县级）
+  string organization_code = 9;               // 组织机构代码（第 9~17 位）
+  string check_code = 10;                     // 校验码（第 18 位）
+}
+
+// USCCParseResponse - 统一社会信用代码解析响应。
+message USCCParseResponse {
+  USCCParseResult result = 1;
+  Receipt receipt = 2;
+}
+
+// IDCardValidateRequest - 身份证号校验请求（能力/动作固定为 id-card/validate）。
+message IDCardValidateRequest {
+  string id_card = 1;  // 18 位居民身份证号
+}
+
+// IDCardValidateResult - 身份证号校验结果（仅返回脱敏号码）。
+message IDCardValidateResult {
+  string masked = 1;  // 脱敏后的号码（前 3 后 4）
+  bool valid = 2;     // 是否合法
+  string reason = 3;  // 非法原因（合法时为空串）
+}
+
+// IDCardValidateResponse - 身份证号校验响应。
+message IDCardValidateResponse {
+  IDCardValidateResult result = 1;
+  Receipt receipt = 2;
+}
+
+// IDCardParseRequest - 身份证号解析请求（能力/动作固定为 id-card/parse）。
+message IDCardParseRequest {
+  string id_card = 1;  // 18 位居民身份证号
+}
+
+// IDCardParseResult - 身份证号解析结果（仅返回脱敏号码）。
+message IDCardParseResult {
+  string masked = 1;          // 脱敏后的号码
+  string birth_date = 2;      // 出生日期（YYYY-MM-DD）
+  int32 age = 3;              // 周岁年龄
+  string gender = 4;          // 性别：male / female
+  string gender_name = 5;     // 性别名称：男 / 女
+  string sequence_code = 6;   // 顺序码（第 15~17 位）
+  string check_code = 7;      // 校验码（第 18 位）
+  string region_code = 8;     // 户籍所在行政区划代码（前 6 位）
+  string region_name = 9;     // 行政区划名称
+  repeated string region_path = 10;  // 完整行政路径
+}
+
+// IDCardParseResponse - 身份证号解析响应。
+message IDCardParseResponse {
+  IDCardParseResult result = 1;
+  Receipt receipt = 2;
+}
+
+// PostcodeLookupRequest - 按邮编反查请求（能力/动作固定为 cn-postcode/lookup）。
+message PostcodeLookupRequest {
+  string postcode = 1;  // 6 位邮政编码
+}
+
+// PostcodeEntry - 行政区划与邮编对应条目。
+message PostcodeEntry {
+  string adcode = 1;    // 6 位行政区划代码（县级）
+  string province = 2;  // 省级名称
+  string city = 3;      // 地级市名称
+  string district = 4;  // 区县名称
+  string postcode = 5;  // 6 位邮政编码
+  string pinyin = 6;    // 区县拼音
+}
+
+// PostcodeLookupResult - 按邮编反查结果。
+message PostcodeLookupResult {
+  string postcode = 1;             // 查询的 6 位邮政编码
+  repeated PostcodeEntry regions = 2;  // 对应的省市区县列表
+}
+
+// PostcodeLookupResponse - 按邮编反查响应。
+message PostcodeLookupResponse {
+  PostcodeLookupResult result = 1;
+  Receipt receipt = 2;
+}
+
+// PostcodeAdcodeRequest - 按行政区划代码查邮编请求（能力/动作固定为 cn-postcode/adcode）。
+message PostcodeAdcodeRequest {
+  string adcode = 1;  // 6~12 位行政区划代码
+}
+
+// PostcodeAdcodeResponse - 按行政区划代码查邮编响应（result 即命中条目）。
+message PostcodeAdcodeResponse {
+  PostcodeEntry result = 1;
+  Receipt receipt = 2;
+}
+
+// PostcodeSearchRequest - 邮编关键词搜索请求（能力/动作固定为 cn-postcode/search）。
+message PostcodeSearchRequest {
+  string keyword = 1;  // 关键词（1~64 字）
+  int32 limit = 2;     // 返回条数（1~100；0 = 默认 20）
+}
+
+// PostcodeSearchResult - 邮编关键词搜索结果。
+message PostcodeSearchResult {
+  string keyword = 1;              // 搜索关键词原样回显
+  bool truncated = 2;              // 是否还有更多匹配
+  repeated PostcodeEntry entries = 3;  // 匹配条目列表
+}
+
+// PostcodeSearchResponse - 邮编关键词搜索响应。
+message PostcodeSearchResponse {
+  PostcodeSearchResult result = 1;
+  Receipt receipt = 2;
+}
+
+// LunarConvertRequest - 公农历互转请求（能力/动作固定为 cn-lunar/convert）。
+message LunarConvertRequest {
+  string date = 1;         // 公历日期（YYYY-MM-DD；非空时走公历转农历）
+  int32 lunar_year = 2;    // 农历年（农历转公历时必填）
+  int32 lunar_month = 3;   // 农历月（1~12）
+  int32 lunar_day = 4;     // 农历日（1~30）
+  bool is_leap_month = 5;  // 是否闰月
+}
+
+// LunarSolarInfo - 公历日期信息。
+message LunarSolarInfo {
+  string date = 1;          // 公历日期（YYYY-MM-DD）
+  int32 year = 2;           // 公历年
+  int32 month = 3;          // 公历月
+  int32 day = 4;            // 公历日
+  int32 weekday = 5;        // 星期（0=周日 … 6=周六）
+  string weekday_name = 6;  // 星期名称
+}
+
+// LunarInfo - 农历日期信息。
+message LunarInfo {
+  int32 year = 1;          // 农历年
+  int32 month = 2;         // 农历月
+  int32 day = 3;           // 农历日
+  string month_name = 4;   // 农历月名
+  string day_name = 5;     // 农历日名
+  bool is_leap_month = 6;  // 是否闰月
+  string year_gan_zhi = 7; // 农历年干支
+  string zodiac = 8;       // 生肖
+  string day_gan_zhi = 9;  // 日干支
+}
+
+// LunarConvertResult - 公农历互转结果。
+message LunarConvertResult {
+  LunarSolarInfo solar = 1;  // 公历日期信息
+  LunarInfo lunar = 2;       // 农历日期信息
+  string solar_term = 3;     // 当日节气名称（非节气日为空）
+}
+
+// LunarConvertResponse - 公农历互转响应。
+message LunarConvertResponse {
+  LunarConvertResult result = 1;
+  Receipt receipt = 2;
+}
+
+// LunarDayRequest - 单日农历详情请求（能力/动作固定为 cn-lunar/day）。
+message LunarDayRequest {
+  string date = 1;  // 公历日期（YYYY-MM-DD）
+}
+
+// LunarDayResult - 单日农历详情。
+message LunarDayResult {
+  LunarSolarInfo solar = 1;
+  LunarInfo lunar = 2;
+  string solar_term = 3;
+  repeated string lunar_festivals = 4;
+  repeated string solar_festivals = 5;
+}
+
+// LunarDayResponse - 单日农历详情响应。
+message LunarDayResponse {
+  LunarDayResult result = 1;
+  Receipt receipt = 2;
+}
+
+// LunarTermsRequest - 全年二十四节气请求（能力/动作固定为 cn-lunar/terms）。
+message LunarTermsRequest {
+  int32 year = 1;  // 公历年（1900 ~ 2100）
+}
+
+// LunarSolarTerm - 单个节气项。
+message LunarSolarTerm {
+  string name = 1;  // 节气名称
+  string date = 2;  // 公历日期（YYYY-MM-DD）
+}
+
+// LunarTermsResult - 全年二十四节气结果。
+message LunarTermsResult {
+  int32 year = 1;                    // 公历年
+  repeated LunarSolarTerm terms = 2; // 节气列表（小寒 → 冬至）
+}
+
+// LunarTermsResponse - 全年二十四节气响应。
+message LunarTermsResponse {
+  LunarTermsResult result = 1;
+  Receipt receipt = 2;
+}
+
+// CountryLookupRequest - 国家/地区代码查询请求（能力/动作固定为 country-info/lookup）。
+message CountryLookupRequest {
+  string code = 1;  // ISO alpha-2 / alpha-3 / 三位数字代码
+}
+
+// CountryInfo - 国家/地区基础信息。
+message CountryInfo {
+  string alpha2 = 1;              // ISO 3166-1 两位代码
+  string alpha3 = 2;              // ISO 3166-1 三位代码
+  string numeric = 3;             // ISO 3166-1 三位数字代码
+  string name = 4;                // 英文名称
+  string name_zh = 5;             // 中文名称
+  string native = 6;              // 本地名称
+  repeated string aliases = 7;    // 常用别名
+  string capital = 8;             // 首都
+  string continent = 9;           // 大洲代码
+  string continent_name = 10;     // 大洲中文名称
+  string phone_code = 11;         // 国际电话区号
+  repeated string currencies = 12;  // 货币代码列表
+  repeated string languages = 13;   // 官方语言代码列表
+}
+
+// CountryLookupResponse - 国家/地区代码查询响应（result 即命中条目）。
+message CountryLookupResponse {
+  CountryInfo result = 1;
+  Receipt receipt = 2;
+}
+
+// CountrySearchRequest - 国家/地区关键词搜索请求（能力/动作固定为 country-info/search）。
+message CountrySearchRequest {
+  string keyword = 1;  // 关键词（1~64 字）
+  int32 limit = 2;     // 返回条数（1~100；0 = 默认 20）
+}
+
+// CountrySearchResult - 国家/地区关键词搜索结果。
+message CountrySearchResult {
+  string keyword = 1;                 // 搜索关键词原样回显
+  int32 total = 2;                    // 命中总数
+  bool truncated = 3;                 // 是否还有更多匹配
+  repeated CountryInfo countries = 4; // 匹配条目列表
+}
+
+// CountrySearchResponse - 国家/地区关键词搜索响应。
+message CountrySearchResponse {
+  CountrySearchResult result = 1;
+  Receipt receipt = 2;
+}
+
+// CountryListRequest - 国家/地区大洲列表请求（能力/动作固定为 country-info/list）。
+message CountryListRequest {
+  string continent = 1;  // 大洲代码或中文大洲名（空 = 全部）
+}
+
+// CountryListResult - 国家/地区列表结果。
+message CountryListResult {
+  string continent = 1;               // 过滤的大洲代码（未过滤为空串）
+  int32 total = 2;                    // 返回条目总数
+  repeated CountryInfo countries = 3; // 国家/地区列表
+}
+
+// CountryListResponse - 国家/地区列表响应。
+message CountryListResponse {
+  CountryListResult result = 1;
+  Receipt receipt = 2;
+}
+
+// PhoneLookupRequest - 手机号归属地查询请求（能力/动作固定为 phone-locate/lookup）。
+message PhoneLookupRequest {
+  string phone = 1;  // 7 位号段或 11 位手机号（可带 +86/86 前缀与分隔符）
+}
+
+// PhoneLookupResult - 手机号归属地查询结果（仅返回脱敏号码）。
+message PhoneLookupResult {
+  string phone_masked = 1;  // 脱敏后的查询号码
+  string prefix = 2;        // 命中查询的 7 位号段
+  string province = 3;      // 归属省份
+  string city = 4;          // 归属城市
+  string zip_code = 5;      // 归属地邮政编码
+  string area_code = 6;     // 归属地区号
+  string carrier = 7;       // 运营商名称
+  int32 carrier_code = 8;   // 运营商编码
+}
+
+// PhoneLookupResponse - 手机号归属地查询响应。
+message PhoneLookupResponse {
+  PhoneLookupResult result = 1;
+  Receipt receipt = 2;
+}
+
+// SiteCheckRequest - 网站可用性与 TLS 检测请求（能力/动作固定为 site-check/check）。
+message SiteCheckRequest {
+  string url = 1;  // 公网 http/https 地址
+}
+
+// SiteTLSInfo - HTTPS 证书摘要信息。
+message SiteTLSInfo {
+  bool enabled = 1;         // 是否启用 TLS
+  bool valid = 2;           // 证书链、域名与有效期是否校验通过
+  string version = 3;       // TLS 协议版本
+  string issuer = 4;        // 证书签发者
+  string subject = 5;       // 证书主体
+  string expires_at = 6;    // 证书过期时间（RFC3339 UTC）
+  int32 days_remaining = 7; // 距离过期的剩余天数
+}
+
+// SiteCheckResult - 网站可用性与 TLS 检测结果。
+message SiteCheckResult {
+  string url = 1;                 // 请求的原始 URL
+  string final_url = 2;           // 跟随重定向后的最终 URL
+  bool ok = 3;                    // 网站是否可用（最终状态码 200~399）
+  int32 status_code = 4;          // HTTP 状态码
+  string status_text = 5;         // HTTP 状态码标准文本
+  int64 latency_ms = 6;           // 响应头耗时（毫秒）
+  repeated string redirects = 7;  // 跟随的重定向地址链
+  string content_type = 8;        // 响应 Content-Type
+  string server = 9;              // 响应 Server 头
+  int64 content_length = 10;      // 响应声明的正文长度
+  string protocol = 11;           // 响应协议
+  SiteTLSInfo tls = 12;           // HTTPS 证书信息（http 目标缺省）
+  string error = 13;              // 不可达/握手失败错误描述
+}
+
+// SiteCheckResponse - 网站可用性与 TLS 检测响应。
+message SiteCheckResponse {
+  SiteCheckResult result = 1;
+  Receipt receipt = 2;
+}
+
+// UAParseRequest - User-Agent 解析请求（能力/动作固定为 ua-parse/parse）。
+message UAParseRequest {
+  string ua = 1;  // User-Agent 字符串（1~2048 字）
+}
+
+// UABrowserInfo - 浏览器信息。
+message UABrowserInfo {
+  string name = 1;     // 浏览器名称
+  string version = 2;  // 浏览器版本
+}
+
+// UAOSInfo - 操作系统信息。
+message UAOSInfo {
+  string name = 1;     // 操作系统名称
+  string version = 2;  // 操作系统版本
+}
+
+// UAEngineInfo - 渲染引擎信息。
+message UAEngineInfo {
+  string name = 1;     // 引擎名称
+  string version = 2;  // 引擎版本
+}
+
+// UAParseResult - User-Agent 解析结果。
+message UAParseResult {
+  string ua = 1;                 // 原始 UA 字符串
+  UABrowserInfo browser = 2;     // 浏览器信息
+  UAOSInfo os = 3;               // 操作系统信息
+  UAEngineInfo engine = 4;       // 渲染引擎信息
+  string platform = 5;           // 平台/架构
+  bool mobile = 6;               // 是否移动设备
+  bool bot = 7;                  // 是否爬虫
+  string bot_name = 8;           // 爬虫名称
+  string model = 9;              // 设备型号
+  string localization = 10;      // 本地化语言标识
+}
+
+// UAParseResponse - User-Agent 解析响应。
+message UAParseResponse {
+  UAParseResult result = 1;
   Receipt receipt = 2;
 }

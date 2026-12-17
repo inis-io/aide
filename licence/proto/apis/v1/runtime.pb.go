@@ -3552,6 +3552,4197 @@ func (x *RegionSearchResponse) GetReceipt() *Receipt {
 	return nil
 }
 
+// WorkdayCheckRequest - 工作日单日判定请求（能力/动作固定为 cn-workday/check）。
+type WorkdayCheckRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"` // 查询日期（YYYY-MM-DD，2000 ~ 2100）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayCheckRequest) Reset() {
+	*x = WorkdayCheckRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayCheckRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayCheckRequest) ProtoMessage() {}
+
+func (x *WorkdayCheckRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayCheckRequest.ProtoReflect.Descriptor instead.
+func (*WorkdayCheckRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *WorkdayCheckRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+// WorkdayCheckResult - 工作日单日判定结果（与 HTTP data.result 字段一致）。
+type WorkdayCheckResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                             // 查询日期（YYYY-MM-DD）
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`                            // 所属年份
+	Weekday       int32                  `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`                      // 星期（0=周日 … 6=周六）
+	IsWorkday     bool                   `protobuf:"varint,4,opt,name=is_workday,json=isWorkday,proto3" json:"is_workday,omitempty"` // 是否工作日（调休上班日与未调休的周一至周五为 true）
+	IsHoliday     bool                   `protobuf:"varint,5,opt,name=is_holiday,json=isHoliday,proto3" json:"is_holiday,omitempty"` // 是否法定节假日放假日
+	IsWeekend     bool                   `protobuf:"varint,6,opt,name=is_weekend,json=isWeekend,proto3" json:"is_weekend,omitempty"` // 是否周六/周日
+	Name          string                 `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`                             // 节日名称（普通日期为空，调休上班日填对应节日名）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayCheckResult) Reset() {
+	*x = WorkdayCheckResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayCheckResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayCheckResult) ProtoMessage() {}
+
+func (x *WorkdayCheckResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayCheckResult.ProtoReflect.Descriptor instead.
+func (*WorkdayCheckResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *WorkdayCheckResult) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *WorkdayCheckResult) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *WorkdayCheckResult) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *WorkdayCheckResult) GetIsWorkday() bool {
+	if x != nil {
+		return x.IsWorkday
+	}
+	return false
+}
+
+func (x *WorkdayCheckResult) GetIsHoliday() bool {
+	if x != nil {
+		return x.IsHoliday
+	}
+	return false
+}
+
+func (x *WorkdayCheckResult) GetIsWeekend() bool {
+	if x != nil {
+		return x.IsWeekend
+	}
+	return false
+}
+
+func (x *WorkdayCheckResult) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// WorkdayCheckResponse - 工作日单日判定响应。
+type WorkdayCheckResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *WorkdayCheckResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayCheckResponse) Reset() {
+	*x = WorkdayCheckResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayCheckResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayCheckResponse) ProtoMessage() {}
+
+func (x *WorkdayCheckResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayCheckResponse.ProtoReflect.Descriptor instead.
+func (*WorkdayCheckResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *WorkdayCheckResponse) GetResult() *WorkdayCheckResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *WorkdayCheckResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// WorkdayNextRequest - 下一个工作日查询请求（能力/动作固定为 cn-workday/next）。
+type WorkdayNextRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                                   // 起始日期（YYYY-MM-DD）
+	IncludeSelf   bool                   `protobuf:"varint,2,opt,name=include_self,json=includeSelf,proto3" json:"include_self,omitempty"` // true = 当日为工作日时返回当日，默认 false
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayNextRequest) Reset() {
+	*x = WorkdayNextRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayNextRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayNextRequest) ProtoMessage() {}
+
+func (x *WorkdayNextRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayNextRequest.ProtoReflect.Descriptor instead.
+func (*WorkdayNextRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *WorkdayNextRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *WorkdayNextRequest) GetIncludeSelf() bool {
+	if x != nil {
+		return x.IncludeSelf
+	}
+	return false
+}
+
+// WorkdayNextResult - 下一个工作日查询结果。
+type WorkdayNextResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                               // 起始日期（YYYY-MM-DD）
+	ResultDate    string                 `protobuf:"bytes,2,opt,name=result_date,json=resultDate,proto3" json:"result_date,omitempty"` // 下一个工作日（YYYY-MM-DD）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayNextResult) Reset() {
+	*x = WorkdayNextResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayNextResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayNextResult) ProtoMessage() {}
+
+func (x *WorkdayNextResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayNextResult.ProtoReflect.Descriptor instead.
+func (*WorkdayNextResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *WorkdayNextResult) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *WorkdayNextResult) GetResultDate() string {
+	if x != nil {
+		return x.ResultDate
+	}
+	return ""
+}
+
+// WorkdayNextResponse - 下一个工作日查询响应。
+type WorkdayNextResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *WorkdayNextResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayNextResponse) Reset() {
+	*x = WorkdayNextResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayNextResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayNextResponse) ProtoMessage() {}
+
+func (x *WorkdayNextResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayNextResponse.ProtoReflect.Descriptor instead.
+func (*WorkdayNextResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *WorkdayNextResponse) GetResult() *WorkdayNextResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *WorkdayNextResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// WorkdayAddRequest - 工作日加减推算请求（能力/动作固定为 cn-workday/add）。
+type WorkdayAddRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`  // 起始日期（YYYY-MM-DD）
+	Days          int32                  `protobuf:"varint,2,opt,name=days,proto3" json:"days,omitempty"` // 工作日偏移（正数向后、负数向前，-3660 ~ 3660）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayAddRequest) Reset() {
+	*x = WorkdayAddRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayAddRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayAddRequest) ProtoMessage() {}
+
+func (x *WorkdayAddRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayAddRequest.ProtoReflect.Descriptor instead.
+func (*WorkdayAddRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *WorkdayAddRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *WorkdayAddRequest) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+// WorkdayAddResult - 工作日加减推算结果。
+type WorkdayAddResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                               // 起始日期（YYYY-MM-DD）
+	Days          int32                  `protobuf:"varint,2,opt,name=days,proto3" json:"days,omitempty"`                              // 工作日偏移
+	ResultDate    string                 `protobuf:"bytes,3,opt,name=result_date,json=resultDate,proto3" json:"result_date,omitempty"` // 推算结果日期（YYYY-MM-DD）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayAddResult) Reset() {
+	*x = WorkdayAddResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayAddResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayAddResult) ProtoMessage() {}
+
+func (x *WorkdayAddResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayAddResult.ProtoReflect.Descriptor instead.
+func (*WorkdayAddResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *WorkdayAddResult) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *WorkdayAddResult) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *WorkdayAddResult) GetResultDate() string {
+	if x != nil {
+		return x.ResultDate
+	}
+	return ""
+}
+
+// WorkdayAddResponse - 工作日加减推算响应。
+type WorkdayAddResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *WorkdayAddResult      `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayAddResponse) Reset() {
+	*x = WorkdayAddResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayAddResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayAddResponse) ProtoMessage() {}
+
+func (x *WorkdayAddResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayAddResponse.ProtoReflect.Descriptor instead.
+func (*WorkdayAddResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *WorkdayAddResponse) GetResult() *WorkdayAddResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *WorkdayAddResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// WorkdayDiffRequest - 工作日区间统计请求（能力/动作固定为 cn-workday/diff）。
+type WorkdayDiffRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StartDate     string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"` // 开始日期（YYYY-MM-DD）
+	EndDate       string                 `protobuf:"bytes,2,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`       // 结束日期（YYYY-MM-DD，须不早于 start_date）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayDiffRequest) Reset() {
+	*x = WorkdayDiffRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayDiffRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayDiffRequest) ProtoMessage() {}
+
+func (x *WorkdayDiffRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayDiffRequest.ProtoReflect.Descriptor instead.
+func (*WorkdayDiffRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *WorkdayDiffRequest) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *WorkdayDiffRequest) GetEndDate() string {
+	if x != nil {
+		return x.EndDate
+	}
+	return ""
+}
+
+// WorkdayDiffResult - 工作日区间统计结果（含首尾两天）。
+type WorkdayDiffResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StartDate     string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"` // 开始日期（YYYY-MM-DD）
+	EndDate       string                 `protobuf:"bytes,2,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`       // 结束日期（YYYY-MM-DD）
+	Days          int32                  `protobuf:"varint,3,opt,name=days,proto3" json:"days,omitempty"`                           // 区间自然日总数（含首尾）
+	Workdays      int32                  `protobuf:"varint,4,opt,name=workdays,proto3" json:"workdays,omitempty"`                   // 区间工作日数（含调休上班日）
+	RestDays      int32                  `protobuf:"varint,5,opt,name=rest_days,json=restDays,proto3" json:"rest_days,omitempty"`   // 区间休息日数
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayDiffResult) Reset() {
+	*x = WorkdayDiffResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayDiffResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayDiffResult) ProtoMessage() {}
+
+func (x *WorkdayDiffResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayDiffResult.ProtoReflect.Descriptor instead.
+func (*WorkdayDiffResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *WorkdayDiffResult) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *WorkdayDiffResult) GetEndDate() string {
+	if x != nil {
+		return x.EndDate
+	}
+	return ""
+}
+
+func (x *WorkdayDiffResult) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *WorkdayDiffResult) GetWorkdays() int32 {
+	if x != nil {
+		return x.Workdays
+	}
+	return 0
+}
+
+func (x *WorkdayDiffResult) GetRestDays() int32 {
+	if x != nil {
+		return x.RestDays
+	}
+	return 0
+}
+
+// WorkdayDiffResponse - 工作日区间统计响应。
+type WorkdayDiffResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *WorkdayDiffResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkdayDiffResponse) Reset() {
+	*x = WorkdayDiffResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkdayDiffResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkdayDiffResponse) ProtoMessage() {}
+
+func (x *WorkdayDiffResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkdayDiffResponse.ProtoReflect.Descriptor instead.
+func (*WorkdayDiffResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *WorkdayDiffResponse) GetResult() *WorkdayDiffResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *WorkdayDiffResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// USCCValidateRequest - 统一社会信用代码校验请求（能力/动作固定为 uscc-validate/validate）。
+type USCCValidateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 18 位统一社会信用代码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *USCCValidateRequest) Reset() {
+	*x = USCCValidateRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCValidateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCValidateRequest) ProtoMessage() {}
+
+func (x *USCCValidateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCValidateRequest.ProtoReflect.Descriptor instead.
+func (*USCCValidateRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *USCCValidateRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+// USCCValidateResult - 统一社会信用代码校验结果。
+type USCCValidateResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`     // 归一化后的代码（去空白并转大写）
+	Valid         bool                   `protobuf:"varint,2,opt,name=valid,proto3" json:"valid,omitempty"`  // 是否合法
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"` // 非法原因（合法时为空串）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *USCCValidateResult) Reset() {
+	*x = USCCValidateResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCValidateResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCValidateResult) ProtoMessage() {}
+
+func (x *USCCValidateResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCValidateResult.ProtoReflect.Descriptor instead.
+func (*USCCValidateResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *USCCValidateResult) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *USCCValidateResult) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *USCCValidateResult) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// USCCValidateResponse - 统一社会信用代码校验响应。
+type USCCValidateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *USCCValidateResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *USCCValidateResponse) Reset() {
+	*x = USCCValidateResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCValidateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCValidateResponse) ProtoMessage() {}
+
+func (x *USCCValidateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCValidateResponse.ProtoReflect.Descriptor instead.
+func (*USCCValidateResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *USCCValidateResponse) GetResult() *USCCValidateResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *USCCValidateResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// USCCParseRequest - 统一社会信用代码解析请求（能力/动作固定为 uscc-validate/parse）。
+type USCCParseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 18 位统一社会信用代码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *USCCParseRequest) Reset() {
+	*x = USCCParseRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCParseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCParseRequest) ProtoMessage() {}
+
+func (x *USCCParseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCParseRequest.ProtoReflect.Descriptor instead.
+func (*USCCParseRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *USCCParseRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+// USCCParseResult - 统一社会信用代码解析结果。
+type USCCParseResult struct {
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	Code                       string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`                                                                                 // 归一化后的 18 位统一社会信用代码
+	RegistrationAuthority      string                 `protobuf:"bytes,2,opt,name=registration_authority,json=registrationAuthority,proto3" json:"registration_authority,omitempty"`                  // 登记管理部门代码（第 1 位）
+	RegistrationAuthorityName  string                 `protobuf:"bytes,3,opt,name=registration_authority_name,json=registrationAuthorityName,proto3" json:"registration_authority_name,omitempty"`    // 登记管理部门名称
+	EntityType                 string                 `protobuf:"bytes,4,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`                                                   // 机构类别代码（第 2 位）
+	EntityTypeName             string                 `protobuf:"bytes,5,opt,name=entity_type_name,json=entityTypeName,proto3" json:"entity_type_name,omitempty"`                                     // 机构类别名称
+	AdministrativeDivisionCode string                 `protobuf:"bytes,6,opt,name=administrative_division_code,json=administrativeDivisionCode,proto3" json:"administrative_division_code,omitempty"` // 行政区划代码（第 3~8 位）
+	AdministrativeDivision     string                 `protobuf:"bytes,7,opt,name=administrative_division,json=administrativeDivision,proto3" json:"administrative_division,omitempty"`               // 行政区划名称
+	RegionPath                 []string               `protobuf:"bytes,8,rep,name=region_path,json=regionPath,proto3" json:"region_path,omitempty"`                                                   // 完整行政路径（省 → … → 县级）
+	OrganizationCode           string                 `protobuf:"bytes,9,opt,name=organization_code,json=organizationCode,proto3" json:"organization_code,omitempty"`                                 // 组织机构代码（第 9~17 位）
+	CheckCode                  string                 `protobuf:"bytes,10,opt,name=check_code,json=checkCode,proto3" json:"check_code,omitempty"`                                                     // 校验码（第 18 位）
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *USCCParseResult) Reset() {
+	*x = USCCParseResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCParseResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCParseResult) ProtoMessage() {}
+
+func (x *USCCParseResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCParseResult.ProtoReflect.Descriptor instead.
+func (*USCCParseResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *USCCParseResult) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetRegistrationAuthority() string {
+	if x != nil {
+		return x.RegistrationAuthority
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetRegistrationAuthorityName() string {
+	if x != nil {
+		return x.RegistrationAuthorityName
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetEntityTypeName() string {
+	if x != nil {
+		return x.EntityTypeName
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetAdministrativeDivisionCode() string {
+	if x != nil {
+		return x.AdministrativeDivisionCode
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetAdministrativeDivision() string {
+	if x != nil {
+		return x.AdministrativeDivision
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetRegionPath() []string {
+	if x != nil {
+		return x.RegionPath
+	}
+	return nil
+}
+
+func (x *USCCParseResult) GetOrganizationCode() string {
+	if x != nil {
+		return x.OrganizationCode
+	}
+	return ""
+}
+
+func (x *USCCParseResult) GetCheckCode() string {
+	if x != nil {
+		return x.CheckCode
+	}
+	return ""
+}
+
+// USCCParseResponse - 统一社会信用代码解析响应。
+type USCCParseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *USCCParseResult       `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *USCCParseResponse) Reset() {
+	*x = USCCParseResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *USCCParseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*USCCParseResponse) ProtoMessage() {}
+
+func (x *USCCParseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use USCCParseResponse.ProtoReflect.Descriptor instead.
+func (*USCCParseResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *USCCParseResponse) GetResult() *USCCParseResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *USCCParseResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// IDCardValidateRequest - 身份证号校验请求（能力/动作固定为 id-card/validate）。
+type IDCardValidateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IdCard        string                 `protobuf:"bytes,1,opt,name=id_card,json=idCard,proto3" json:"id_card,omitempty"` // 18 位居民身份证号
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardValidateRequest) Reset() {
+	*x = IDCardValidateRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardValidateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardValidateRequest) ProtoMessage() {}
+
+func (x *IDCardValidateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardValidateRequest.ProtoReflect.Descriptor instead.
+func (*IDCardValidateRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *IDCardValidateRequest) GetIdCard() string {
+	if x != nil {
+		return x.IdCard
+	}
+	return ""
+}
+
+// IDCardValidateResult - 身份证号校验结果（仅返回脱敏号码）。
+type IDCardValidateResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Masked        string                 `protobuf:"bytes,1,opt,name=masked,proto3" json:"masked,omitempty"` // 脱敏后的号码（前 3 后 4）
+	Valid         bool                   `protobuf:"varint,2,opt,name=valid,proto3" json:"valid,omitempty"`  // 是否合法
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"` // 非法原因（合法时为空串）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardValidateResult) Reset() {
+	*x = IDCardValidateResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardValidateResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardValidateResult) ProtoMessage() {}
+
+func (x *IDCardValidateResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardValidateResult.ProtoReflect.Descriptor instead.
+func (*IDCardValidateResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *IDCardValidateResult) GetMasked() string {
+	if x != nil {
+		return x.Masked
+	}
+	return ""
+}
+
+func (x *IDCardValidateResult) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *IDCardValidateResult) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// IDCardValidateResponse - 身份证号校验响应。
+type IDCardValidateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *IDCardValidateResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardValidateResponse) Reset() {
+	*x = IDCardValidateResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardValidateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardValidateResponse) ProtoMessage() {}
+
+func (x *IDCardValidateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardValidateResponse.ProtoReflect.Descriptor instead.
+func (*IDCardValidateResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *IDCardValidateResponse) GetResult() *IDCardValidateResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *IDCardValidateResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// IDCardParseRequest - 身份证号解析请求（能力/动作固定为 id-card/parse）。
+type IDCardParseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IdCard        string                 `protobuf:"bytes,1,opt,name=id_card,json=idCard,proto3" json:"id_card,omitempty"` // 18 位居民身份证号
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardParseRequest) Reset() {
+	*x = IDCardParseRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardParseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardParseRequest) ProtoMessage() {}
+
+func (x *IDCardParseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardParseRequest.ProtoReflect.Descriptor instead.
+func (*IDCardParseRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *IDCardParseRequest) GetIdCard() string {
+	if x != nil {
+		return x.IdCard
+	}
+	return ""
+}
+
+// IDCardParseResult - 身份证号解析结果（仅返回脱敏号码）。
+type IDCardParseResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Masked        string                 `protobuf:"bytes,1,opt,name=masked,proto3" json:"masked,omitempty"`                                 // 脱敏后的号码
+	BirthDate     string                 `protobuf:"bytes,2,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`          // 出生日期（YYYY-MM-DD）
+	Age           int32                  `protobuf:"varint,3,opt,name=age,proto3" json:"age,omitempty"`                                      // 周岁年龄
+	Gender        string                 `protobuf:"bytes,4,opt,name=gender,proto3" json:"gender,omitempty"`                                 // 性别：male / female
+	GenderName    string                 `protobuf:"bytes,5,opt,name=gender_name,json=genderName,proto3" json:"gender_name,omitempty"`       // 性别名称：男 / 女
+	SequenceCode  string                 `protobuf:"bytes,6,opt,name=sequence_code,json=sequenceCode,proto3" json:"sequence_code,omitempty"` // 顺序码（第 15~17 位）
+	CheckCode     string                 `protobuf:"bytes,7,opt,name=check_code,json=checkCode,proto3" json:"check_code,omitempty"`          // 校验码（第 18 位）
+	RegionCode    string                 `protobuf:"bytes,8,opt,name=region_code,json=regionCode,proto3" json:"region_code,omitempty"`       // 户籍所在行政区划代码（前 6 位）
+	RegionName    string                 `protobuf:"bytes,9,opt,name=region_name,json=regionName,proto3" json:"region_name,omitempty"`       // 行政区划名称
+	RegionPath    []string               `protobuf:"bytes,10,rep,name=region_path,json=regionPath,proto3" json:"region_path,omitempty"`      // 完整行政路径
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardParseResult) Reset() {
+	*x = IDCardParseResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardParseResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardParseResult) ProtoMessage() {}
+
+func (x *IDCardParseResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardParseResult.ProtoReflect.Descriptor instead.
+func (*IDCardParseResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *IDCardParseResult) GetMasked() string {
+	if x != nil {
+		return x.Masked
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetBirthDate() string {
+	if x != nil {
+		return x.BirthDate
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetAge() int32 {
+	if x != nil {
+		return x.Age
+	}
+	return 0
+}
+
+func (x *IDCardParseResult) GetGender() string {
+	if x != nil {
+		return x.Gender
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetGenderName() string {
+	if x != nil {
+		return x.GenderName
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetSequenceCode() string {
+	if x != nil {
+		return x.SequenceCode
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetCheckCode() string {
+	if x != nil {
+		return x.CheckCode
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetRegionCode() string {
+	if x != nil {
+		return x.RegionCode
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetRegionName() string {
+	if x != nil {
+		return x.RegionName
+	}
+	return ""
+}
+
+func (x *IDCardParseResult) GetRegionPath() []string {
+	if x != nil {
+		return x.RegionPath
+	}
+	return nil
+}
+
+// IDCardParseResponse - 身份证号解析响应。
+type IDCardParseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *IDCardParseResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IDCardParseResponse) Reset() {
+	*x = IDCardParseResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IDCardParseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IDCardParseResponse) ProtoMessage() {}
+
+func (x *IDCardParseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IDCardParseResponse.ProtoReflect.Descriptor instead.
+func (*IDCardParseResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *IDCardParseResponse) GetResult() *IDCardParseResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *IDCardParseResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// PostcodeLookupRequest - 按邮编反查请求（能力/动作固定为 cn-postcode/lookup）。
+type PostcodeLookupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Postcode      string                 `protobuf:"bytes,1,opt,name=postcode,proto3" json:"postcode,omitempty"` // 6 位邮政编码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeLookupRequest) Reset() {
+	*x = PostcodeLookupRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeLookupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeLookupRequest) ProtoMessage() {}
+
+func (x *PostcodeLookupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeLookupRequest.ProtoReflect.Descriptor instead.
+func (*PostcodeLookupRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *PostcodeLookupRequest) GetPostcode() string {
+	if x != nil {
+		return x.Postcode
+	}
+	return ""
+}
+
+// PostcodeEntry - 行政区划与邮编对应条目。
+type PostcodeEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Adcode        string                 `protobuf:"bytes,1,opt,name=adcode,proto3" json:"adcode,omitempty"`     // 6 位行政区划代码（县级）
+	Province      string                 `protobuf:"bytes,2,opt,name=province,proto3" json:"province,omitempty"` // 省级名称
+	City          string                 `protobuf:"bytes,3,opt,name=city,proto3" json:"city,omitempty"`         // 地级市名称
+	District      string                 `protobuf:"bytes,4,opt,name=district,proto3" json:"district,omitempty"` // 区县名称
+	Postcode      string                 `protobuf:"bytes,5,opt,name=postcode,proto3" json:"postcode,omitempty"` // 6 位邮政编码
+	Pinyin        string                 `protobuf:"bytes,6,opt,name=pinyin,proto3" json:"pinyin,omitempty"`     // 区县拼音
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeEntry) Reset() {
+	*x = PostcodeEntry{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeEntry) ProtoMessage() {}
+
+func (x *PostcodeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeEntry.ProtoReflect.Descriptor instead.
+func (*PostcodeEntry) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *PostcodeEntry) GetAdcode() string {
+	if x != nil {
+		return x.Adcode
+	}
+	return ""
+}
+
+func (x *PostcodeEntry) GetProvince() string {
+	if x != nil {
+		return x.Province
+	}
+	return ""
+}
+
+func (x *PostcodeEntry) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+func (x *PostcodeEntry) GetDistrict() string {
+	if x != nil {
+		return x.District
+	}
+	return ""
+}
+
+func (x *PostcodeEntry) GetPostcode() string {
+	if x != nil {
+		return x.Postcode
+	}
+	return ""
+}
+
+func (x *PostcodeEntry) GetPinyin() string {
+	if x != nil {
+		return x.Pinyin
+	}
+	return ""
+}
+
+// PostcodeLookupResult - 按邮编反查结果。
+type PostcodeLookupResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Postcode      string                 `protobuf:"bytes,1,opt,name=postcode,proto3" json:"postcode,omitempty"` // 查询的 6 位邮政编码
+	Regions       []*PostcodeEntry       `protobuf:"bytes,2,rep,name=regions,proto3" json:"regions,omitempty"`   // 对应的省市区县列表
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeLookupResult) Reset() {
+	*x = PostcodeLookupResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeLookupResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeLookupResult) ProtoMessage() {}
+
+func (x *PostcodeLookupResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeLookupResult.ProtoReflect.Descriptor instead.
+func (*PostcodeLookupResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *PostcodeLookupResult) GetPostcode() string {
+	if x != nil {
+		return x.Postcode
+	}
+	return ""
+}
+
+func (x *PostcodeLookupResult) GetRegions() []*PostcodeEntry {
+	if x != nil {
+		return x.Regions
+	}
+	return nil
+}
+
+// PostcodeLookupResponse - 按邮编反查响应。
+type PostcodeLookupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *PostcodeLookupResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeLookupResponse) Reset() {
+	*x = PostcodeLookupResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeLookupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeLookupResponse) ProtoMessage() {}
+
+func (x *PostcodeLookupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeLookupResponse.ProtoReflect.Descriptor instead.
+func (*PostcodeLookupResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *PostcodeLookupResponse) GetResult() *PostcodeLookupResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *PostcodeLookupResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// PostcodeAdcodeRequest - 按行政区划代码查邮编请求（能力/动作固定为 cn-postcode/adcode）。
+type PostcodeAdcodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Adcode        string                 `protobuf:"bytes,1,opt,name=adcode,proto3" json:"adcode,omitempty"` // 6~12 位行政区划代码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeAdcodeRequest) Reset() {
+	*x = PostcodeAdcodeRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeAdcodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeAdcodeRequest) ProtoMessage() {}
+
+func (x *PostcodeAdcodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeAdcodeRequest.ProtoReflect.Descriptor instead.
+func (*PostcodeAdcodeRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *PostcodeAdcodeRequest) GetAdcode() string {
+	if x != nil {
+		return x.Adcode
+	}
+	return ""
+}
+
+// PostcodeAdcodeResponse - 按行政区划代码查邮编响应（result 即命中条目）。
+type PostcodeAdcodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *PostcodeEntry         `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeAdcodeResponse) Reset() {
+	*x = PostcodeAdcodeResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeAdcodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeAdcodeResponse) ProtoMessage() {}
+
+func (x *PostcodeAdcodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeAdcodeResponse.ProtoReflect.Descriptor instead.
+func (*PostcodeAdcodeResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *PostcodeAdcodeResponse) GetResult() *PostcodeEntry {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *PostcodeAdcodeResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// PostcodeSearchRequest - 邮编关键词搜索请求（能力/动作固定为 cn-postcode/search）。
+type PostcodeSearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"` // 关键词（1~64 字）
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`    // 返回条数（1~100；0 = 默认 20）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeSearchRequest) Reset() {
+	*x = PostcodeSearchRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeSearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeSearchRequest) ProtoMessage() {}
+
+func (x *PostcodeSearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeSearchRequest.ProtoReflect.Descriptor instead.
+func (*PostcodeSearchRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *PostcodeSearchRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *PostcodeSearchRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// PostcodeSearchResult - 邮编关键词搜索结果。
+type PostcodeSearchResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`      // 搜索关键词原样回显
+	Truncated     bool                   `protobuf:"varint,2,opt,name=truncated,proto3" json:"truncated,omitempty"` // 是否还有更多匹配
+	Entries       []*PostcodeEntry       `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`      // 匹配条目列表
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeSearchResult) Reset() {
+	*x = PostcodeSearchResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeSearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeSearchResult) ProtoMessage() {}
+
+func (x *PostcodeSearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeSearchResult.ProtoReflect.Descriptor instead.
+func (*PostcodeSearchResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *PostcodeSearchResult) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *PostcodeSearchResult) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *PostcodeSearchResult) GetEntries() []*PostcodeEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+// PostcodeSearchResponse - 邮编关键词搜索响应。
+type PostcodeSearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *PostcodeSearchResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostcodeSearchResponse) Reset() {
+	*x = PostcodeSearchResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[86]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostcodeSearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostcodeSearchResponse) ProtoMessage() {}
+
+func (x *PostcodeSearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[86]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostcodeSearchResponse.ProtoReflect.Descriptor instead.
+func (*PostcodeSearchResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{86}
+}
+
+func (x *PostcodeSearchResponse) GetResult() *PostcodeSearchResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *PostcodeSearchResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// LunarConvertRequest - 公农历互转请求（能力/动作固定为 cn-lunar/convert）。
+type LunarConvertRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                                     // 公历日期（YYYY-MM-DD；非空时走公历转农历）
+	LunarYear     int32                  `protobuf:"varint,2,opt,name=lunar_year,json=lunarYear,proto3" json:"lunar_year,omitempty"`         // 农历年（农历转公历时必填）
+	LunarMonth    int32                  `protobuf:"varint,3,opt,name=lunar_month,json=lunarMonth,proto3" json:"lunar_month,omitempty"`      // 农历月（1~12）
+	LunarDay      int32                  `protobuf:"varint,4,opt,name=lunar_day,json=lunarDay,proto3" json:"lunar_day,omitempty"`            // 农历日（1~30）
+	IsLeapMonth   bool                   `protobuf:"varint,5,opt,name=is_leap_month,json=isLeapMonth,proto3" json:"is_leap_month,omitempty"` // 是否闰月
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarConvertRequest) Reset() {
+	*x = LunarConvertRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[87]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarConvertRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarConvertRequest) ProtoMessage() {}
+
+func (x *LunarConvertRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[87]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarConvertRequest.ProtoReflect.Descriptor instead.
+func (*LunarConvertRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{87}
+}
+
+func (x *LunarConvertRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *LunarConvertRequest) GetLunarYear() int32 {
+	if x != nil {
+		return x.LunarYear
+	}
+	return 0
+}
+
+func (x *LunarConvertRequest) GetLunarMonth() int32 {
+	if x != nil {
+		return x.LunarMonth
+	}
+	return 0
+}
+
+func (x *LunarConvertRequest) GetLunarDay() int32 {
+	if x != nil {
+		return x.LunarDay
+	}
+	return 0
+}
+
+func (x *LunarConvertRequest) GetIsLeapMonth() bool {
+	if x != nil {
+		return x.IsLeapMonth
+	}
+	return false
+}
+
+// LunarSolarInfo - 公历日期信息。
+type LunarSolarInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                                  // 公历日期（YYYY-MM-DD）
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`                                 // 公历年
+	Month         int32                  `protobuf:"varint,3,opt,name=month,proto3" json:"month,omitempty"`                               // 公历月
+	Day           int32                  `protobuf:"varint,4,opt,name=day,proto3" json:"day,omitempty"`                                   // 公历日
+	Weekday       int32                  `protobuf:"varint,5,opt,name=weekday,proto3" json:"weekday,omitempty"`                           // 星期（0=周日 … 6=周六）
+	WeekdayName   string                 `protobuf:"bytes,6,opt,name=weekday_name,json=weekdayName,proto3" json:"weekday_name,omitempty"` // 星期名称
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarSolarInfo) Reset() {
+	*x = LunarSolarInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[88]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarSolarInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarSolarInfo) ProtoMessage() {}
+
+func (x *LunarSolarInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[88]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarSolarInfo.ProtoReflect.Descriptor instead.
+func (*LunarSolarInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{88}
+}
+
+func (x *LunarSolarInfo) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *LunarSolarInfo) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *LunarSolarInfo) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+func (x *LunarSolarInfo) GetDay() int32 {
+	if x != nil {
+		return x.Day
+	}
+	return 0
+}
+
+func (x *LunarSolarInfo) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *LunarSolarInfo) GetWeekdayName() string {
+	if x != nil {
+		return x.WeekdayName
+	}
+	return ""
+}
+
+// LunarInfo - 农历日期信息。
+type LunarInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Year          int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`                                    // 农历年
+	Month         int32                  `protobuf:"varint,2,opt,name=month,proto3" json:"month,omitempty"`                                  // 农历月
+	Day           int32                  `protobuf:"varint,3,opt,name=day,proto3" json:"day,omitempty"`                                      // 农历日
+	MonthName     string                 `protobuf:"bytes,4,opt,name=month_name,json=monthName,proto3" json:"month_name,omitempty"`          // 农历月名
+	DayName       string                 `protobuf:"bytes,5,opt,name=day_name,json=dayName,proto3" json:"day_name,omitempty"`                // 农历日名
+	IsLeapMonth   bool                   `protobuf:"varint,6,opt,name=is_leap_month,json=isLeapMonth,proto3" json:"is_leap_month,omitempty"` // 是否闰月
+	YearGanZhi    string                 `protobuf:"bytes,7,opt,name=year_gan_zhi,json=yearGanZhi,proto3" json:"year_gan_zhi,omitempty"`     // 农历年干支
+	Zodiac        string                 `protobuf:"bytes,8,opt,name=zodiac,proto3" json:"zodiac,omitempty"`                                 // 生肖
+	DayGanZhi     string                 `protobuf:"bytes,9,opt,name=day_gan_zhi,json=dayGanZhi,proto3" json:"day_gan_zhi,omitempty"`        // 日干支
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarInfo) Reset() {
+	*x = LunarInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[89]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarInfo) ProtoMessage() {}
+
+func (x *LunarInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[89]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarInfo.ProtoReflect.Descriptor instead.
+func (*LunarInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{89}
+}
+
+func (x *LunarInfo) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *LunarInfo) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+func (x *LunarInfo) GetDay() int32 {
+	if x != nil {
+		return x.Day
+	}
+	return 0
+}
+
+func (x *LunarInfo) GetMonthName() string {
+	if x != nil {
+		return x.MonthName
+	}
+	return ""
+}
+
+func (x *LunarInfo) GetDayName() string {
+	if x != nil {
+		return x.DayName
+	}
+	return ""
+}
+
+func (x *LunarInfo) GetIsLeapMonth() bool {
+	if x != nil {
+		return x.IsLeapMonth
+	}
+	return false
+}
+
+func (x *LunarInfo) GetYearGanZhi() string {
+	if x != nil {
+		return x.YearGanZhi
+	}
+	return ""
+}
+
+func (x *LunarInfo) GetZodiac() string {
+	if x != nil {
+		return x.Zodiac
+	}
+	return ""
+}
+
+func (x *LunarInfo) GetDayGanZhi() string {
+	if x != nil {
+		return x.DayGanZhi
+	}
+	return ""
+}
+
+// LunarConvertResult - 公农历互转结果。
+type LunarConvertResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Solar         *LunarSolarInfo        `protobuf:"bytes,1,opt,name=solar,proto3" json:"solar,omitempty"`                          // 公历日期信息
+	Lunar         *LunarInfo             `protobuf:"bytes,2,opt,name=lunar,proto3" json:"lunar,omitempty"`                          // 农历日期信息
+	SolarTerm     string                 `protobuf:"bytes,3,opt,name=solar_term,json=solarTerm,proto3" json:"solar_term,omitempty"` // 当日节气名称（非节气日为空）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarConvertResult) Reset() {
+	*x = LunarConvertResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarConvertResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarConvertResult) ProtoMessage() {}
+
+func (x *LunarConvertResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarConvertResult.ProtoReflect.Descriptor instead.
+func (*LunarConvertResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{90}
+}
+
+func (x *LunarConvertResult) GetSolar() *LunarSolarInfo {
+	if x != nil {
+		return x.Solar
+	}
+	return nil
+}
+
+func (x *LunarConvertResult) GetLunar() *LunarInfo {
+	if x != nil {
+		return x.Lunar
+	}
+	return nil
+}
+
+func (x *LunarConvertResult) GetSolarTerm() string {
+	if x != nil {
+		return x.SolarTerm
+	}
+	return ""
+}
+
+// LunarConvertResponse - 公农历互转响应。
+type LunarConvertResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *LunarConvertResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarConvertResponse) Reset() {
+	*x = LunarConvertResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarConvertResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarConvertResponse) ProtoMessage() {}
+
+func (x *LunarConvertResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarConvertResponse.ProtoReflect.Descriptor instead.
+func (*LunarConvertResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *LunarConvertResponse) GetResult() *LunarConvertResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *LunarConvertResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// LunarDayRequest - 单日农历详情请求（能力/动作固定为 cn-lunar/day）。
+type LunarDayRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"` // 公历日期（YYYY-MM-DD）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarDayRequest) Reset() {
+	*x = LunarDayRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarDayRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarDayRequest) ProtoMessage() {}
+
+func (x *LunarDayRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarDayRequest.ProtoReflect.Descriptor instead.
+func (*LunarDayRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *LunarDayRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+// LunarDayResult - 单日农历详情。
+type LunarDayResult struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Solar          *LunarSolarInfo        `protobuf:"bytes,1,opt,name=solar,proto3" json:"solar,omitempty"`
+	Lunar          *LunarInfo             `protobuf:"bytes,2,opt,name=lunar,proto3" json:"lunar,omitempty"`
+	SolarTerm      string                 `protobuf:"bytes,3,opt,name=solar_term,json=solarTerm,proto3" json:"solar_term,omitempty"`
+	LunarFestivals []string               `protobuf:"bytes,4,rep,name=lunar_festivals,json=lunarFestivals,proto3" json:"lunar_festivals,omitempty"`
+	SolarFestivals []string               `protobuf:"bytes,5,rep,name=solar_festivals,json=solarFestivals,proto3" json:"solar_festivals,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *LunarDayResult) Reset() {
+	*x = LunarDayResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarDayResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarDayResult) ProtoMessage() {}
+
+func (x *LunarDayResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarDayResult.ProtoReflect.Descriptor instead.
+func (*LunarDayResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *LunarDayResult) GetSolar() *LunarSolarInfo {
+	if x != nil {
+		return x.Solar
+	}
+	return nil
+}
+
+func (x *LunarDayResult) GetLunar() *LunarInfo {
+	if x != nil {
+		return x.Lunar
+	}
+	return nil
+}
+
+func (x *LunarDayResult) GetSolarTerm() string {
+	if x != nil {
+		return x.SolarTerm
+	}
+	return ""
+}
+
+func (x *LunarDayResult) GetLunarFestivals() []string {
+	if x != nil {
+		return x.LunarFestivals
+	}
+	return nil
+}
+
+func (x *LunarDayResult) GetSolarFestivals() []string {
+	if x != nil {
+		return x.SolarFestivals
+	}
+	return nil
+}
+
+// LunarDayResponse - 单日农历详情响应。
+type LunarDayResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *LunarDayResult        `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarDayResponse) Reset() {
+	*x = LunarDayResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarDayResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarDayResponse) ProtoMessage() {}
+
+func (x *LunarDayResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarDayResponse.ProtoReflect.Descriptor instead.
+func (*LunarDayResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *LunarDayResponse) GetResult() *LunarDayResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *LunarDayResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// LunarTermsRequest - 全年二十四节气请求（能力/动作固定为 cn-lunar/terms）。
+type LunarTermsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Year          int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"` // 公历年（1900 ~ 2100）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarTermsRequest) Reset() {
+	*x = LunarTermsRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarTermsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarTermsRequest) ProtoMessage() {}
+
+func (x *LunarTermsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarTermsRequest.ProtoReflect.Descriptor instead.
+func (*LunarTermsRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{95}
+}
+
+func (x *LunarTermsRequest) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+// LunarSolarTerm - 单个节气项。
+type LunarSolarTerm struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"` // 节气名称
+	Date          string                 `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"` // 公历日期（YYYY-MM-DD）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarSolarTerm) Reset() {
+	*x = LunarSolarTerm{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarSolarTerm) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarSolarTerm) ProtoMessage() {}
+
+func (x *LunarSolarTerm) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarSolarTerm.ProtoReflect.Descriptor instead.
+func (*LunarSolarTerm) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *LunarSolarTerm) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *LunarSolarTerm) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+// LunarTermsResult - 全年二十四节气结果。
+type LunarTermsResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Year          int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`  // 公历年
+	Terms         []*LunarSolarTerm      `protobuf:"bytes,2,rep,name=terms,proto3" json:"terms,omitempty"` // 节气列表（小寒 → 冬至）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarTermsResult) Reset() {
+	*x = LunarTermsResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarTermsResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarTermsResult) ProtoMessage() {}
+
+func (x *LunarTermsResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarTermsResult.ProtoReflect.Descriptor instead.
+func (*LunarTermsResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{97}
+}
+
+func (x *LunarTermsResult) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *LunarTermsResult) GetTerms() []*LunarSolarTerm {
+	if x != nil {
+		return x.Terms
+	}
+	return nil
+}
+
+// LunarTermsResponse - 全年二十四节气响应。
+type LunarTermsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *LunarTermsResult      `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LunarTermsResponse) Reset() {
+	*x = LunarTermsResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[98]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LunarTermsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LunarTermsResponse) ProtoMessage() {}
+
+func (x *LunarTermsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[98]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LunarTermsResponse.ProtoReflect.Descriptor instead.
+func (*LunarTermsResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{98}
+}
+
+func (x *LunarTermsResponse) GetResult() *LunarTermsResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *LunarTermsResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// CountryLookupRequest - 国家/地区代码查询请求（能力/动作固定为 country-info/lookup）。
+type CountryLookupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // ISO alpha-2 / alpha-3 / 三位数字代码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryLookupRequest) Reset() {
+	*x = CountryLookupRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryLookupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryLookupRequest) ProtoMessage() {}
+
+func (x *CountryLookupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryLookupRequest.ProtoReflect.Descriptor instead.
+func (*CountryLookupRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{99}
+}
+
+func (x *CountryLookupRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+// CountryInfo - 国家/地区基础信息。
+type CountryInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Alpha2        string                 `protobuf:"bytes,1,opt,name=alpha2,proto3" json:"alpha2,omitempty"`                                     // ISO 3166-1 两位代码
+	Alpha3        string                 `protobuf:"bytes,2,opt,name=alpha3,proto3" json:"alpha3,omitempty"`                                     // ISO 3166-1 三位代码
+	Numeric       string                 `protobuf:"bytes,3,opt,name=numeric,proto3" json:"numeric,omitempty"`                                   // ISO 3166-1 三位数字代码
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                                         // 英文名称
+	NameZh        string                 `protobuf:"bytes,5,opt,name=name_zh,json=nameZh,proto3" json:"name_zh,omitempty"`                       // 中文名称
+	Native        string                 `protobuf:"bytes,6,opt,name=native,proto3" json:"native,omitempty"`                                     // 本地名称
+	Aliases       []string               `protobuf:"bytes,7,rep,name=aliases,proto3" json:"aliases,omitempty"`                                   // 常用别名
+	Capital       string                 `protobuf:"bytes,8,opt,name=capital,proto3" json:"capital,omitempty"`                                   // 首都
+	Continent     string                 `protobuf:"bytes,9,opt,name=continent,proto3" json:"continent,omitempty"`                               // 大洲代码
+	ContinentName string                 `protobuf:"bytes,10,opt,name=continent_name,json=continentName,proto3" json:"continent_name,omitempty"` // 大洲中文名称
+	PhoneCode     string                 `protobuf:"bytes,11,opt,name=phone_code,json=phoneCode,proto3" json:"phone_code,omitempty"`             // 国际电话区号
+	Currencies    []string               `protobuf:"bytes,12,rep,name=currencies,proto3" json:"currencies,omitempty"`                            // 货币代码列表
+	Languages     []string               `protobuf:"bytes,13,rep,name=languages,proto3" json:"languages,omitempty"`                              // 官方语言代码列表
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryInfo) Reset() {
+	*x = CountryInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryInfo) ProtoMessage() {}
+
+func (x *CountryInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryInfo.ProtoReflect.Descriptor instead.
+func (*CountryInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *CountryInfo) GetAlpha2() string {
+	if x != nil {
+		return x.Alpha2
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetAlpha3() string {
+	if x != nil {
+		return x.Alpha3
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetNumeric() string {
+	if x != nil {
+		return x.Numeric
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetNameZh() string {
+	if x != nil {
+		return x.NameZh
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetNative() string {
+	if x != nil {
+		return x.Native
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetAliases() []string {
+	if x != nil {
+		return x.Aliases
+	}
+	return nil
+}
+
+func (x *CountryInfo) GetCapital() string {
+	if x != nil {
+		return x.Capital
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetContinent() string {
+	if x != nil {
+		return x.Continent
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetContinentName() string {
+	if x != nil {
+		return x.ContinentName
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetPhoneCode() string {
+	if x != nil {
+		return x.PhoneCode
+	}
+	return ""
+}
+
+func (x *CountryInfo) GetCurrencies() []string {
+	if x != nil {
+		return x.Currencies
+	}
+	return nil
+}
+
+func (x *CountryInfo) GetLanguages() []string {
+	if x != nil {
+		return x.Languages
+	}
+	return nil
+}
+
+// CountryLookupResponse - 国家/地区代码查询响应（result 即命中条目）。
+type CountryLookupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *CountryInfo           `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryLookupResponse) Reset() {
+	*x = CountryLookupResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[101]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryLookupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryLookupResponse) ProtoMessage() {}
+
+func (x *CountryLookupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[101]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryLookupResponse.ProtoReflect.Descriptor instead.
+func (*CountryLookupResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{101}
+}
+
+func (x *CountryLookupResponse) GetResult() *CountryInfo {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *CountryLookupResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// CountrySearchRequest - 国家/地区关键词搜索请求（能力/动作固定为 country-info/search）。
+type CountrySearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"` // 关键词（1~64 字）
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`    // 返回条数（1~100；0 = 默认 20）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountrySearchRequest) Reset() {
+	*x = CountrySearchRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountrySearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountrySearchRequest) ProtoMessage() {}
+
+func (x *CountrySearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountrySearchRequest.ProtoReflect.Descriptor instead.
+func (*CountrySearchRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *CountrySearchRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *CountrySearchRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// CountrySearchResult - 国家/地区关键词搜索结果。
+type CountrySearchResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`      // 搜索关键词原样回显
+	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`         // 命中总数
+	Truncated     bool                   `protobuf:"varint,3,opt,name=truncated,proto3" json:"truncated,omitempty"` // 是否还有更多匹配
+	Countries     []*CountryInfo         `protobuf:"bytes,4,rep,name=countries,proto3" json:"countries,omitempty"`  // 匹配条目列表
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountrySearchResult) Reset() {
+	*x = CountrySearchResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountrySearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountrySearchResult) ProtoMessage() {}
+
+func (x *CountrySearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountrySearchResult.ProtoReflect.Descriptor instead.
+func (*CountrySearchResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{103}
+}
+
+func (x *CountrySearchResult) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *CountrySearchResult) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *CountrySearchResult) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *CountrySearchResult) GetCountries() []*CountryInfo {
+	if x != nil {
+		return x.Countries
+	}
+	return nil
+}
+
+// CountrySearchResponse - 国家/地区关键词搜索响应。
+type CountrySearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *CountrySearchResult   `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountrySearchResponse) Reset() {
+	*x = CountrySearchResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[104]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountrySearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountrySearchResponse) ProtoMessage() {}
+
+func (x *CountrySearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[104]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountrySearchResponse.ProtoReflect.Descriptor instead.
+func (*CountrySearchResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *CountrySearchResponse) GetResult() *CountrySearchResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *CountrySearchResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// CountryListRequest - 国家/地区大洲列表请求（能力/动作固定为 country-info/list）。
+type CountryListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Continent     string                 `protobuf:"bytes,1,opt,name=continent,proto3" json:"continent,omitempty"` // 大洲代码或中文大洲名（空 = 全部）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryListRequest) Reset() {
+	*x = CountryListRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[105]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryListRequest) ProtoMessage() {}
+
+func (x *CountryListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[105]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryListRequest.ProtoReflect.Descriptor instead.
+func (*CountryListRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *CountryListRequest) GetContinent() string {
+	if x != nil {
+		return x.Continent
+	}
+	return ""
+}
+
+// CountryListResult - 国家/地区列表结果。
+type CountryListResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Continent     string                 `protobuf:"bytes,1,opt,name=continent,proto3" json:"continent,omitempty"` // 过滤的大洲代码（未过滤为空串）
+	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`        // 返回条目总数
+	Countries     []*CountryInfo         `protobuf:"bytes,3,rep,name=countries,proto3" json:"countries,omitempty"` // 国家/地区列表
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryListResult) Reset() {
+	*x = CountryListResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[106]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryListResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryListResult) ProtoMessage() {}
+
+func (x *CountryListResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[106]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryListResult.ProtoReflect.Descriptor instead.
+func (*CountryListResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{106}
+}
+
+func (x *CountryListResult) GetContinent() string {
+	if x != nil {
+		return x.Continent
+	}
+	return ""
+}
+
+func (x *CountryListResult) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *CountryListResult) GetCountries() []*CountryInfo {
+	if x != nil {
+		return x.Countries
+	}
+	return nil
+}
+
+// CountryListResponse - 国家/地区列表响应。
+type CountryListResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *CountryListResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryListResponse) Reset() {
+	*x = CountryListResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[107]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryListResponse) ProtoMessage() {}
+
+func (x *CountryListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[107]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryListResponse.ProtoReflect.Descriptor instead.
+func (*CountryListResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{107}
+}
+
+func (x *CountryListResponse) GetResult() *CountryListResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *CountryListResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// PhoneLookupRequest - 手机号归属地查询请求（能力/动作固定为 phone-locate/lookup）。
+type PhoneLookupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Phone         string                 `protobuf:"bytes,1,opt,name=phone,proto3" json:"phone,omitempty"` // 7 位号段或 11 位手机号（可带 +86/86 前缀与分隔符）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PhoneLookupRequest) Reset() {
+	*x = PhoneLookupRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[108]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PhoneLookupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PhoneLookupRequest) ProtoMessage() {}
+
+func (x *PhoneLookupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[108]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PhoneLookupRequest.ProtoReflect.Descriptor instead.
+func (*PhoneLookupRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{108}
+}
+
+func (x *PhoneLookupRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+// PhoneLookupResult - 手机号归属地查询结果（仅返回脱敏号码）。
+type PhoneLookupResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PhoneMasked   string                 `protobuf:"bytes,1,opt,name=phone_masked,json=phoneMasked,proto3" json:"phone_masked,omitempty"`  // 脱敏后的查询号码
+	Prefix        string                 `protobuf:"bytes,2,opt,name=prefix,proto3" json:"prefix,omitempty"`                               // 命中查询的 7 位号段
+	Province      string                 `protobuf:"bytes,3,opt,name=province,proto3" json:"province,omitempty"`                           // 归属省份
+	City          string                 `protobuf:"bytes,4,opt,name=city,proto3" json:"city,omitempty"`                                   // 归属城市
+	ZipCode       string                 `protobuf:"bytes,5,opt,name=zip_code,json=zipCode,proto3" json:"zip_code,omitempty"`              // 归属地邮政编码
+	AreaCode      string                 `protobuf:"bytes,6,opt,name=area_code,json=areaCode,proto3" json:"area_code,omitempty"`           // 归属地区号
+	Carrier       string                 `protobuf:"bytes,7,opt,name=carrier,proto3" json:"carrier,omitempty"`                             // 运营商名称
+	CarrierCode   int32                  `protobuf:"varint,8,opt,name=carrier_code,json=carrierCode,proto3" json:"carrier_code,omitempty"` // 运营商编码
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PhoneLookupResult) Reset() {
+	*x = PhoneLookupResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[109]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PhoneLookupResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PhoneLookupResult) ProtoMessage() {}
+
+func (x *PhoneLookupResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[109]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PhoneLookupResult.ProtoReflect.Descriptor instead.
+func (*PhoneLookupResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{109}
+}
+
+func (x *PhoneLookupResult) GetPhoneMasked() string {
+	if x != nil {
+		return x.PhoneMasked
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetProvince() string {
+	if x != nil {
+		return x.Province
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetZipCode() string {
+	if x != nil {
+		return x.ZipCode
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetAreaCode() string {
+	if x != nil {
+		return x.AreaCode
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetCarrier() string {
+	if x != nil {
+		return x.Carrier
+	}
+	return ""
+}
+
+func (x *PhoneLookupResult) GetCarrierCode() int32 {
+	if x != nil {
+		return x.CarrierCode
+	}
+	return 0
+}
+
+// PhoneLookupResponse - 手机号归属地查询响应。
+type PhoneLookupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *PhoneLookupResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PhoneLookupResponse) Reset() {
+	*x = PhoneLookupResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[110]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PhoneLookupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PhoneLookupResponse) ProtoMessage() {}
+
+func (x *PhoneLookupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[110]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PhoneLookupResponse.ProtoReflect.Descriptor instead.
+func (*PhoneLookupResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{110}
+}
+
+func (x *PhoneLookupResponse) GetResult() *PhoneLookupResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *PhoneLookupResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// SiteCheckRequest - 网站可用性与 TLS 检测请求（能力/动作固定为 site-check/check）。
+type SiteCheckRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"` // 公网 http/https 地址
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteCheckRequest) Reset() {
+	*x = SiteCheckRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[111]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteCheckRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteCheckRequest) ProtoMessage() {}
+
+func (x *SiteCheckRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[111]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteCheckRequest.ProtoReflect.Descriptor instead.
+func (*SiteCheckRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{111}
+}
+
+func (x *SiteCheckRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+// SiteTLSInfo - HTTPS 证书摘要信息。
+type SiteTLSInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`                                  // 是否启用 TLS
+	Valid         bool                   `protobuf:"varint,2,opt,name=valid,proto3" json:"valid,omitempty"`                                      // 证书链、域名与有效期是否校验通过
+	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`                                   // TLS 协议版本
+	Issuer        string                 `protobuf:"bytes,4,opt,name=issuer,proto3" json:"issuer,omitempty"`                                     // 证书签发者
+	Subject       string                 `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`                                   // 证书主体
+	ExpiresAt     string                 `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`              // 证书过期时间（RFC3339 UTC）
+	DaysRemaining int32                  `protobuf:"varint,7,opt,name=days_remaining,json=daysRemaining,proto3" json:"days_remaining,omitempty"` // 距离过期的剩余天数
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteTLSInfo) Reset() {
+	*x = SiteTLSInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteTLSInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteTLSInfo) ProtoMessage() {}
+
+func (x *SiteTLSInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteTLSInfo.ProtoReflect.Descriptor instead.
+func (*SiteTLSInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *SiteTLSInfo) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *SiteTLSInfo) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *SiteTLSInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *SiteTLSInfo) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *SiteTLSInfo) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *SiteTLSInfo) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+func (x *SiteTLSInfo) GetDaysRemaining() int32 {
+	if x != nil {
+		return x.DaysRemaining
+	}
+	return 0
+}
+
+// SiteCheckResult - 网站可用性与 TLS 检测结果。
+type SiteCheckResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`                                            // 请求的原始 URL
+	FinalUrl      string                 `protobuf:"bytes,2,opt,name=final_url,json=finalUrl,proto3" json:"final_url,omitempty"`                  // 跟随重定向后的最终 URL
+	Ok            bool                   `protobuf:"varint,3,opt,name=ok,proto3" json:"ok,omitempty"`                                             // 网站是否可用（最终状态码 200~399）
+	StatusCode    int32                  `protobuf:"varint,4,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`           // HTTP 状态码
+	StatusText    string                 `protobuf:"bytes,5,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`            // HTTP 状态码标准文本
+	LatencyMs     int64                  `protobuf:"varint,6,opt,name=latency_ms,json=latencyMs,proto3" json:"latency_ms,omitempty"`              // 响应头耗时（毫秒）
+	Redirects     []string               `protobuf:"bytes,7,rep,name=redirects,proto3" json:"redirects,omitempty"`                                // 跟随的重定向地址链
+	ContentType   string                 `protobuf:"bytes,8,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`         // 响应 Content-Type
+	Server        string                 `protobuf:"bytes,9,opt,name=server,proto3" json:"server,omitempty"`                                      // 响应 Server 头
+	ContentLength int64                  `protobuf:"varint,10,opt,name=content_length,json=contentLength,proto3" json:"content_length,omitempty"` // 响应声明的正文长度
+	Protocol      string                 `protobuf:"bytes,11,opt,name=protocol,proto3" json:"protocol,omitempty"`                                 // 响应协议
+	Tls           *SiteTLSInfo           `protobuf:"bytes,12,opt,name=tls,proto3" json:"tls,omitempty"`                                           // HTTPS 证书信息（http 目标缺省）
+	Error         string                 `protobuf:"bytes,13,opt,name=error,proto3" json:"error,omitempty"`                                       // 不可达/握手失败错误描述
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteCheckResult) Reset() {
+	*x = SiteCheckResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[113]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteCheckResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteCheckResult) ProtoMessage() {}
+
+func (x *SiteCheckResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[113]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteCheckResult.ProtoReflect.Descriptor instead.
+func (*SiteCheckResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{113}
+}
+
+func (x *SiteCheckResult) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetFinalUrl() string {
+	if x != nil {
+		return x.FinalUrl
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *SiteCheckResult) GetStatusCode() int32 {
+	if x != nil {
+		return x.StatusCode
+	}
+	return 0
+}
+
+func (x *SiteCheckResult) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetLatencyMs() int64 {
+	if x != nil {
+		return x.LatencyMs
+	}
+	return 0
+}
+
+func (x *SiteCheckResult) GetRedirects() []string {
+	if x != nil {
+		return x.Redirects
+	}
+	return nil
+}
+
+func (x *SiteCheckResult) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetServer() string {
+	if x != nil {
+		return x.Server
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetContentLength() int64 {
+	if x != nil {
+		return x.ContentLength
+	}
+	return 0
+}
+
+func (x *SiteCheckResult) GetProtocol() string {
+	if x != nil {
+		return x.Protocol
+	}
+	return ""
+}
+
+func (x *SiteCheckResult) GetTls() *SiteTLSInfo {
+	if x != nil {
+		return x.Tls
+	}
+	return nil
+}
+
+func (x *SiteCheckResult) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+// SiteCheckResponse - 网站可用性与 TLS 检测响应。
+type SiteCheckResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *SiteCheckResult       `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteCheckResponse) Reset() {
+	*x = SiteCheckResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[114]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteCheckResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteCheckResponse) ProtoMessage() {}
+
+func (x *SiteCheckResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[114]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteCheckResponse.ProtoReflect.Descriptor instead.
+func (*SiteCheckResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{114}
+}
+
+func (x *SiteCheckResponse) GetResult() *SiteCheckResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *SiteCheckResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// UAParseRequest - User-Agent 解析请求（能力/动作固定为 ua-parse/parse）。
+type UAParseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ua            string                 `protobuf:"bytes,1,opt,name=ua,proto3" json:"ua,omitempty"` // User-Agent 字符串（1~2048 字）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UAParseRequest) Reset() {
+	*x = UAParseRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UAParseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UAParseRequest) ProtoMessage() {}
+
+func (x *UAParseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UAParseRequest.ProtoReflect.Descriptor instead.
+func (*UAParseRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *UAParseRequest) GetUa() string {
+	if x != nil {
+		return x.Ua
+	}
+	return ""
+}
+
+// UABrowserInfo - 浏览器信息。
+type UABrowserInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`       // 浏览器名称
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"` // 浏览器版本
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UABrowserInfo) Reset() {
+	*x = UABrowserInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UABrowserInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UABrowserInfo) ProtoMessage() {}
+
+func (x *UABrowserInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UABrowserInfo.ProtoReflect.Descriptor instead.
+func (*UABrowserInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *UABrowserInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UABrowserInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+// UAOSInfo - 操作系统信息。
+type UAOSInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`       // 操作系统名称
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"` // 操作系统版本
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UAOSInfo) Reset() {
+	*x = UAOSInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UAOSInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UAOSInfo) ProtoMessage() {}
+
+func (x *UAOSInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UAOSInfo.ProtoReflect.Descriptor instead.
+func (*UAOSInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *UAOSInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UAOSInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+// UAEngineInfo - 渲染引擎信息。
+type UAEngineInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`       // 引擎名称
+	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"` // 引擎版本
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UAEngineInfo) Reset() {
+	*x = UAEngineInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UAEngineInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UAEngineInfo) ProtoMessage() {}
+
+func (x *UAEngineInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UAEngineInfo.ProtoReflect.Descriptor instead.
+func (*UAEngineInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *UAEngineInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UAEngineInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+// UAParseResult - User-Agent 解析结果。
+type UAParseResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ua            string                 `protobuf:"bytes,1,opt,name=ua,proto3" json:"ua,omitempty"`                          // 原始 UA 字符串
+	Browser       *UABrowserInfo         `protobuf:"bytes,2,opt,name=browser,proto3" json:"browser,omitempty"`                // 浏览器信息
+	Os            *UAOSInfo              `protobuf:"bytes,3,opt,name=os,proto3" json:"os,omitempty"`                          // 操作系统信息
+	Engine        *UAEngineInfo          `protobuf:"bytes,4,opt,name=engine,proto3" json:"engine,omitempty"`                  // 渲染引擎信息
+	Platform      string                 `protobuf:"bytes,5,opt,name=platform,proto3" json:"platform,omitempty"`              // 平台/架构
+	Mobile        bool                   `protobuf:"varint,6,opt,name=mobile,proto3" json:"mobile,omitempty"`                 // 是否移动设备
+	Bot           bool                   `protobuf:"varint,7,opt,name=bot,proto3" json:"bot,omitempty"`                       // 是否爬虫
+	BotName       string                 `protobuf:"bytes,8,opt,name=bot_name,json=botName,proto3" json:"bot_name,omitempty"` // 爬虫名称
+	Model         string                 `protobuf:"bytes,9,opt,name=model,proto3" json:"model,omitempty"`                    // 设备型号
+	Localization  string                 `protobuf:"bytes,10,opt,name=localization,proto3" json:"localization,omitempty"`     // 本地化语言标识
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UAParseResult) Reset() {
+	*x = UAParseResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UAParseResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UAParseResult) ProtoMessage() {}
+
+func (x *UAParseResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UAParseResult.ProtoReflect.Descriptor instead.
+func (*UAParseResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *UAParseResult) GetUa() string {
+	if x != nil {
+		return x.Ua
+	}
+	return ""
+}
+
+func (x *UAParseResult) GetBrowser() *UABrowserInfo {
+	if x != nil {
+		return x.Browser
+	}
+	return nil
+}
+
+func (x *UAParseResult) GetOs() *UAOSInfo {
+	if x != nil {
+		return x.Os
+	}
+	return nil
+}
+
+func (x *UAParseResult) GetEngine() *UAEngineInfo {
+	if x != nil {
+		return x.Engine
+	}
+	return nil
+}
+
+func (x *UAParseResult) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *UAParseResult) GetMobile() bool {
+	if x != nil {
+		return x.Mobile
+	}
+	return false
+}
+
+func (x *UAParseResult) GetBot() bool {
+	if x != nil {
+		return x.Bot
+	}
+	return false
+}
+
+func (x *UAParseResult) GetBotName() string {
+	if x != nil {
+		return x.BotName
+	}
+	return ""
+}
+
+func (x *UAParseResult) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *UAParseResult) GetLocalization() string {
+	if x != nil {
+		return x.Localization
+	}
+	return ""
+}
+
+// UAParseResponse - User-Agent 解析响应。
+type UAParseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *UAParseResult         `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UAParseResponse) Reset() {
+	*x = UAParseResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[120]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UAParseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UAParseResponse) ProtoMessage() {}
+
+func (x *UAParseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[120]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UAParseResponse.ProtoReflect.Descriptor instead.
+func (*UAParseResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{120}
+}
+
+func (x *UAParseResponse) GetResult() *UAParseResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *UAParseResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -3842,7 +8033,322 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\aregions\x18\x04 \x03(\v2\x1c.licenhub.apis.v1.RegionViewR\aregions\"\x89\x01\n" +
 	"\x14RegionSearchResponse\x12<\n" +
 	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.RegionSearchResultR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\x81\v\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\")\n" +
+	"\x13WorkdayCheckRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\"\xc7\x01\n" +
+	"\x12WorkdayCheckResult\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x18\n" +
+	"\aweekday\x18\x03 \x01(\x05R\aweekday\x12\x1d\n" +
+	"\n" +
+	"is_workday\x18\x04 \x01(\bR\tisWorkday\x12\x1d\n" +
+	"\n" +
+	"is_holiday\x18\x05 \x01(\bR\tisHoliday\x12\x1d\n" +
+	"\n" +
+	"is_weekend\x18\x06 \x01(\bR\tisWeekend\x12\x12\n" +
+	"\x04name\x18\a \x01(\tR\x04name\"\x89\x01\n" +
+	"\x14WorkdayCheckResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.WorkdayCheckResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"K\n" +
+	"\x12WorkdayNextRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12!\n" +
+	"\finclude_self\x18\x02 \x01(\bR\vincludeSelf\"H\n" +
+	"\x11WorkdayNextResult\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x1f\n" +
+	"\vresult_date\x18\x02 \x01(\tR\n" +
+	"resultDate\"\x87\x01\n" +
+	"\x13WorkdayNextResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.WorkdayNextResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\";\n" +
+	"\x11WorkdayAddRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04days\x18\x02 \x01(\x05R\x04days\"[\n" +
+	"\x10WorkdayAddResult\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04days\x18\x02 \x01(\x05R\x04days\x12\x1f\n" +
+	"\vresult_date\x18\x03 \x01(\tR\n" +
+	"resultDate\"\x85\x01\n" +
+	"\x12WorkdayAddResponse\x12:\n" +
+	"\x06result\x18\x01 \x01(\v2\".licenhub.apis.v1.WorkdayAddResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"N\n" +
+	"\x12WorkdayDiffRequest\x12\x1d\n" +
+	"\n" +
+	"start_date\x18\x01 \x01(\tR\tstartDate\x12\x19\n" +
+	"\bend_date\x18\x02 \x01(\tR\aendDate\"\x9a\x01\n" +
+	"\x11WorkdayDiffResult\x12\x1d\n" +
+	"\n" +
+	"start_date\x18\x01 \x01(\tR\tstartDate\x12\x19\n" +
+	"\bend_date\x18\x02 \x01(\tR\aendDate\x12\x12\n" +
+	"\x04days\x18\x03 \x01(\x05R\x04days\x12\x1a\n" +
+	"\bworkdays\x18\x04 \x01(\x05R\bworkdays\x12\x1b\n" +
+	"\trest_days\x18\x05 \x01(\x05R\brestDays\"\x87\x01\n" +
+	"\x13WorkdayDiffResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.WorkdayDiffResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\")\n" +
+	"\x13USCCValidateRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"V\n" +
+	"\x12USCCValidateResult\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
+	"\x05valid\x18\x02 \x01(\bR\x05valid\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x89\x01\n" +
+	"\x14USCCValidateResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.USCCValidateResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"&\n" +
+	"\x10USCCParseRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\xcf\x03\n" +
+	"\x0fUSCCParseResult\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x125\n" +
+	"\x16registration_authority\x18\x02 \x01(\tR\x15registrationAuthority\x12>\n" +
+	"\x1bregistration_authority_name\x18\x03 \x01(\tR\x19registrationAuthorityName\x12\x1f\n" +
+	"\ventity_type\x18\x04 \x01(\tR\n" +
+	"entityType\x12(\n" +
+	"\x10entity_type_name\x18\x05 \x01(\tR\x0eentityTypeName\x12@\n" +
+	"\x1cadministrative_division_code\x18\x06 \x01(\tR\x1aadministrativeDivisionCode\x127\n" +
+	"\x17administrative_division\x18\a \x01(\tR\x16administrativeDivision\x12\x1f\n" +
+	"\vregion_path\x18\b \x03(\tR\n" +
+	"regionPath\x12+\n" +
+	"\x11organization_code\x18\t \x01(\tR\x10organizationCode\x12\x1d\n" +
+	"\n" +
+	"check_code\x18\n" +
+	" \x01(\tR\tcheckCode\"\x83\x01\n" +
+	"\x11USCCParseResponse\x129\n" +
+	"\x06result\x18\x01 \x01(\v2!.licenhub.apis.v1.USCCParseResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"0\n" +
+	"\x15IDCardValidateRequest\x12\x17\n" +
+	"\aid_card\x18\x01 \x01(\tR\x06idCard\"\\\n" +
+	"\x14IDCardValidateResult\x12\x16\n" +
+	"\x06masked\x18\x01 \x01(\tR\x06masked\x12\x14\n" +
+	"\x05valid\x18\x02 \x01(\bR\x05valid\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x8d\x01\n" +
+	"\x16IDCardValidateResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.IDCardValidateResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"-\n" +
+	"\x12IDCardParseRequest\x12\x17\n" +
+	"\aid_card\x18\x01 \x01(\tR\x06idCard\"\xbc\x02\n" +
+	"\x11IDCardParseResult\x12\x16\n" +
+	"\x06masked\x18\x01 \x01(\tR\x06masked\x12\x1d\n" +
+	"\n" +
+	"birth_date\x18\x02 \x01(\tR\tbirthDate\x12\x10\n" +
+	"\x03age\x18\x03 \x01(\x05R\x03age\x12\x16\n" +
+	"\x06gender\x18\x04 \x01(\tR\x06gender\x12\x1f\n" +
+	"\vgender_name\x18\x05 \x01(\tR\n" +
+	"genderName\x12#\n" +
+	"\rsequence_code\x18\x06 \x01(\tR\fsequenceCode\x12\x1d\n" +
+	"\n" +
+	"check_code\x18\a \x01(\tR\tcheckCode\x12\x1f\n" +
+	"\vregion_code\x18\b \x01(\tR\n" +
+	"regionCode\x12\x1f\n" +
+	"\vregion_name\x18\t \x01(\tR\n" +
+	"regionName\x12\x1f\n" +
+	"\vregion_path\x18\n" +
+	" \x03(\tR\n" +
+	"regionPath\"\x87\x01\n" +
+	"\x13IDCardParseResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.IDCardParseResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"3\n" +
+	"\x15PostcodeLookupRequest\x12\x1a\n" +
+	"\bpostcode\x18\x01 \x01(\tR\bpostcode\"\xa7\x01\n" +
+	"\rPostcodeEntry\x12\x16\n" +
+	"\x06adcode\x18\x01 \x01(\tR\x06adcode\x12\x1a\n" +
+	"\bprovince\x18\x02 \x01(\tR\bprovince\x12\x12\n" +
+	"\x04city\x18\x03 \x01(\tR\x04city\x12\x1a\n" +
+	"\bdistrict\x18\x04 \x01(\tR\bdistrict\x12\x1a\n" +
+	"\bpostcode\x18\x05 \x01(\tR\bpostcode\x12\x16\n" +
+	"\x06pinyin\x18\x06 \x01(\tR\x06pinyin\"m\n" +
+	"\x14PostcodeLookupResult\x12\x1a\n" +
+	"\bpostcode\x18\x01 \x01(\tR\bpostcode\x129\n" +
+	"\aregions\x18\x02 \x03(\v2\x1f.licenhub.apis.v1.PostcodeEntryR\aregions\"\x8d\x01\n" +
+	"\x16PostcodeLookupResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.PostcodeLookupResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"/\n" +
+	"\x15PostcodeAdcodeRequest\x12\x16\n" +
+	"\x06adcode\x18\x01 \x01(\tR\x06adcode\"\x86\x01\n" +
+	"\x16PostcodeAdcodeResponse\x127\n" +
+	"\x06result\x18\x01 \x01(\v2\x1f.licenhub.apis.v1.PostcodeEntryR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"G\n" +
+	"\x15PostcodeSearchRequest\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\x89\x01\n" +
+	"\x14PostcodeSearchResult\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x1c\n" +
+	"\ttruncated\x18\x02 \x01(\bR\ttruncated\x129\n" +
+	"\aentries\x18\x03 \x03(\v2\x1f.licenhub.apis.v1.PostcodeEntryR\aentries\"\x8d\x01\n" +
+	"\x16PostcodeSearchResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.PostcodeSearchResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\xaa\x01\n" +
+	"\x13LunarConvertRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x1d\n" +
+	"\n" +
+	"lunar_year\x18\x02 \x01(\x05R\tlunarYear\x12\x1f\n" +
+	"\vlunar_month\x18\x03 \x01(\x05R\n" +
+	"lunarMonth\x12\x1b\n" +
+	"\tlunar_day\x18\x04 \x01(\x05R\blunarDay\x12\"\n" +
+	"\ris_leap_month\x18\x05 \x01(\bR\visLeapMonth\"\x9d\x01\n" +
+	"\x0eLunarSolarInfo\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x03 \x01(\x05R\x05month\x12\x10\n" +
+	"\x03day\x18\x04 \x01(\x05R\x03day\x12\x18\n" +
+	"\aweekday\x18\x05 \x01(\x05R\aweekday\x12!\n" +
+	"\fweekday_name\x18\x06 \x01(\tR\vweekdayName\"\xff\x01\n" +
+	"\tLunarInfo\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x10\n" +
+	"\x03day\x18\x03 \x01(\x05R\x03day\x12\x1d\n" +
+	"\n" +
+	"month_name\x18\x04 \x01(\tR\tmonthName\x12\x19\n" +
+	"\bday_name\x18\x05 \x01(\tR\adayName\x12\"\n" +
+	"\ris_leap_month\x18\x06 \x01(\bR\visLeapMonth\x12 \n" +
+	"\fyear_gan_zhi\x18\a \x01(\tR\n" +
+	"yearGanZhi\x12\x16\n" +
+	"\x06zodiac\x18\b \x01(\tR\x06zodiac\x12\x1e\n" +
+	"\vday_gan_zhi\x18\t \x01(\tR\tdayGanZhi\"\x9e\x01\n" +
+	"\x12LunarConvertResult\x126\n" +
+	"\x05solar\x18\x01 \x01(\v2 .licenhub.apis.v1.LunarSolarInfoR\x05solar\x121\n" +
+	"\x05lunar\x18\x02 \x01(\v2\x1b.licenhub.apis.v1.LunarInfoR\x05lunar\x12\x1d\n" +
+	"\n" +
+	"solar_term\x18\x03 \x01(\tR\tsolarTerm\"\x89\x01\n" +
+	"\x14LunarConvertResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.LunarConvertResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"%\n" +
+	"\x0fLunarDayRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\"\xec\x01\n" +
+	"\x0eLunarDayResult\x126\n" +
+	"\x05solar\x18\x01 \x01(\v2 .licenhub.apis.v1.LunarSolarInfoR\x05solar\x121\n" +
+	"\x05lunar\x18\x02 \x01(\v2\x1b.licenhub.apis.v1.LunarInfoR\x05lunar\x12\x1d\n" +
+	"\n" +
+	"solar_term\x18\x03 \x01(\tR\tsolarTerm\x12'\n" +
+	"\x0flunar_festivals\x18\x04 \x03(\tR\x0elunarFestivals\x12'\n" +
+	"\x0fsolar_festivals\x18\x05 \x03(\tR\x0esolarFestivals\"\x81\x01\n" +
+	"\x10LunarDayResponse\x128\n" +
+	"\x06result\x18\x01 \x01(\v2 .licenhub.apis.v1.LunarDayResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"'\n" +
+	"\x11LunarTermsRequest\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\"8\n" +
+	"\x0eLunarSolarTerm\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04date\x18\x02 \x01(\tR\x04date\"^\n" +
+	"\x10LunarTermsResult\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\x126\n" +
+	"\x05terms\x18\x02 \x03(\v2 .licenhub.apis.v1.LunarSolarTermR\x05terms\"\x85\x01\n" +
+	"\x12LunarTermsResponse\x12:\n" +
+	"\x06result\x18\x01 \x01(\v2\".licenhub.apis.v1.LunarTermsResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"*\n" +
+	"\x14CountryLookupRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\xf2\x02\n" +
+	"\vCountryInfo\x12\x16\n" +
+	"\x06alpha2\x18\x01 \x01(\tR\x06alpha2\x12\x16\n" +
+	"\x06alpha3\x18\x02 \x01(\tR\x06alpha3\x12\x18\n" +
+	"\anumeric\x18\x03 \x01(\tR\anumeric\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x17\n" +
+	"\aname_zh\x18\x05 \x01(\tR\x06nameZh\x12\x16\n" +
+	"\x06native\x18\x06 \x01(\tR\x06native\x12\x18\n" +
+	"\aaliases\x18\a \x03(\tR\aaliases\x12\x18\n" +
+	"\acapital\x18\b \x01(\tR\acapital\x12\x1c\n" +
+	"\tcontinent\x18\t \x01(\tR\tcontinent\x12%\n" +
+	"\x0econtinent_name\x18\n" +
+	" \x01(\tR\rcontinentName\x12\x1d\n" +
+	"\n" +
+	"phone_code\x18\v \x01(\tR\tphoneCode\x12\x1e\n" +
+	"\n" +
+	"currencies\x18\f \x03(\tR\n" +
+	"currencies\x12\x1c\n" +
+	"\tlanguages\x18\r \x03(\tR\tlanguages\"\x83\x01\n" +
+	"\x15CountryLookupResponse\x125\n" +
+	"\x06result\x18\x01 \x01(\v2\x1d.licenhub.apis.v1.CountryInfoR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"F\n" +
+	"\x14CountrySearchRequest\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xa0\x01\n" +
+	"\x13CountrySearchResult\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\x12\x1c\n" +
+	"\ttruncated\x18\x03 \x01(\bR\ttruncated\x12;\n" +
+	"\tcountries\x18\x04 \x03(\v2\x1d.licenhub.apis.v1.CountryInfoR\tcountries\"\x8b\x01\n" +
+	"\x15CountrySearchResponse\x12=\n" +
+	"\x06result\x18\x01 \x01(\v2%.licenhub.apis.v1.CountrySearchResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"2\n" +
+	"\x12CountryListRequest\x12\x1c\n" +
+	"\tcontinent\x18\x01 \x01(\tR\tcontinent\"\x84\x01\n" +
+	"\x11CountryListResult\x12\x1c\n" +
+	"\tcontinent\x18\x01 \x01(\tR\tcontinent\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\x12;\n" +
+	"\tcountries\x18\x03 \x03(\v2\x1d.licenhub.apis.v1.CountryInfoR\tcountries\"\x87\x01\n" +
+	"\x13CountryListResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.CountryListResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"*\n" +
+	"\x12PhoneLookupRequest\x12\x14\n" +
+	"\x05phone\x18\x01 \x01(\tR\x05phone\"\xf3\x01\n" +
+	"\x11PhoneLookupResult\x12!\n" +
+	"\fphone_masked\x18\x01 \x01(\tR\vphoneMasked\x12\x16\n" +
+	"\x06prefix\x18\x02 \x01(\tR\x06prefix\x12\x1a\n" +
+	"\bprovince\x18\x03 \x01(\tR\bprovince\x12\x12\n" +
+	"\x04city\x18\x04 \x01(\tR\x04city\x12\x19\n" +
+	"\bzip_code\x18\x05 \x01(\tR\azipCode\x12\x1b\n" +
+	"\tarea_code\x18\x06 \x01(\tR\bareaCode\x12\x18\n" +
+	"\acarrier\x18\a \x01(\tR\acarrier\x12!\n" +
+	"\fcarrier_code\x18\b \x01(\x05R\vcarrierCode\"\x87\x01\n" +
+	"\x13PhoneLookupResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.PhoneLookupResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"$\n" +
+	"\x10SiteCheckRequest\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\"\xcf\x01\n" +
+	"\vSiteTLSInfo\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x14\n" +
+	"\x05valid\x18\x02 \x01(\bR\x05valid\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12\x16\n" +
+	"\x06issuer\x18\x04 \x01(\tR\x06issuer\x12\x18\n" +
+	"\asubject\x18\x05 \x01(\tR\asubject\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\tR\texpiresAt\x12%\n" +
+	"\x0edays_remaining\x18\a \x01(\x05R\rdaysRemaining\"\x94\x03\n" +
+	"\x0fSiteCheckResult\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x1b\n" +
+	"\tfinal_url\x18\x02 \x01(\tR\bfinalUrl\x12\x0e\n" +
+	"\x02ok\x18\x03 \x01(\bR\x02ok\x12\x1f\n" +
+	"\vstatus_code\x18\x04 \x01(\x05R\n" +
+	"statusCode\x12\x1f\n" +
+	"\vstatus_text\x18\x05 \x01(\tR\n" +
+	"statusText\x12\x1d\n" +
+	"\n" +
+	"latency_ms\x18\x06 \x01(\x03R\tlatencyMs\x12\x1c\n" +
+	"\tredirects\x18\a \x03(\tR\tredirects\x12!\n" +
+	"\fcontent_type\x18\b \x01(\tR\vcontentType\x12\x16\n" +
+	"\x06server\x18\t \x01(\tR\x06server\x12%\n" +
+	"\x0econtent_length\x18\n" +
+	" \x01(\x03R\rcontentLength\x12\x1a\n" +
+	"\bprotocol\x18\v \x01(\tR\bprotocol\x12/\n" +
+	"\x03tls\x18\f \x01(\v2\x1d.licenhub.apis.v1.SiteTLSInfoR\x03tls\x12\x14\n" +
+	"\x05error\x18\r \x01(\tR\x05error\"\x83\x01\n" +
+	"\x11SiteCheckResponse\x129\n" +
+	"\x06result\x18\x01 \x01(\v2!.licenhub.apis.v1.SiteCheckResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\" \n" +
+	"\x0eUAParseRequest\x12\x0e\n" +
+	"\x02ua\x18\x01 \x01(\tR\x02ua\"=\n" +
+	"\rUABrowserInfo\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"8\n" +
+	"\bUAOSInfo\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"<\n" +
+	"\fUAEngineInfo\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"\xd9\x02\n" +
+	"\rUAParseResult\x12\x0e\n" +
+	"\x02ua\x18\x01 \x01(\tR\x02ua\x129\n" +
+	"\abrowser\x18\x02 \x01(\v2\x1f.licenhub.apis.v1.UABrowserInfoR\abrowser\x12*\n" +
+	"\x02os\x18\x03 \x01(\v2\x1a.licenhub.apis.v1.UAOSInfoR\x02os\x126\n" +
+	"\x06engine\x18\x04 \x01(\v2\x1e.licenhub.apis.v1.UAEngineInfoR\x06engine\x12\x1a\n" +
+	"\bplatform\x18\x05 \x01(\tR\bplatform\x12\x16\n" +
+	"\x06mobile\x18\x06 \x01(\bR\x06mobile\x12\x10\n" +
+	"\x03bot\x18\a \x01(\bR\x03bot\x12\x19\n" +
+	"\bbot_name\x18\b \x01(\tR\abotName\x12\x14\n" +
+	"\x05model\x18\t \x01(\tR\x05model\x12\"\n" +
+	"\flocalization\x18\n" +
+	" \x01(\tR\flocalization\"\x7f\n" +
+	"\x0fUAParseResponse\x127\n" +
+	"\x06result\x18\x01 \x01(\v2\x1f.licenhub.apis.v1.UAParseResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xc3\x19\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -3858,7 +8364,29 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\vHolidayYear\x12$.licenhub.apis.v1.HolidayYearRequest\x1a%.licenhub.apis.v1.HolidayYearResponse\x12]\n" +
 	"\fRegionLookup\x12%.licenhub.apis.v1.RegionLookupRequest\x1a&.licenhub.apis.v1.RegionLookupResponse\x12c\n" +
 	"\x0eRegionChildren\x12'.licenhub.apis.v1.RegionChildrenRequest\x1a(.licenhub.apis.v1.RegionChildrenResponse\x12]\n" +
-	"\fRegionSearch\x12%.licenhub.apis.v1.RegionSearchRequest\x1a&.licenhub.apis.v1.RegionSearchResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\fRegionSearch\x12%.licenhub.apis.v1.RegionSearchRequest\x1a&.licenhub.apis.v1.RegionSearchResponse\x12]\n" +
+	"\fWorkdayCheck\x12%.licenhub.apis.v1.WorkdayCheckRequest\x1a&.licenhub.apis.v1.WorkdayCheckResponse\x12Z\n" +
+	"\vWorkdayNext\x12$.licenhub.apis.v1.WorkdayNextRequest\x1a%.licenhub.apis.v1.WorkdayNextResponse\x12W\n" +
+	"\n" +
+	"WorkdayAdd\x12#.licenhub.apis.v1.WorkdayAddRequest\x1a$.licenhub.apis.v1.WorkdayAddResponse\x12Z\n" +
+	"\vWorkdayDiff\x12$.licenhub.apis.v1.WorkdayDiffRequest\x1a%.licenhub.apis.v1.WorkdayDiffResponse\x12]\n" +
+	"\fUSCCValidate\x12%.licenhub.apis.v1.USCCValidateRequest\x1a&.licenhub.apis.v1.USCCValidateResponse\x12T\n" +
+	"\tUSCCParse\x12\".licenhub.apis.v1.USCCParseRequest\x1a#.licenhub.apis.v1.USCCParseResponse\x12c\n" +
+	"\x0eIDCardValidate\x12'.licenhub.apis.v1.IDCardValidateRequest\x1a(.licenhub.apis.v1.IDCardValidateResponse\x12Z\n" +
+	"\vIDCardParse\x12$.licenhub.apis.v1.IDCardParseRequest\x1a%.licenhub.apis.v1.IDCardParseResponse\x12c\n" +
+	"\x0ePostcodeLookup\x12'.licenhub.apis.v1.PostcodeLookupRequest\x1a(.licenhub.apis.v1.PostcodeLookupResponse\x12c\n" +
+	"\x0ePostcodeAdcode\x12'.licenhub.apis.v1.PostcodeAdcodeRequest\x1a(.licenhub.apis.v1.PostcodeAdcodeResponse\x12c\n" +
+	"\x0ePostcodeSearch\x12'.licenhub.apis.v1.PostcodeSearchRequest\x1a(.licenhub.apis.v1.PostcodeSearchResponse\x12]\n" +
+	"\fLunarConvert\x12%.licenhub.apis.v1.LunarConvertRequest\x1a&.licenhub.apis.v1.LunarConvertResponse\x12Q\n" +
+	"\bLunarDay\x12!.licenhub.apis.v1.LunarDayRequest\x1a\".licenhub.apis.v1.LunarDayResponse\x12W\n" +
+	"\n" +
+	"LunarTerms\x12#.licenhub.apis.v1.LunarTermsRequest\x1a$.licenhub.apis.v1.LunarTermsResponse\x12`\n" +
+	"\rCountryLookup\x12&.licenhub.apis.v1.CountryLookupRequest\x1a'.licenhub.apis.v1.CountryLookupResponse\x12`\n" +
+	"\rCountrySearch\x12&.licenhub.apis.v1.CountrySearchRequest\x1a'.licenhub.apis.v1.CountrySearchResponse\x12Z\n" +
+	"\vCountryList\x12$.licenhub.apis.v1.CountryListRequest\x1a%.licenhub.apis.v1.CountryListResponse\x12Z\n" +
+	"\vPhoneLookup\x12$.licenhub.apis.v1.PhoneLookupRequest\x1a%.licenhub.apis.v1.PhoneLookupResponse\x12T\n" +
+	"\tSiteCheck\x12\".licenhub.apis.v1.SiteCheckRequest\x1a#.licenhub.apis.v1.SiteCheckResponse\x12N\n" +
+	"\aUAParse\x12 .licenhub.apis.v1.UAParseRequest\x1a!.licenhub.apis.v1.UAParseResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -3872,7 +8400,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 121)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -3928,88 +8456,248 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*RegionSearchRequest)(nil),        // 51: licenhub.apis.v1.RegionSearchRequest
 	(*RegionSearchResult)(nil),         // 52: licenhub.apis.v1.RegionSearchResult
 	(*RegionSearchResponse)(nil),       // 53: licenhub.apis.v1.RegionSearchResponse
-	(*structpb.Struct)(nil),            // 54: google.protobuf.Struct
+	(*WorkdayCheckRequest)(nil),        // 54: licenhub.apis.v1.WorkdayCheckRequest
+	(*WorkdayCheckResult)(nil),         // 55: licenhub.apis.v1.WorkdayCheckResult
+	(*WorkdayCheckResponse)(nil),       // 56: licenhub.apis.v1.WorkdayCheckResponse
+	(*WorkdayNextRequest)(nil),         // 57: licenhub.apis.v1.WorkdayNextRequest
+	(*WorkdayNextResult)(nil),          // 58: licenhub.apis.v1.WorkdayNextResult
+	(*WorkdayNextResponse)(nil),        // 59: licenhub.apis.v1.WorkdayNextResponse
+	(*WorkdayAddRequest)(nil),          // 60: licenhub.apis.v1.WorkdayAddRequest
+	(*WorkdayAddResult)(nil),           // 61: licenhub.apis.v1.WorkdayAddResult
+	(*WorkdayAddResponse)(nil),         // 62: licenhub.apis.v1.WorkdayAddResponse
+	(*WorkdayDiffRequest)(nil),         // 63: licenhub.apis.v1.WorkdayDiffRequest
+	(*WorkdayDiffResult)(nil),          // 64: licenhub.apis.v1.WorkdayDiffResult
+	(*WorkdayDiffResponse)(nil),        // 65: licenhub.apis.v1.WorkdayDiffResponse
+	(*USCCValidateRequest)(nil),        // 66: licenhub.apis.v1.USCCValidateRequest
+	(*USCCValidateResult)(nil),         // 67: licenhub.apis.v1.USCCValidateResult
+	(*USCCValidateResponse)(nil),       // 68: licenhub.apis.v1.USCCValidateResponse
+	(*USCCParseRequest)(nil),           // 69: licenhub.apis.v1.USCCParseRequest
+	(*USCCParseResult)(nil),            // 70: licenhub.apis.v1.USCCParseResult
+	(*USCCParseResponse)(nil),          // 71: licenhub.apis.v1.USCCParseResponse
+	(*IDCardValidateRequest)(nil),      // 72: licenhub.apis.v1.IDCardValidateRequest
+	(*IDCardValidateResult)(nil),       // 73: licenhub.apis.v1.IDCardValidateResult
+	(*IDCardValidateResponse)(nil),     // 74: licenhub.apis.v1.IDCardValidateResponse
+	(*IDCardParseRequest)(nil),         // 75: licenhub.apis.v1.IDCardParseRequest
+	(*IDCardParseResult)(nil),          // 76: licenhub.apis.v1.IDCardParseResult
+	(*IDCardParseResponse)(nil),        // 77: licenhub.apis.v1.IDCardParseResponse
+	(*PostcodeLookupRequest)(nil),      // 78: licenhub.apis.v1.PostcodeLookupRequest
+	(*PostcodeEntry)(nil),              // 79: licenhub.apis.v1.PostcodeEntry
+	(*PostcodeLookupResult)(nil),       // 80: licenhub.apis.v1.PostcodeLookupResult
+	(*PostcodeLookupResponse)(nil),     // 81: licenhub.apis.v1.PostcodeLookupResponse
+	(*PostcodeAdcodeRequest)(nil),      // 82: licenhub.apis.v1.PostcodeAdcodeRequest
+	(*PostcodeAdcodeResponse)(nil),     // 83: licenhub.apis.v1.PostcodeAdcodeResponse
+	(*PostcodeSearchRequest)(nil),      // 84: licenhub.apis.v1.PostcodeSearchRequest
+	(*PostcodeSearchResult)(nil),       // 85: licenhub.apis.v1.PostcodeSearchResult
+	(*PostcodeSearchResponse)(nil),     // 86: licenhub.apis.v1.PostcodeSearchResponse
+	(*LunarConvertRequest)(nil),        // 87: licenhub.apis.v1.LunarConvertRequest
+	(*LunarSolarInfo)(nil),             // 88: licenhub.apis.v1.LunarSolarInfo
+	(*LunarInfo)(nil),                  // 89: licenhub.apis.v1.LunarInfo
+	(*LunarConvertResult)(nil),         // 90: licenhub.apis.v1.LunarConvertResult
+	(*LunarConvertResponse)(nil),       // 91: licenhub.apis.v1.LunarConvertResponse
+	(*LunarDayRequest)(nil),            // 92: licenhub.apis.v1.LunarDayRequest
+	(*LunarDayResult)(nil),             // 93: licenhub.apis.v1.LunarDayResult
+	(*LunarDayResponse)(nil),           // 94: licenhub.apis.v1.LunarDayResponse
+	(*LunarTermsRequest)(nil),          // 95: licenhub.apis.v1.LunarTermsRequest
+	(*LunarSolarTerm)(nil),             // 96: licenhub.apis.v1.LunarSolarTerm
+	(*LunarTermsResult)(nil),           // 97: licenhub.apis.v1.LunarTermsResult
+	(*LunarTermsResponse)(nil),         // 98: licenhub.apis.v1.LunarTermsResponse
+	(*CountryLookupRequest)(nil),       // 99: licenhub.apis.v1.CountryLookupRequest
+	(*CountryInfo)(nil),                // 100: licenhub.apis.v1.CountryInfo
+	(*CountryLookupResponse)(nil),      // 101: licenhub.apis.v1.CountryLookupResponse
+	(*CountrySearchRequest)(nil),       // 102: licenhub.apis.v1.CountrySearchRequest
+	(*CountrySearchResult)(nil),        // 103: licenhub.apis.v1.CountrySearchResult
+	(*CountrySearchResponse)(nil),      // 104: licenhub.apis.v1.CountrySearchResponse
+	(*CountryListRequest)(nil),         // 105: licenhub.apis.v1.CountryListRequest
+	(*CountryListResult)(nil),          // 106: licenhub.apis.v1.CountryListResult
+	(*CountryListResponse)(nil),        // 107: licenhub.apis.v1.CountryListResponse
+	(*PhoneLookupRequest)(nil),         // 108: licenhub.apis.v1.PhoneLookupRequest
+	(*PhoneLookupResult)(nil),          // 109: licenhub.apis.v1.PhoneLookupResult
+	(*PhoneLookupResponse)(nil),        // 110: licenhub.apis.v1.PhoneLookupResponse
+	(*SiteCheckRequest)(nil),           // 111: licenhub.apis.v1.SiteCheckRequest
+	(*SiteTLSInfo)(nil),                // 112: licenhub.apis.v1.SiteTLSInfo
+	(*SiteCheckResult)(nil),            // 113: licenhub.apis.v1.SiteCheckResult
+	(*SiteCheckResponse)(nil),          // 114: licenhub.apis.v1.SiteCheckResponse
+	(*UAParseRequest)(nil),             // 115: licenhub.apis.v1.UAParseRequest
+	(*UABrowserInfo)(nil),              // 116: licenhub.apis.v1.UABrowserInfo
+	(*UAOSInfo)(nil),                   // 117: licenhub.apis.v1.UAOSInfo
+	(*UAEngineInfo)(nil),               // 118: licenhub.apis.v1.UAEngineInfo
+	(*UAParseResult)(nil),              // 119: licenhub.apis.v1.UAParseResult
+	(*UAParseResponse)(nil),            // 120: licenhub.apis.v1.UAParseResponse
+	(*structpb.Struct)(nil),            // 121: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	54, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	54, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
-	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
-	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	8,  // 5: licenhub.apis.v1.UsageResponse.records:type_name -> licenhub.apis.v1.UsageRecord
-	10, // 6: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
-	5,  // 7: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	15, // 8: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
-	26, // 9: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
-	23, // 10: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
-	24, // 11: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
-	25, // 12: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
-	32, // 13: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
-	33, // 14: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	27, // 15: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
-	30, // 16: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
-	32, // 17: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
-	34, // 18: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
-	28, // 19: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
-	29, // 20: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
-	29, // 21: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
-	29, // 22: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
-	31, // 23: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	31, // 24: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	31, // 25: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	33, // 26: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	38, // 27: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
-	5,  // 28: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	41, // 29: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
-	41, // 30: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
-	42, // 31: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
-	5,  // 32: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	45, // 33: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
-	45, // 34: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
-	46, // 35: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
-	5,  // 36: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	45, // 37: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
-	45, // 38: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
-	49, // 39: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
-	5,  // 40: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	45, // 41: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
-	52, // 42: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
-	5,  // 43: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	0,  // 44: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,  // 45: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,  // 46: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,  // 47: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12, // 48: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14, // 49: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	17, // 50: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	19, // 51: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	21, // 52: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	35, // 53: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	37, // 54: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
-	40, // 55: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
-	44, // 56: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
-	48, // 57: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
-	51, // 58: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
-	1,  // 59: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 60: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 61: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 62: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13, // 63: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16, // 64: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18, // 65: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20, // 66: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	22, // 67: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	36, // 68: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	39, // 69: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
-	43, // 70: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
-	47, // 71: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
-	50, // 72: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
-	53, // 73: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
-	59, // [59:74] is the sub-list for method output_type
-	44, // [44:59] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	121, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	121, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	5,   // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	3,   // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
+	5,   // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	8,   // 5: licenhub.apis.v1.UsageResponse.records:type_name -> licenhub.apis.v1.UsageRecord
+	10,  // 6: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
+	5,   // 7: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	15,  // 8: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
+	26,  // 9: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
+	23,  // 10: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
+	24,  // 11: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
+	25,  // 12: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
+	32,  // 13: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
+	33,  // 14: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	27,  // 15: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
+	30,  // 16: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
+	32,  // 17: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
+	34,  // 18: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
+	28,  // 19: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
+	29,  // 20: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
+	29,  // 21: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
+	29,  // 22: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
+	31,  // 23: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	31,  // 24: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	31,  // 25: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	33,  // 26: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	38,  // 27: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
+	5,   // 28: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	41,  // 29: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
+	41,  // 30: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
+	42,  // 31: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
+	5,   // 32: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	45,  // 33: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
+	45,  // 34: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
+	46,  // 35: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
+	5,   // 36: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	45,  // 37: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
+	45,  // 38: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
+	49,  // 39: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
+	5,   // 40: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	45,  // 41: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
+	52,  // 42: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
+	5,   // 43: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	55,  // 44: licenhub.apis.v1.WorkdayCheckResponse.result:type_name -> licenhub.apis.v1.WorkdayCheckResult
+	5,   // 45: licenhub.apis.v1.WorkdayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 46: licenhub.apis.v1.WorkdayNextResponse.result:type_name -> licenhub.apis.v1.WorkdayNextResult
+	5,   // 47: licenhub.apis.v1.WorkdayNextResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	61,  // 48: licenhub.apis.v1.WorkdayAddResponse.result:type_name -> licenhub.apis.v1.WorkdayAddResult
+	5,   // 49: licenhub.apis.v1.WorkdayAddResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	64,  // 50: licenhub.apis.v1.WorkdayDiffResponse.result:type_name -> licenhub.apis.v1.WorkdayDiffResult
+	5,   // 51: licenhub.apis.v1.WorkdayDiffResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	67,  // 52: licenhub.apis.v1.USCCValidateResponse.result:type_name -> licenhub.apis.v1.USCCValidateResult
+	5,   // 53: licenhub.apis.v1.USCCValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	70,  // 54: licenhub.apis.v1.USCCParseResponse.result:type_name -> licenhub.apis.v1.USCCParseResult
+	5,   // 55: licenhub.apis.v1.USCCParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	73,  // 56: licenhub.apis.v1.IDCardValidateResponse.result:type_name -> licenhub.apis.v1.IDCardValidateResult
+	5,   // 57: licenhub.apis.v1.IDCardValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	76,  // 58: licenhub.apis.v1.IDCardParseResponse.result:type_name -> licenhub.apis.v1.IDCardParseResult
+	5,   // 59: licenhub.apis.v1.IDCardParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	79,  // 60: licenhub.apis.v1.PostcodeLookupResult.regions:type_name -> licenhub.apis.v1.PostcodeEntry
+	80,  // 61: licenhub.apis.v1.PostcodeLookupResponse.result:type_name -> licenhub.apis.v1.PostcodeLookupResult
+	5,   // 62: licenhub.apis.v1.PostcodeLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	79,  // 63: licenhub.apis.v1.PostcodeAdcodeResponse.result:type_name -> licenhub.apis.v1.PostcodeEntry
+	5,   // 64: licenhub.apis.v1.PostcodeAdcodeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	79,  // 65: licenhub.apis.v1.PostcodeSearchResult.entries:type_name -> licenhub.apis.v1.PostcodeEntry
+	85,  // 66: licenhub.apis.v1.PostcodeSearchResponse.result:type_name -> licenhub.apis.v1.PostcodeSearchResult
+	5,   // 67: licenhub.apis.v1.PostcodeSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	88,  // 68: licenhub.apis.v1.LunarConvertResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	89,  // 69: licenhub.apis.v1.LunarConvertResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	90,  // 70: licenhub.apis.v1.LunarConvertResponse.result:type_name -> licenhub.apis.v1.LunarConvertResult
+	5,   // 71: licenhub.apis.v1.LunarConvertResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	88,  // 72: licenhub.apis.v1.LunarDayResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	89,  // 73: licenhub.apis.v1.LunarDayResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	93,  // 74: licenhub.apis.v1.LunarDayResponse.result:type_name -> licenhub.apis.v1.LunarDayResult
+	5,   // 75: licenhub.apis.v1.LunarDayResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	96,  // 76: licenhub.apis.v1.LunarTermsResult.terms:type_name -> licenhub.apis.v1.LunarSolarTerm
+	97,  // 77: licenhub.apis.v1.LunarTermsResponse.result:type_name -> licenhub.apis.v1.LunarTermsResult
+	5,   // 78: licenhub.apis.v1.LunarTermsResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	100, // 79: licenhub.apis.v1.CountryLookupResponse.result:type_name -> licenhub.apis.v1.CountryInfo
+	5,   // 80: licenhub.apis.v1.CountryLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	100, // 81: licenhub.apis.v1.CountrySearchResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	103, // 82: licenhub.apis.v1.CountrySearchResponse.result:type_name -> licenhub.apis.v1.CountrySearchResult
+	5,   // 83: licenhub.apis.v1.CountrySearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	100, // 84: licenhub.apis.v1.CountryListResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	106, // 85: licenhub.apis.v1.CountryListResponse.result:type_name -> licenhub.apis.v1.CountryListResult
+	5,   // 86: licenhub.apis.v1.CountryListResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	109, // 87: licenhub.apis.v1.PhoneLookupResponse.result:type_name -> licenhub.apis.v1.PhoneLookupResult
+	5,   // 88: licenhub.apis.v1.PhoneLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	112, // 89: licenhub.apis.v1.SiteCheckResult.tls:type_name -> licenhub.apis.v1.SiteTLSInfo
+	113, // 90: licenhub.apis.v1.SiteCheckResponse.result:type_name -> licenhub.apis.v1.SiteCheckResult
+	5,   // 91: licenhub.apis.v1.SiteCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	116, // 92: licenhub.apis.v1.UAParseResult.browser:type_name -> licenhub.apis.v1.UABrowserInfo
+	117, // 93: licenhub.apis.v1.UAParseResult.os:type_name -> licenhub.apis.v1.UAOSInfo
+	118, // 94: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
+	119, // 95: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
+	5,   // 96: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,   // 97: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,   // 98: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,   // 99: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	9,   // 100: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	12,  // 101: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	14,  // 102: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	17,  // 103: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	19,  // 104: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	21,  // 105: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	35,  // 106: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	37,  // 107: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	40,  // 108: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	44,  // 109: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
+	48,  // 110: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
+	51,  // 111: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
+	54,  // 112: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
+	57,  // 113: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
+	60,  // 114: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
+	63,  // 115: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
+	66,  // 116: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
+	69,  // 117: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
+	72,  // 118: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
+	75,  // 119: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
+	78,  // 120: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
+	82,  // 121: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
+	84,  // 122: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
+	87,  // 123: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
+	92,  // 124: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
+	95,  // 125: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
+	99,  // 126: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
+	102, // 127: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
+	105, // 128: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
+	108, // 129: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
+	111, // 130: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
+	115, // 131: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
+	1,   // 132: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,   // 133: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,   // 134: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11,  // 135: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13,  // 136: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16,  // 137: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18,  // 138: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20,  // 139: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	22,  // 140: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	36,  // 141: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	39,  // 142: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	43,  // 143: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	47,  // 144: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
+	50,  // 145: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
+	53,  // 146: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
+	56,  // 147: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
+	59,  // 148: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
+	62,  // 149: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
+	65,  // 150: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
+	68,  // 151: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
+	71,  // 152: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
+	74,  // 153: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
+	77,  // 154: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
+	81,  // 155: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
+	83,  // 156: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
+	86,  // 157: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
+	91,  // 158: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
+	94,  // 159: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
+	98,  // 160: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
+	101, // 161: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
+	104, // 162: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
+	107, // 163: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
+	110, // 164: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
+	114, // 165: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
+	120, // 166: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
+	132, // [132:167] is the sub-list for method output_type
+	97,  // [97:132] is the sub-list for method input_type
+	97,  // [97:97] is the sub-list for extension type_name
+	97,  // [97:97] is the sub-list for extension extendee
+	0,   // [0:97] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -4023,7 +8711,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   54,
+			NumMessages:   121,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

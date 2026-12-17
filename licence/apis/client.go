@@ -5,7 +5,8 @@
 // 经适配器注入（依赖方向 runtime → apis，编译期保证无环）。
 //
 // 能力子包分类约定：API 商城未来会有很多类型的 API，每个能力按文件夹分类为一个
-// 能力子包（当前已落地 iplocate / email / signin / referral / holiday / region），包内暴露 Resource + 能力专属类型；
+// 能力子包（当前已落地 iplocate / email / signin / referral / holiday / region / workday / uscc /
+// idcard / postcode / lunar / country / phone / sitecheck / uaparse），包内暴露 Resource + 能力专属类型；
 // 根 Client 把各能力 Resource 挂载为同名字段（与 admin 资源组同风格）：
 //
 //	lic.Apis.IPLocate.Query(ctx, "203.0.113.10")   // iplocate.Resource
@@ -14,6 +15,10 @@
 //	lic.Apis.Referral.Overview(ctx)                // referral.Resource（账号维自助，无回执）
 //	lic.Apis.Holiday.Check(ctx, "2027-01-01")      // holiday.Resource（cn-holiday 法定节假日查询）
 //	lic.Apis.Region.Lookup(ctx, "330902")          // region.Resource（cn-region 行政区划代码）
+//	lic.Apis.Country.Lookup(ctx, "CN")             // country.Resource（country-info 国家/地区）
+//	lic.Apis.Phone.Lookup(ctx, "13800138000")      // phone.Resource（phone-locate 手机号归属地）
+//	lic.Apis.SiteCheck.Check(ctx, "https://example.com/") // sitecheck.Resource（网站检测）
+//	lic.Apis.UAParse.Parse(ctx, ua)                // uaparse.Resource（UA 解析）
 //
 // 跨能力语义留在根包：Invoke（通用兜底）/ Usage（只读对账）；共享核心件
 // （Doer/Error/Receipt/业务码/ErrNotActivated/信封解析/幂等键）下沉在 apis/core，
@@ -39,12 +44,21 @@ import (
 	"encoding/json"
 
 	"github.com/inis-io/aide/licence/apis/core"
+	"github.com/inis-io/aide/licence/apis/country"
 	"github.com/inis-io/aide/licence/apis/email"
 	"github.com/inis-io/aide/licence/apis/holiday"
+	"github.com/inis-io/aide/licence/apis/idcard"
 	"github.com/inis-io/aide/licence/apis/iplocate"
+	"github.com/inis-io/aide/licence/apis/lunar"
+	"github.com/inis-io/aide/licence/apis/phone"
+	"github.com/inis-io/aide/licence/apis/postcode"
 	"github.com/inis-io/aide/licence/apis/referral"
 	"github.com/inis-io/aide/licence/apis/region"
 	"github.com/inis-io/aide/licence/apis/signin"
+	"github.com/inis-io/aide/licence/apis/sitecheck"
+	"github.com/inis-io/aide/licence/apis/uaparse"
+	"github.com/inis-io/aide/licence/apis/uscc"
+	"github.com/inis-io/aide/licence/apis/workday"
 )
 
 // ============================= 共享核心件 re-export（既有引用零改动） =============================
@@ -128,18 +142,45 @@ type Client struct {
 	Holiday *holiday.Resource
 	// Region - 行政区划代码能力（region 子包；lic.Apis.Region.Lookup/Children/Search —— cn-region）
 	Region *region.Resource
+	// Workday - 工作日计算能力（workday 子包；lic.Apis.Workday.Check/Next/Add/Diff —— cn-workday）
+	Workday *workday.Resource
+	// USCC - 统一社会信用代码能力（uscc 子包；lic.Apis.USCC.Validate/Parse —— uscc-validate）
+	USCC *uscc.Resource
+	// IDCard - 身份证号能力（idcard 子包；lic.Apis.IDCard.Validate/Parse —— id-card）
+	IDCard *idcard.Resource
+	// Postcode - 邮政编码能力（postcode 子包；lic.Apis.Postcode.Lookup/Adcode/Search —— cn-postcode）
+	Postcode *postcode.Resource
+	// Lunar - 农历与节气能力（lunar 子包；lic.Apis.Lunar.Convert/Day/Terms —— cn-lunar）
+	Lunar *lunar.Resource
+	// Country - 国家/地区基础数据能力（country 子包；lic.Apis.Country.Lookup/Search/List —— country-info）
+	Country *country.Resource
+	// Phone - 手机号归属地能力（phone 子包；lic.Apis.Phone.Lookup —— phone-locate）
+	Phone *phone.Resource
+	// SiteCheck - 网站可用性与 TLS 检测能力（sitecheck 子包；lic.Apis.SiteCheck.Check —— site-check）
+	SiteCheck *sitecheck.Resource
+	// UAParse - UA 解析能力（uaparse 子包；lic.Apis.UAParse.Parse —— ua-parse）
+	UAParse *uaparse.Resource
 }
 
 // New - 创建商城客户端（仅装配宿主调用能力与各能力子资源，不发起网络请求）
 func New(doer Doer) *Client {
 	return &Client{
-		doer:     doer,
-		IPLocate: iplocate.New(doer),
-		Email:    email.New(doer),
-		SignIn:   signin.New(doer),
-		Referral: referral.New(doer),
-		Holiday:  holiday.New(doer),
-		Region:   region.New(doer),
+		doer:      doer,
+		IPLocate:  iplocate.New(doer),
+		Email:     email.New(doer),
+		SignIn:    signin.New(doer),
+		Referral:  referral.New(doer),
+		Holiday:   holiday.New(doer),
+		Region:    region.New(doer),
+		Workday:   workday.New(doer),
+		USCC:      uscc.New(doer),
+		IDCard:    idcard.New(doer),
+		Postcode:  postcode.New(doer),
+		Lunar:     lunar.New(doer),
+		Country:   country.New(doer),
+		Phone:     phone.New(doer),
+		SiteCheck: sitecheck.New(doer),
+		UAParse:   uaparse.New(doer),
 	}
 }
 
