@@ -96,6 +96,13 @@ runtime:
   - [Client.Apis.Phone.Lookup, POST, /api/v1/apis/phone-locate/lookup, licenhub.apis.v1.ApisRuntimeService/PhoneLookup, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
   - [Client.Apis.SiteCheck.Check, POST, /api/v1/apis/site-check/check, licenhub.apis.v1.ApisRuntimeService/SiteCheck, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
   - [Client.Apis.UAParse.Parse, POST, /api/v1/apis/ua-parse/parse, licenhub.apis.v1.ApisRuntimeService/UAParse, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  # 三方授权登录中转（2026-12）：providers 列渠道、authorize 创建一次性登录会话并返回第三方授权链接、
+  # exchange 消费一次性 ticket 返回统一用户资料；均单计量（每次计 1）、无平台缓存（CacheHit 恒 false）。
+  # HTTP-only 例外：第三方浏览器回调 GET /api/v1/apis/oauth/callback 由公开路由处理，不属 SDK/typed RPC，
+  # 无 gRPC 对应方法，登记为协议矩阵外部回调例外（禁止调用者直接调用该路径）。
+  - [Client.Apis.OAuth.Providers, POST, /api/v1/apis/oauth-login/providers, licenhub.apis.v1.ApisRuntimeService/OAuthProviders, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  - [Client.Apis.OAuth.Authorize, POST, /api/v1/apis/oauth-login/authorize, licenhub.apis.v1.ApisRuntimeService/OAuthAuthorize, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  - [Client.Apis.OAuth.Exchange, POST, /api/v1/apis/oauth-login/exchange, licenhub.apis.v1.ApisRuntimeService/OAuthExchange, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
 # ────────────────────────────────────────────────────────────────────────────
 # 例外登记：llm-gateway（API 商城第三个能力，2026-11）
 # LLM 统一网关的运行面是行业标准协议兼容端点（一期 POST /v1/chat/completions，

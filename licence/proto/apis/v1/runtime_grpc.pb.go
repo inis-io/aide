@@ -54,6 +54,9 @@ const (
 	ApisRuntimeService_PhoneLookup_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/PhoneLookup"
 	ApisRuntimeService_SiteCheck_FullMethodName          = "/licenhub.apis.v1.ApisRuntimeService/SiteCheck"
 	ApisRuntimeService_UAParse_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/UAParse"
+	ApisRuntimeService_OAuthProviders_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/OAuthProviders"
+	ApisRuntimeService_OAuthAuthorize_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/OAuthAuthorize"
+	ApisRuntimeService_OAuthExchange_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/OAuthExchange"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -173,6 +176,12 @@ type ApisRuntimeServiceClient interface {
 	SiteCheck(ctx context.Context, in *SiteCheckRequest, opts ...grpc.CallOption) (*SiteCheckResponse, error)
 	// UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
 	UAParse(ctx context.Context, in *UAParseRequest, opts ...grpc.CallOption) (*UAParseResponse, error)
+	// OAuthProviders - 三方授权登录渠道列表（typed 便捷方法；能力/动作固定为 oauth-login/providers）。
+	OAuthProviders(ctx context.Context, in *OAuthProvidersRequest, opts ...grpc.CallOption) (*OAuthProvidersResponse, error)
+	// OAuthAuthorize - 创建第三方授权链接与一次性登录会话（typed 便捷方法；能力/动作固定为 oauth-login/authorize）。
+	OAuthAuthorize(ctx context.Context, in *OAuthAuthorizeRequest, opts ...grpc.CallOption) (*OAuthAuthorizeResponse, error)
+	// OAuthExchange - 消费一次性 ticket 换取归一化用户资料（typed 便捷方法；能力/动作固定为 oauth-login/exchange）。
+	OAuthExchange(ctx context.Context, in *OAuthExchangeRequest, opts ...grpc.CallOption) (*OAuthExchangeResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -533,6 +542,36 @@ func (c *apisRuntimeServiceClient) UAParse(ctx context.Context, in *UAParseReque
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) OAuthProviders(ctx context.Context, in *OAuthProvidersRequest, opts ...grpc.CallOption) (*OAuthProvidersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OAuthProvidersResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_OAuthProviders_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) OAuthAuthorize(ctx context.Context, in *OAuthAuthorizeRequest, opts ...grpc.CallOption) (*OAuthAuthorizeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OAuthAuthorizeResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_OAuthAuthorize_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) OAuthExchange(ctx context.Context, in *OAuthExchangeRequest, opts ...grpc.CallOption) (*OAuthExchangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OAuthExchangeResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_OAuthExchange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -650,6 +689,12 @@ type ApisRuntimeServiceServer interface {
 	SiteCheck(context.Context, *SiteCheckRequest) (*SiteCheckResponse, error)
 	// UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
 	UAParse(context.Context, *UAParseRequest) (*UAParseResponse, error)
+	// OAuthProviders - 三方授权登录渠道列表（typed 便捷方法；能力/动作固定为 oauth-login/providers）。
+	OAuthProviders(context.Context, *OAuthProvidersRequest) (*OAuthProvidersResponse, error)
+	// OAuthAuthorize - 创建第三方授权链接与一次性登录会话（typed 便捷方法；能力/动作固定为 oauth-login/authorize）。
+	OAuthAuthorize(context.Context, *OAuthAuthorizeRequest) (*OAuthAuthorizeResponse, error)
+	// OAuthExchange - 消费一次性 ticket 换取归一化用户资料（typed 便捷方法；能力/动作固定为 oauth-login/exchange）。
+	OAuthExchange(context.Context, *OAuthExchangeRequest) (*OAuthExchangeResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -764,6 +809,15 @@ func (UnimplementedApisRuntimeServiceServer) SiteCheck(context.Context, *SiteChe
 }
 func (UnimplementedApisRuntimeServiceServer) UAParse(context.Context, *UAParseRequest) (*UAParseResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UAParse not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) OAuthProviders(context.Context, *OAuthProvidersRequest) (*OAuthProvidersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OAuthProviders not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) OAuthAuthorize(context.Context, *OAuthAuthorizeRequest) (*OAuthAuthorizeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OAuthAuthorize not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) OAuthExchange(context.Context, *OAuthExchangeRequest) (*OAuthExchangeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OAuthExchange not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -1416,6 +1470,60 @@ func _ApisRuntimeService_UAParse_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_OAuthProviders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OAuthProvidersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).OAuthProviders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_OAuthProviders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).OAuthProviders(ctx, req.(*OAuthProvidersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_OAuthAuthorize_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OAuthAuthorizeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).OAuthAuthorize(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_OAuthAuthorize_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).OAuthAuthorize(ctx, req.(*OAuthAuthorizeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_OAuthExchange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OAuthExchangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).OAuthExchange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_OAuthExchange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).OAuthExchange(ctx, req.(*OAuthExchangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1562,6 +1670,18 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UAParse",
 			Handler:    _ApisRuntimeService_UAParse_Handler,
+		},
+		{
+			MethodName: "OAuthProviders",
+			Handler:    _ApisRuntimeService_OAuthProviders_Handler,
+		},
+		{
+			MethodName: "OAuthAuthorize",
+			Handler:    _ApisRuntimeService_OAuthAuthorize_Handler,
+		},
+		{
+			MethodName: "OAuthExchange",
+			Handler:    _ApisRuntimeService_OAuthExchange_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

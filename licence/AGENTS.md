@@ -18,8 +18,8 @@
   `admin/` = 管理面 `AdminClient`；`updater/` = 在线更新执行器；`callback/` = 回调接收端
   `CallbackHandler` + 事件订阅器 `EventSubscriber`（含事件常量）；`config/` = 配置定义与
   RuleSet 校验引擎；`apis/` = API 商城 typed 方法包（按能力子包分类：`Invoke`/`Usage` 跨能力
-  方法在根包，`IPLocate`/`Email`/`Holiday`/`Region` 及 `Workday`/`USCC`/`IDCard`/`Postcode`/`Lunar`/
-  `Country`/`Phone`/`SiteCheck`/`UAParse` 按能力子包挂载，见下）。
+  方法在根包，`IPLocate`/`Email`/`Holiday`/`Region`、`Workday`/`USCC`/`IDCard`/`Postcode`/`Lunar`/
+  `Country`/`Phone`/`SiteCheck`/`UAParse` 与 `OAuth`（三方授权登录中转）按能力子包挂载，见下）。
 - 下游 `import licence "github.com/inis-io/aide/licence"` 零改动：门面别名对调用方透明
   （类型别名同一性、常量/函数签名全部保留）。模块内子包（admin/callback/updater）不经
   门面，直连 `runtime` 与 `protocol`。
@@ -58,10 +58,10 @@ licence/
   （withSign=true）调用能力，未激活闸门返回 `apis.ErrNotActivated`；
   **apis 按能力子包分类**：共享核心件（`core.Doer`/`Error` + 17 业务码常量 + `ErrNotActivated`/
   `Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手）下沉 `apis/core`（只依赖
-  标准库，打破根包 ↔ 子包依赖环）；每个能力一个子包（`apis/iplocate`/`apis/email`/`apis/holiday`/`apis/region`……，包内
+  标准库，打破根包 ↔ 子包依赖环）；每个能力一个子包（`apis/iplocate`/`apis/email`/`apis/holiday`/`apis/region`/`apis/oauth`……，包内
   `Resource` + 能力专属类型，共享件一律用 `apis/core`），根 `Client` 把能力 Resource 挂载为
   `lic.Apis` 同名字段（`lic.Apis.IPLocate.Query(ctx, ip)` / `lic.Apis.Email.Send(ctx, input)` / `lic.Apis.Holiday.Check(ctx, date)` /
-  `lic.Apis.Region.Lookup(ctx, code)`），
+  `lic.Apis.Region.Lookup(ctx, code)` / `lic.Apis.OAuth.Authorize(ctx, oauth.AuthorizeInput{…})`），
   共享件由根包以 type alias re-export（既有 `apis.Error`/`apis.Receipt`/`apis.Doer`/业务码/
   `ErrNotActivated`/`HTTPStatusByCode` 引用零改动），能力专属类型不 re-export；
   跨能力语义（`Invoke` 通用兜底 / `Usage` 只读对账）留根包；新增能力的落点与子包施工步骤见
@@ -71,8 +71,8 @@ licence/
   `llm.NewClient(baseURL, apiKey, …)`（Chat/ChatStream/Models/Model + `*llm.Error` 错误归一），
   只依赖标准库、HTTP-only（SSE 不经 protobuf 信封，属 protocol-matrix.yaml 登记的
   双协议豁免行），设计依据 licen-hub `docs/plan/apis/10`；
-  **API 商城全部能力已双协议 typed 落地（阶段 4；MailSend T23；Holiday/Region；2026-12 扩展 9 能力 20 动作）**：typed 方法
-  `Client.Apis.{Invoke, Usage, Account, IPLocate.Query, Email.Send, Holiday.Check/Year, Region.Lookup/Children/Provinces/Search, Workday.Check/Next/Add/Diff, USCC.Validate/Parse, IDCard.Validate/Parse, Postcode.Lookup/Adcode/Search, Lunar.Convert/Day/Terms, Country.Lookup/Search/List, Phone.Lookup, SiteCheck.Check, UAParse.Parse}`
+  **API 商城全部能力已双协议 typed 落地（阶段 4；MailSend T23；Holiday/Region；2026-12 扩展 9 能力 20 动作；三方授权登录 OAuth 3 动作）**：typed 方法
+  `Client.Apis.{Invoke, Usage, Account, IPLocate.Query, Email.Send, Holiday.Check/Year, Region.Lookup/Children/Provinces/Search, Workday.Check/Next/Add/Diff, USCC.Validate/Parse, IDCard.Validate/Parse, Postcode.Lookup/Adcode/Search, Lunar.Convert/Day/Terms, Country.Lookup/Search/List, Phone.Lookup, SiteCheck.Check, UAParse.Parse, OAuth.Providers/Authorize/Exchange}`
   （`apis/` 只处理 JSON 与业务码，信封解析是唯一错误归一入口），gRPC 侧绑定在
   `runtime-transport-grpc.go` 的 `RoundTrip` switch（proto 响应 → 与 HTTP 同形信封；
   gRPC 错误经 `errdetails.ErrorInfo.Reason` 合成失败信封，取不到 Reason 时按 status 反查业务码）；
@@ -99,13 +99,13 @@ licence/
   复用；`runtime` 包仅留 `Client` 方法薄壳））。**API 商城运行面 `ApisRuntimeService`（Invoke /
   IPLocate / MailSend / Usage / HolidayCheck / HolidayYear / RegionLookup / RegionChildren / RegionSearch；
   扩展能力 WorkdayCheck/Next/Add/Diff、USCCValidate/Parse、IDCardValidate/Parse、PostcodeLookup/Adcode/Search、
-  LunarConvert/Day/Terms、CountryLookup/Search/List、PhoneLookup、SiteCheck、UAParse）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
+  LunarConvert/Day/Terms、CountryLookup/Search/List、PhoneLookup、SiteCheck、UAParse、OAuthProviders/OAuthAuthorize/OAuthExchange）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
   `MailSend` 邮件代发的契约 → licen-hub 服务端 → SDK typed 与双协议用例全链路随 T23 补齐——
   服务端固定能力 mail-send / 动作 send；声明计量数 = 剔除空白后的上送条数（去重前，上限 20）、
   实际计量数 = 去重后实际投递人数，正文原样投递不做模板替换；`HolidayCheck` / `HolidayYear`
   随 cn-holiday 法定节假日查询能力补齐 typed 全链路——服务端固定能力 cn-holiday / 动作 check|year；
   `RegionLookup` / `RegionChildren` / `RegionSearch` 随 cn-region 行政区划代码查询能力补齐 typed 全链路——服务端固定
-  能力 cn-region / 动作 lookup|children|search、SDK 子包 `apis/region` 另带 `Provinces` 便捷方法与层级常量/`LevelName` 助手）**。
+  能力 cn-region / 动作 lookup|children|search、SDK 子包 `apis/region` 另带 `Provinces` 便捷方法与层级常量/`LevelName` 助手；`OAuthProviders` / `OAuthAuthorize` / `OAuthExchange` 随三方授权登录中转能力补齐 typed 全链路——服务端固定能力 oauth-login / 动作 providers|authorize|exchange，SDK 子包 `apis/oauth` 带 9 家渠道常量，第三方浏览器回调 `GET /api/v1/apis/oauth/callback` 为 HTTP-only 例外不进矩阵）**。
   **API 商城管理面 94 条受控路由（12 个 proto-less `Apis*AdminService`，含法定节假日数据 11 条、行政区划代码数据 10 条）同步双协议落地，SDK 侧入口为
   `admin.AdminClient.Apis`（`admin/apis.go` + `admin/apis-types.go`）：方法名与平台 `ApisSpecs.Method`
   逐字一致，gRPC 走 full method 常量 + `conn.Invoke`（无生成 stub），三向对账（SDK 方法 ↔ 传输层 case ↔

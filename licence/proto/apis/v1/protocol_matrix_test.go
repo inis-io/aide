@@ -87,6 +87,9 @@ var (
 		"PhoneLookup":        ApisRuntimeService_PhoneLookup_FullMethodName,
 		"SiteCheck":          ApisRuntimeService_SiteCheck_FullMethodName,
 		"UAParse":            ApisRuntimeService_UAParse_FullMethodName,
+		"OAuthProviders":     ApisRuntimeService_OAuthProviders_FullMethodName,
+		"OAuthAuthorize":     ApisRuntimeService_OAuthAuthorize_FullMethodName,
+		"OAuthExchange":      ApisRuntimeService_OAuthExchange_FullMethodName,
 	}
 )
 

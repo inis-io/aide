@@ -119,6 +119,12 @@ service ApisRuntimeService {
   rpc SiteCheck(SiteCheckRequest) returns (SiteCheckResponse);
   // UAParse - User-Agent 解析（typed 便捷方法；能力/动作固定为 ua-parse/parse）。
   rpc UAParse(UAParseRequest) returns (UAParseResponse);
+  // OAuthProviders - 三方授权登录渠道列表（typed 便捷方法；能力/动作固定为 oauth-login/providers）。
+  rpc OAuthProviders(OAuthProvidersRequest) returns (OAuthProvidersResponse);
+  // OAuthAuthorize - 创建第三方授权链接与一次性登录会话（typed 便捷方法；能力/动作固定为 oauth-login/authorize）。
+  rpc OAuthAuthorize(OAuthAuthorizeRequest) returns (OAuthAuthorizeResponse);
+  // OAuthExchange - 消费一次性 ticket 换取归一化用户资料（typed 便捷方法；能力/动作固定为 oauth-login/exchange）。
+  rpc OAuthExchange(OAuthExchangeRequest) returns (OAuthExchangeResponse);
 }
 
 // InvokeRequest - 通用调用入参（镜像运行面 InvokeParams，凭证族 Proof 与 requestId 走 metadata）。
@@ -1017,5 +1023,75 @@ message UAParseResult {
 // UAParseResponse - User-Agent 解析响应。
 message UAParseResponse {
   UAParseResult result = 1;
+  Receipt receipt = 2;
+}
+
+// OAuthProvidersRequest - 三方授权登录渠道列表请求（无业务入参；能力/动作固定为 oauth-login/providers）。
+message OAuthProvidersRequest {}
+
+// OAuthProviderInfo - 单个三方登录渠道状态（不含任何密钥）。
+message OAuthProviderInfo {
+  string provider = 1;            // 渠道编码（qq/wechat/bilibili/douyin/alipay/github/gitee/gitlab/weibo）
+  string name = 2;                // 渠道中文名称
+  bool enabled = 3;               // 是否启用
+  bool configured = 4;            // AppId/回调地址/密钥是否齐全
+  bool available = 5;             // 是否可发起授权（enabled && configured）
+  bool supports_union_id = 6;     // 是否支持 unionId
+  repeated string scopes = 7;     // 实际生效的 scopes
+}
+
+// OAuthProvidersResult - 三方授权登录渠道列表结果。
+message OAuthProvidersResult {
+  repeated OAuthProviderInfo providers = 1;
+}
+
+// OAuthProvidersResponse - 三方授权登录渠道列表响应。
+message OAuthProvidersResponse {
+  OAuthProvidersResult result = 1;
+  Receipt receipt = 2;
+}
+
+// OAuthAuthorizeRequest - 创建三方授权链接请求（能力/动作固定为 oauth-login/authorize）。
+message OAuthAuthorizeRequest {
+  string provider = 1;      // 渠道编码
+  string redirect_uri = 2;  // 客户回跳地址（http/https 绝对地址；http 仅允许本机）
+  string state = 3;         // 客户自定义状态（可选，≤512 字，回调原样透传）
+}
+
+// OAuthAuthorizeResult - 三方授权链接创建结果。
+message OAuthAuthorizeResult {
+  string authorize_url = 1;  // 第三方授权页地址
+  string state = 2;          // 平台生成的登录会话 state
+  int64 expires_at = 3;      // 会话过期时间（毫秒时间戳）
+}
+
+// OAuthAuthorizeResponse - 创建三方授权链接响应。
+message OAuthAuthorizeResponse {
+  OAuthAuthorizeResult result = 1;
+  Receipt receipt = 2;
+}
+
+// OAuthExchangeRequest - 换取三方登录资料请求（能力/动作固定为 oauth-login/exchange）。
+message OAuthExchangeRequest {
+  string ticket = 1;  // 回调附带的一次性票据
+}
+
+// OAuthProfile - 归一化第三方用户资料（不含 access_token/refresh_token）。
+message OAuthProfile {
+  string provider = 1;    // 平台编码
+  string open_id = 2;     // 平台内用户唯一标识
+  string union_id = 3;    // 跨应用统一标识（可空）
+  string nickname = 4;    // 昵称
+  string avatar_url = 5;  // 头像地址
+  string gender = 6;      // 性别：male / female / unknown
+  string province = 7;    // 省份（可空）
+  string city = 8;        // 城市（可空）
+  string country = 9;     // 国家/地区（可空）
+  string email = 10;      // 邮箱（可空）
+}
+
+// OAuthExchangeResponse - 换取三方登录资料响应（result 即归一化用户资料）。
+message OAuthExchangeResponse {
+  OAuthProfile result = 1;
   Receipt receipt = 2;
 }

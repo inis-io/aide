@@ -16,6 +16,7 @@ import (
 	"github.com/inis-io/aide/licence/apis"
 	"github.com/inis-io/aide/licence/apis/country"
 	"github.com/inis-io/aide/licence/apis/lunar"
+	"github.com/inis-io/aide/licence/apis/oauth"
 	"github.com/inis-io/aide/licence/apis/postcode"
 	apisv1 "github.com/inis-io/aide/licence/proto/apis/v1"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -254,6 +255,28 @@ func (this *apisExtFake) serveHTTP(writer http.ResponseWriter, request *http.Req
 			"os":       map[string]any{"name": "Windows", "version": "10"},
 			"engine":   map[string]any{"name": "AppleWebKit", "version": "537.36"},
 			"platform": "Windows", "mobile": false, "bot": false,
+		}, requestId)
+	case "/api/v1/apis/oauth-login/providers":
+		this.recordBody(path, map[string]any{})
+		this.ok(writer, map[string]any{"providers": []map[string]any{
+			{"provider": "qq", "name": "QQ", "enabled": true, "configured": true, "available": true,
+				"supportsUnionId": true, "scopes": []string{"get_user_info"}},
+		}}, requestId)
+	case "/api/v1/apis/oauth-login/authorize":
+		var input apisOAuthAuthorizeBody
+		_ = json.Unmarshal(body, &input)
+		this.recordBody(path, input)
+		this.ok(writer, map[string]any{
+			"authorizeUrl": "https://graph.qq.com/oauth2.0/authorize?state=" + input.State,
+			"state":        input.State, "expiresAt": int64(1786000000000),
+		}, requestId)
+	case "/api/v1/apis/oauth-login/exchange":
+		var input apisOAuthExchangeBody
+		_ = json.Unmarshal(body, &input)
+		this.recordBody(path, input)
+		this.ok(writer, map[string]any{
+			"provider": "qq", "openId": "QQ-OPENID", "unionId": "QQ-UNION", "nickname": "测试用户",
+			"avatarUrl": "http://avatar", "gender": "male", "province": "浙江", "city": "杭州",
 		}, requestId)
 	default:
 		writer.WriteHeader(http.StatusNotFound)
@@ -653,6 +676,53 @@ func (this *apisExtGRPCServer) UAParse(ctx context.Context, request *apisv1.UAPa
 	}, nil
 }
 
+func (this *apisExtGRPCServer) OAuthProviders(ctx context.Context, request *apisv1.OAuthProvidersRequest) (*apisv1.OAuthProvidersResponse, error) {
+	this.record(ctx, "/api/v1/apis/oauth-login/providers")
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordBody("/api/v1/apis/oauth-login/providers", map[string]any{})
+	return &apisv1.OAuthProvidersResponse{
+		Result: &apisv1.OAuthProvidersResult{Providers: []*apisv1.OAuthProviderInfo{{
+			Provider: "qq", Name: "QQ", Enabled: true, Configured: true, Available: true,
+			SupportsUnionId: true, Scopes: []string{"get_user_info"},
+		}}},
+		Receipt: this.receipt(ctx),
+	}, nil
+}
+
+func (this *apisExtGRPCServer) OAuthAuthorize(ctx context.Context, request *apisv1.OAuthAuthorizeRequest) (*apisv1.OAuthAuthorizeResponse, error) {
+	this.record(ctx, "/api/v1/apis/oauth-login/authorize")
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordBody("/api/v1/apis/oauth-login/authorize", apisOAuthAuthorizeBody{
+		Provider: request.GetProvider(), RedirectUri: request.GetRedirectUri(), State: request.GetState(),
+	})
+	return &apisv1.OAuthAuthorizeResponse{
+		Result: &apisv1.OAuthAuthorizeResult{
+			AuthorizeUrl: "https://graph.qq.com/oauth2.0/authorize?state=" + request.GetState(),
+			State:        request.GetState(), ExpiresAt: 1786000000000,
+		},
+		Receipt: this.receipt(ctx),
+	}, nil
+}
+
+func (this *apisExtGRPCServer) OAuthExchange(ctx context.Context, request *apisv1.OAuthExchangeRequest) (*apisv1.OAuthExchangeResponse, error) {
+	this.record(ctx, "/api/v1/apis/oauth-login/exchange")
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordBody("/api/v1/apis/oauth-login/exchange", apisOAuthExchangeBody{Ticket: request.GetTicket()})
+	return &apisv1.OAuthExchangeResponse{
+		Result: &apisv1.OAuthProfile{
+			Provider: "qq", OpenId: "QQ-OPENID", UnionId: "QQ-UNION", Nickname: "测试用户",
+			AvatarUrl: "http://avatar", Gender: "male", Province: "浙江", City: "杭州",
+		},
+		Receipt: this.receipt(ctx),
+	}, nil
+}
+
 // ============================= 客户端装配 =============================
 
 func newApisExtHTTPClient(t *testing.T, fake *apisExtFake) *Client {
@@ -843,6 +913,42 @@ func TestApisDualExtendedTyped(t *testing.T) {
 			t.Fatalf("UAParse.Parse 不符：%+v %v", uaResult, err)
 		}
 		assertExtBody(t, fake, "/api/v1/apis/ua-parse/parse", apisUAParseBody{UA: "Mozilla/5.0 Chrome/126.0.0.0"})
+	})
+}
+
+// TestApisDualOAuthTyped - 双协议三方授权登录 typed：Providers / Authorize / Exchange 请求体、路由、回执与出参一致。
+func TestApisDualOAuthTyped(t *testing.T) {
+	runApisExtDual(t, func(t *testing.T, fake *apisExtFake, client *Client) {
+		ctx := context.Background()
+		providers, receipt, err := client.Apis.OAuth.Providers(ctx, "req_oauth_providers")
+		if err != nil || len(providers.Providers) != 1 || providers.Providers[0].Provider != "qq" ||
+			!providers.Providers[0].Available || receipt.RequestId != "req_oauth_providers" {
+			t.Fatalf("OAuth.Providers 不符：%+v %+v %v", providers, receipt, err)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/oauth-login/providers" ||
+			request.requestId != "req_oauth_providers" {
+			t.Fatalf("Providers 请求不符：%+v", request)
+		}
+
+		auth, receipt, err := client.Apis.OAuth.Authorize(ctx, oauth.AuthorizeInput{
+			Provider: oauth.ProviderQQ, RedirectUri: "https://app.example.com/cb", State: "customer-state",
+		}, "req_oauth_authorize")
+		if err != nil || auth.State != "customer-state" || auth.ExpiresAt != 1786000000000 ||
+			auth.AuthorizeUrl == "" || receipt.RequestId != "req_oauth_authorize" {
+			t.Fatalf("OAuth.Authorize 不符：%+v %+v %v", auth, receipt, err)
+		}
+		assertExtBody(t, fake, "/api/v1/apis/oauth-login/authorize", apisOAuthAuthorizeBody{
+			Provider: "qq", RedirectUri: "https://app.example.com/cb", State: "customer-state",
+		})
+
+		profile, receipt, err := client.Apis.OAuth.Exchange(ctx, "ticket-1234567890abcdef", "req_oauth_exchange")
+		if err != nil || profile.Provider != "qq" || profile.OpenId != "QQ-OPENID" ||
+			profile.UnionId != "QQ-UNION" || profile.Nickname != "测试用户" || profile.Gender != "male" ||
+			profile.Province != "浙江" || profile.City != "杭州" || receipt.RequestId != "req_oauth_exchange" {
+			t.Fatalf("OAuth.Exchange 不符：%+v %+v %v", profile, receipt, err)
+		}
+		assertExtBody(t, fake, "/api/v1/apis/oauth-login/exchange", apisOAuthExchangeBody{Ticket: "ticket-1234567890abcdef"})
 	})
 }
 

@@ -1268,6 +1268,55 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisUAParseData(response))
 
+	case http.MethodPost + " /api/v1/apis/oauth-login/providers":
+		request := &apisv1.OAuthProvidersRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_OAuthProviders_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.OAuthProviders(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisOAuthProvidersData(response))
+
+	case http.MethodPost + " /api/v1/apis/oauth-login/authorize":
+		var input apisOAuthAuthorizeBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.OAuthAuthorizeRequest{
+			Provider: input.Provider, RedirectUri: input.RedirectUri, State: input.State,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_OAuthAuthorize_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.OAuthAuthorize(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisOAuthAuthorizeData(response))
+
+	case http.MethodPost + " /api/v1/apis/oauth-login/exchange":
+		var input apisOAuthExchangeBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.OAuthExchangeRequest{Ticket: input.Ticket}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_OAuthExchange_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.OAuthExchange(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisOAuthExchangeData(response))
+
 	case http.MethodGet + " /api/v1/apis/signin/status":
 		request := &apisv1.SignInStatusRequest{}
 		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request, withSign)

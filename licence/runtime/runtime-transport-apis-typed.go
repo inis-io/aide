@@ -88,6 +88,16 @@ type apisUAParseBody struct {
 	UA string `json:"ua"`
 }
 
+type apisOAuthAuthorizeBody struct {
+	Provider    string `json:"provider"`
+	RedirectUri string `json:"redirectUri"`
+	State       string `json:"state"`
+}
+
+type apisOAuthExchangeBody struct {
+	Ticket string `json:"ticket"`
+}
+
 // ============================= 响应数据转换 =============================
 
 // apisResultEnvelope - 统一组装 {result, receipt}（result 为 nil 时保持 null）。
@@ -441,6 +451,46 @@ func apisUAParseData(response *apisv1.UAParseResponse) map[string]any {
 		"botName": result.GetBotName(), "model": result.GetModel(), "localization": result.GetLocalization(),
 	}
 	return apisResultEnvelope(payload, response.GetReceipt())
+}
+
+// ---- 三方授权登录 ----
+
+func apisOAuthProvidersData(response *apisv1.OAuthProvidersResponse) map[string]any {
+	if response.GetResult() == nil {
+		return apisResultEnvelope(nil, response.GetReceipt())
+	}
+	providers := make([]map[string]any, 0, len(response.GetResult().GetProviders()))
+	for _, item := range response.GetResult().GetProviders() {
+		providers = append(providers, map[string]any{
+			"provider": item.GetProvider(), "name": item.GetName(), "enabled": item.GetEnabled(),
+			"configured": item.GetConfigured(), "available": item.GetAvailable(),
+			"supportsUnionId": item.GetSupportsUnionId(), "scopes": apisStringsData(item.GetScopes()),
+		})
+	}
+	return apisResultEnvelope(map[string]any{"providers": providers}, response.GetReceipt())
+}
+
+func apisOAuthAuthorizeData(response *apisv1.OAuthAuthorizeResponse) map[string]any {
+	if response.GetResult() == nil {
+		return apisResultEnvelope(nil, response.GetReceipt())
+	}
+	result := response.GetResult()
+	return apisResultEnvelope(map[string]any{
+		"authorizeUrl": result.GetAuthorizeUrl(), "state": result.GetState(), "expiresAt": result.GetExpiresAt(),
+	}, response.GetReceipt())
+}
+
+func apisOAuthExchangeData(response *apisv1.OAuthExchangeResponse) map[string]any {
+	if response.GetResult() == nil {
+		return apisResultEnvelope(nil, response.GetReceipt())
+	}
+	result := response.GetResult()
+	return apisResultEnvelope(map[string]any{
+		"provider": result.GetProvider(), "openId": result.GetOpenId(), "unionId": result.GetUnionId(),
+		"nickname": result.GetNickname(), "avatarUrl": result.GetAvatarUrl(), "gender": result.GetGender(),
+		"province": result.GetProvince(), "city": result.GetCity(),
+		"country": result.GetCountry(), "email": result.GetEmail(),
+	}, response.GetReceipt())
 }
 
 // apisStringsData - repeated string → JSON 数组（空列表返回空数组而非 null，与 HTTP 侧非 nil 空切片同形）。

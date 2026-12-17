@@ -7743,6 +7743,624 @@ func (x *UAParseResponse) GetReceipt() *Receipt {
 	return nil
 }
 
+// OAuthProvidersRequest - 三方授权登录渠道列表请求（无业务入参；能力/动作固定为 oauth-login/providers）。
+type OAuthProvidersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthProvidersRequest) Reset() {
+	*x = OAuthProvidersRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthProvidersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthProvidersRequest) ProtoMessage() {}
+
+func (x *OAuthProvidersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthProvidersRequest.ProtoReflect.Descriptor instead.
+func (*OAuthProvidersRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{121}
+}
+
+// OAuthProviderInfo - 单个三方登录渠道状态（不含任何密钥）。
+type OAuthProviderInfo struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Provider        string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                                         // 渠道编码（qq/wechat/bilibili/douyin/alipay/github/gitee/gitlab/weibo）
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                                 // 渠道中文名称
+	Enabled         bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`                                          // 是否启用
+	Configured      bool                   `protobuf:"varint,4,opt,name=configured,proto3" json:"configured,omitempty"`                                    // AppId/回调地址/密钥是否齐全
+	Available       bool                   `protobuf:"varint,5,opt,name=available,proto3" json:"available,omitempty"`                                      // 是否可发起授权（enabled && configured）
+	SupportsUnionId bool                   `protobuf:"varint,6,opt,name=supports_union_id,json=supportsUnionId,proto3" json:"supports_union_id,omitempty"` // 是否支持 unionId
+	Scopes          []string               `protobuf:"bytes,7,rep,name=scopes,proto3" json:"scopes,omitempty"`                                             // 实际生效的 scopes
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *OAuthProviderInfo) Reset() {
+	*x = OAuthProviderInfo{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthProviderInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthProviderInfo) ProtoMessage() {}
+
+func (x *OAuthProviderInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthProviderInfo.ProtoReflect.Descriptor instead.
+func (*OAuthProviderInfo) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *OAuthProviderInfo) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *OAuthProviderInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *OAuthProviderInfo) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *OAuthProviderInfo) GetConfigured() bool {
+	if x != nil {
+		return x.Configured
+	}
+	return false
+}
+
+func (x *OAuthProviderInfo) GetAvailable() bool {
+	if x != nil {
+		return x.Available
+	}
+	return false
+}
+
+func (x *OAuthProviderInfo) GetSupportsUnionId() bool {
+	if x != nil {
+		return x.SupportsUnionId
+	}
+	return false
+}
+
+func (x *OAuthProviderInfo) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+// OAuthProvidersResult - 三方授权登录渠道列表结果。
+type OAuthProvidersResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Providers     []*OAuthProviderInfo   `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthProvidersResult) Reset() {
+	*x = OAuthProvidersResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthProvidersResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthProvidersResult) ProtoMessage() {}
+
+func (x *OAuthProvidersResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthProvidersResult.ProtoReflect.Descriptor instead.
+func (*OAuthProvidersResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *OAuthProvidersResult) GetProviders() []*OAuthProviderInfo {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
+// OAuthProvidersResponse - 三方授权登录渠道列表响应。
+type OAuthProvidersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *OAuthProvidersResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthProvidersResponse) Reset() {
+	*x = OAuthProvidersResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthProvidersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthProvidersResponse) ProtoMessage() {}
+
+func (x *OAuthProvidersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthProvidersResponse.ProtoReflect.Descriptor instead.
+func (*OAuthProvidersResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *OAuthProvidersResponse) GetResult() *OAuthProvidersResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *OAuthProvidersResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// OAuthAuthorizeRequest - 创建三方授权链接请求（能力/动作固定为 oauth-login/authorize）。
+type OAuthAuthorizeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                          // 渠道编码
+	RedirectUri   string                 `protobuf:"bytes,2,opt,name=redirect_uri,json=redirectUri,proto3" json:"redirect_uri,omitempty"` // 客户回跳地址（http/https 绝对地址；http 仅允许本机）
+	State         string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`                                // 客户自定义状态（可选，≤512 字，回调原样透传）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthAuthorizeRequest) Reset() {
+	*x = OAuthAuthorizeRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[125]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthAuthorizeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthAuthorizeRequest) ProtoMessage() {}
+
+func (x *OAuthAuthorizeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[125]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthAuthorizeRequest.ProtoReflect.Descriptor instead.
+func (*OAuthAuthorizeRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{125}
+}
+
+func (x *OAuthAuthorizeRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *OAuthAuthorizeRequest) GetRedirectUri() string {
+	if x != nil {
+		return x.RedirectUri
+	}
+	return ""
+}
+
+func (x *OAuthAuthorizeRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+// OAuthAuthorizeResult - 三方授权链接创建结果。
+type OAuthAuthorizeResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuthorizeUrl  string                 `protobuf:"bytes,1,opt,name=authorize_url,json=authorizeUrl,proto3" json:"authorize_url,omitempty"` // 第三方授权页地址
+	State         string                 `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`                                   // 平台生成的登录会话 state
+	ExpiresAt     int64                  `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`         // 会话过期时间（毫秒时间戳）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthAuthorizeResult) Reset() {
+	*x = OAuthAuthorizeResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[126]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthAuthorizeResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthAuthorizeResult) ProtoMessage() {}
+
+func (x *OAuthAuthorizeResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[126]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthAuthorizeResult.ProtoReflect.Descriptor instead.
+func (*OAuthAuthorizeResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{126}
+}
+
+func (x *OAuthAuthorizeResult) GetAuthorizeUrl() string {
+	if x != nil {
+		return x.AuthorizeUrl
+	}
+	return ""
+}
+
+func (x *OAuthAuthorizeResult) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *OAuthAuthorizeResult) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+// OAuthAuthorizeResponse - 创建三方授权链接响应。
+type OAuthAuthorizeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *OAuthAuthorizeResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthAuthorizeResponse) Reset() {
+	*x = OAuthAuthorizeResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[127]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthAuthorizeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthAuthorizeResponse) ProtoMessage() {}
+
+func (x *OAuthAuthorizeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[127]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthAuthorizeResponse.ProtoReflect.Descriptor instead.
+func (*OAuthAuthorizeResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{127}
+}
+
+func (x *OAuthAuthorizeResponse) GetResult() *OAuthAuthorizeResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *OAuthAuthorizeResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// OAuthExchangeRequest - 换取三方登录资料请求（能力/动作固定为 oauth-login/exchange）。
+type OAuthExchangeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ticket        string                 `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"` // 回调附带的一次性票据
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthExchangeRequest) Reset() {
+	*x = OAuthExchangeRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[128]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthExchangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthExchangeRequest) ProtoMessage() {}
+
+func (x *OAuthExchangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[128]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthExchangeRequest.ProtoReflect.Descriptor instead.
+func (*OAuthExchangeRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{128}
+}
+
+func (x *OAuthExchangeRequest) GetTicket() string {
+	if x != nil {
+		return x.Ticket
+	}
+	return ""
+}
+
+// OAuthProfile - 归一化第三方用户资料（不含 access_token/refresh_token）。
+type OAuthProfile struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                    // 平台编码
+	OpenId        string                 `protobuf:"bytes,2,opt,name=open_id,json=openId,proto3" json:"open_id,omitempty"`          // 平台内用户唯一标识
+	UnionId       string                 `protobuf:"bytes,3,opt,name=union_id,json=unionId,proto3" json:"union_id,omitempty"`       // 跨应用统一标识（可空）
+	Nickname      string                 `protobuf:"bytes,4,opt,name=nickname,proto3" json:"nickname,omitempty"`                    // 昵称
+	AvatarUrl     string                 `protobuf:"bytes,5,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"` // 头像地址
+	Gender        string                 `protobuf:"bytes,6,opt,name=gender,proto3" json:"gender,omitempty"`                        // 性别：male / female / unknown
+	Province      string                 `protobuf:"bytes,7,opt,name=province,proto3" json:"province,omitempty"`                    // 省份（可空）
+	City          string                 `protobuf:"bytes,8,opt,name=city,proto3" json:"city,omitempty"`                            // 城市（可空）
+	Country       string                 `protobuf:"bytes,9,opt,name=country,proto3" json:"country,omitempty"`                      // 国家/地区（可空）
+	Email         string                 `protobuf:"bytes,10,opt,name=email,proto3" json:"email,omitempty"`                         // 邮箱（可空）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthProfile) Reset() {
+	*x = OAuthProfile{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[129]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthProfile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthProfile) ProtoMessage() {}
+
+func (x *OAuthProfile) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[129]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthProfile.ProtoReflect.Descriptor instead.
+func (*OAuthProfile) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{129}
+}
+
+func (x *OAuthProfile) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetOpenId() string {
+	if x != nil {
+		return x.OpenId
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetUnionId() string {
+	if x != nil {
+		return x.UnionId
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetAvatarUrl() string {
+	if x != nil {
+		return x.AvatarUrl
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetGender() string {
+	if x != nil {
+		return x.Gender
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetProvince() string {
+	if x != nil {
+		return x.Province
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *OAuthProfile) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+// OAuthExchangeResponse - 换取三方登录资料响应（result 即归一化用户资料）。
+type OAuthExchangeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *OAuthProfile          `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OAuthExchangeResponse) Reset() {
+	*x = OAuthExchangeResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[130]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OAuthExchangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OAuthExchangeResponse) ProtoMessage() {}
+
+func (x *OAuthExchangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[130]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OAuthExchangeResponse.ProtoReflect.Descriptor instead.
+func (*OAuthExchangeResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{130}
+}
+
+func (x *OAuthExchangeResponse) GetResult() *OAuthProfile {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *OAuthExchangeResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -8348,7 +8966,53 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	" \x01(\tR\flocalization\"\x7f\n" +
 	"\x0fUAParseResponse\x127\n" +
 	"\x06result\x18\x01 \x01(\v2\x1f.licenhub.apis.v1.UAParseResultR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xc3\x19\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"\x17\n" +
+	"\x15OAuthProvidersRequest\"\xdf\x01\n" +
+	"\x11OAuthProviderInfo\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x1e\n" +
+	"\n" +
+	"configured\x18\x04 \x01(\bR\n" +
+	"configured\x12\x1c\n" +
+	"\tavailable\x18\x05 \x01(\bR\tavailable\x12*\n" +
+	"\x11supports_union_id\x18\x06 \x01(\bR\x0fsupportsUnionId\x12\x16\n" +
+	"\x06scopes\x18\a \x03(\tR\x06scopes\"Y\n" +
+	"\x14OAuthProvidersResult\x12A\n" +
+	"\tproviders\x18\x01 \x03(\v2#.licenhub.apis.v1.OAuthProviderInfoR\tproviders\"\x8d\x01\n" +
+	"\x16OAuthProvidersResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.OAuthProvidersResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"l\n" +
+	"\x15OAuthAuthorizeRequest\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12!\n" +
+	"\fredirect_uri\x18\x02 \x01(\tR\vredirectUri\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\"p\n" +
+	"\x14OAuthAuthorizeResult\x12#\n" +
+	"\rauthorize_url\x18\x01 \x01(\tR\fauthorizeUrl\x12\x14\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\x03R\texpiresAt\"\x8d\x01\n" +
+	"\x16OAuthAuthorizeResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.OAuthAuthorizeResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\".\n" +
+	"\x14OAuthExchangeRequest\x12\x16\n" +
+	"\x06ticket\x18\x01 \x01(\tR\x06ticket\"\x91\x02\n" +
+	"\fOAuthProfile\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x17\n" +
+	"\aopen_id\x18\x02 \x01(\tR\x06openId\x12\x19\n" +
+	"\bunion_id\x18\x03 \x01(\tR\aunionId\x12\x1a\n" +
+	"\bnickname\x18\x04 \x01(\tR\bnickname\x12\x1d\n" +
+	"\n" +
+	"avatar_url\x18\x05 \x01(\tR\tavatarUrl\x12\x16\n" +
+	"\x06gender\x18\x06 \x01(\tR\x06gender\x12\x1a\n" +
+	"\bprovince\x18\a \x01(\tR\bprovince\x12\x12\n" +
+	"\x04city\x18\b \x01(\tR\x04city\x12\x18\n" +
+	"\acountry\x18\t \x01(\tR\acountry\x12\x14\n" +
+	"\x05email\x18\n" +
+	" \x01(\tR\x05email\"\x84\x01\n" +
+	"\x15OAuthExchangeResponse\x126\n" +
+	"\x06result\x18\x01 \x01(\v2\x1e.licenhub.apis.v1.OAuthProfileR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xef\x1b\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -8386,7 +9050,10 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\vCountryList\x12$.licenhub.apis.v1.CountryListRequest\x1a%.licenhub.apis.v1.CountryListResponse\x12Z\n" +
 	"\vPhoneLookup\x12$.licenhub.apis.v1.PhoneLookupRequest\x1a%.licenhub.apis.v1.PhoneLookupResponse\x12T\n" +
 	"\tSiteCheck\x12\".licenhub.apis.v1.SiteCheckRequest\x1a#.licenhub.apis.v1.SiteCheckResponse\x12N\n" +
-	"\aUAParse\x12 .licenhub.apis.v1.UAParseRequest\x1a!.licenhub.apis.v1.UAParseResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\aUAParse\x12 .licenhub.apis.v1.UAParseRequest\x1a!.licenhub.apis.v1.UAParseResponse\x12c\n" +
+	"\x0eOAuthProviders\x12'.licenhub.apis.v1.OAuthProvidersRequest\x1a(.licenhub.apis.v1.OAuthProvidersResponse\x12c\n" +
+	"\x0eOAuthAuthorize\x12'.licenhub.apis.v1.OAuthAuthorizeRequest\x1a(.licenhub.apis.v1.OAuthAuthorizeResponse\x12`\n" +
+	"\rOAuthExchange\x12&.licenhub.apis.v1.OAuthExchangeRequest\x1a'.licenhub.apis.v1.OAuthExchangeResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -8400,7 +9067,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 121)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 131)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -8523,11 +9190,21 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*UAEngineInfo)(nil),               // 118: licenhub.apis.v1.UAEngineInfo
 	(*UAParseResult)(nil),              // 119: licenhub.apis.v1.UAParseResult
 	(*UAParseResponse)(nil),            // 120: licenhub.apis.v1.UAParseResponse
-	(*structpb.Struct)(nil),            // 121: google.protobuf.Struct
+	(*OAuthProvidersRequest)(nil),      // 121: licenhub.apis.v1.OAuthProvidersRequest
+	(*OAuthProviderInfo)(nil),          // 122: licenhub.apis.v1.OAuthProviderInfo
+	(*OAuthProvidersResult)(nil),       // 123: licenhub.apis.v1.OAuthProvidersResult
+	(*OAuthProvidersResponse)(nil),     // 124: licenhub.apis.v1.OAuthProvidersResponse
+	(*OAuthAuthorizeRequest)(nil),      // 125: licenhub.apis.v1.OAuthAuthorizeRequest
+	(*OAuthAuthorizeResult)(nil),       // 126: licenhub.apis.v1.OAuthAuthorizeResult
+	(*OAuthAuthorizeResponse)(nil),     // 127: licenhub.apis.v1.OAuthAuthorizeResponse
+	(*OAuthExchangeRequest)(nil),       // 128: licenhub.apis.v1.OAuthExchangeRequest
+	(*OAuthProfile)(nil),               // 129: licenhub.apis.v1.OAuthProfile
+	(*OAuthExchangeResponse)(nil),      // 130: licenhub.apis.v1.OAuthExchangeResponse
+	(*structpb.Struct)(nil),            // 131: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	121, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	121, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	131, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	131, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,   // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,   // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,   // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -8623,81 +9300,94 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	118, // 94: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
 	119, // 95: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
 	5,   // 96: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	0,   // 97: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,   // 98: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,   // 99: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,   // 100: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12,  // 101: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14,  // 102: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	17,  // 103: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	19,  // 104: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	21,  // 105: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	35,  // 106: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	37,  // 107: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
-	40,  // 108: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
-	44,  // 109: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
-	48,  // 110: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
-	51,  // 111: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
-	54,  // 112: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
-	57,  // 113: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
-	60,  // 114: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
-	63,  // 115: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
-	66,  // 116: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
-	69,  // 117: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
-	72,  // 118: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
-	75,  // 119: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
-	78,  // 120: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
-	82,  // 121: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
-	84,  // 122: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
-	87,  // 123: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
-	92,  // 124: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
-	95,  // 125: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
-	99,  // 126: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
-	102, // 127: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
-	105, // 128: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
-	108, // 129: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
-	111, // 130: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
-	115, // 131: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
-	1,   // 132: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,   // 133: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,   // 134: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11,  // 135: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13,  // 136: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16,  // 137: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18,  // 138: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20,  // 139: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	22,  // 140: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	36,  // 141: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	39,  // 142: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
-	43,  // 143: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
-	47,  // 144: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
-	50,  // 145: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
-	53,  // 146: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
-	56,  // 147: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
-	59,  // 148: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
-	62,  // 149: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
-	65,  // 150: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
-	68,  // 151: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
-	71,  // 152: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
-	74,  // 153: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
-	77,  // 154: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
-	81,  // 155: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
-	83,  // 156: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
-	86,  // 157: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
-	91,  // 158: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
-	94,  // 159: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
-	98,  // 160: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
-	101, // 161: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
-	104, // 162: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
-	107, // 163: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
-	110, // 164: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
-	114, // 165: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
-	120, // 166: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
-	132, // [132:167] is the sub-list for method output_type
-	97,  // [97:132] is the sub-list for method input_type
-	97,  // [97:97] is the sub-list for extension type_name
-	97,  // [97:97] is the sub-list for extension extendee
-	0,   // [0:97] is the sub-list for field type_name
+	122, // 97: licenhub.apis.v1.OAuthProvidersResult.providers:type_name -> licenhub.apis.v1.OAuthProviderInfo
+	123, // 98: licenhub.apis.v1.OAuthProvidersResponse.result:type_name -> licenhub.apis.v1.OAuthProvidersResult
+	5,   // 99: licenhub.apis.v1.OAuthProvidersResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	126, // 100: licenhub.apis.v1.OAuthAuthorizeResponse.result:type_name -> licenhub.apis.v1.OAuthAuthorizeResult
+	5,   // 101: licenhub.apis.v1.OAuthAuthorizeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	129, // 102: licenhub.apis.v1.OAuthExchangeResponse.result:type_name -> licenhub.apis.v1.OAuthProfile
+	5,   // 103: licenhub.apis.v1.OAuthExchangeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,   // 104: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,   // 105: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,   // 106: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	9,   // 107: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	12,  // 108: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	14,  // 109: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	17,  // 110: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	19,  // 111: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	21,  // 112: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	35,  // 113: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	37,  // 114: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	40,  // 115: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	44,  // 116: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
+	48,  // 117: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
+	51,  // 118: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
+	54,  // 119: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
+	57,  // 120: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
+	60,  // 121: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
+	63,  // 122: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
+	66,  // 123: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
+	69,  // 124: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
+	72,  // 125: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
+	75,  // 126: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
+	78,  // 127: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
+	82,  // 128: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
+	84,  // 129: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
+	87,  // 130: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
+	92,  // 131: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
+	95,  // 132: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
+	99,  // 133: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
+	102, // 134: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
+	105, // 135: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
+	108, // 136: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
+	111, // 137: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
+	115, // 138: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
+	121, // 139: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:input_type -> licenhub.apis.v1.OAuthProvidersRequest
+	125, // 140: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:input_type -> licenhub.apis.v1.OAuthAuthorizeRequest
+	128, // 141: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:input_type -> licenhub.apis.v1.OAuthExchangeRequest
+	1,   // 142: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,   // 143: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,   // 144: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11,  // 145: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13,  // 146: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16,  // 147: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18,  // 148: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20,  // 149: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	22,  // 150: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	36,  // 151: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	39,  // 152: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	43,  // 153: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	47,  // 154: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
+	50,  // 155: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
+	53,  // 156: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
+	56,  // 157: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
+	59,  // 158: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
+	62,  // 159: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
+	65,  // 160: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
+	68,  // 161: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
+	71,  // 162: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
+	74,  // 163: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
+	77,  // 164: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
+	81,  // 165: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
+	83,  // 166: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
+	86,  // 167: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
+	91,  // 168: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
+	94,  // 169: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
+	98,  // 170: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
+	101, // 171: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
+	104, // 172: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
+	107, // 173: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
+	110, // 174: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
+	114, // 175: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
+	120, // 176: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
+	124, // 177: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:output_type -> licenhub.apis.v1.OAuthProvidersResponse
+	127, // 178: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:output_type -> licenhub.apis.v1.OAuthAuthorizeResponse
+	130, // 179: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:output_type -> licenhub.apis.v1.OAuthExchangeResponse
+	142, // [142:180] is the sub-list for method output_type
+	104, // [104:142] is the sub-list for method input_type
+	104, // [104:104] is the sub-list for extension type_name
+	104, // [104:104] is the sub-list for extension extendee
+	0,   // [0:104] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -8711,7 +9401,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   121,
+			NumMessages:   131,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

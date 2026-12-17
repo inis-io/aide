@@ -19,6 +19,7 @@
 //	lic.Apis.Phone.Lookup(ctx, "13800138000")      // phone.Resource（phone-locate 手机号归属地）
 //	lic.Apis.SiteCheck.Check(ctx, "https://example.com/") // sitecheck.Resource（网站检测）
 //	lic.Apis.UAParse.Parse(ctx, ua)                // uaparse.Resource（UA 解析）
+//	lic.Apis.OAuth.Authorize(ctx, oauth.AuthorizeInput{…}) // oauth.Resource（三方授权登录中转）
 //
 // 跨能力语义留在根包：Invoke（通用兜底）/ Usage（只读对账）；共享核心件
 // （Doer/Error/Receipt/业务码/ErrNotActivated/信封解析/幂等键）下沉在 apis/core，
@@ -50,6 +51,7 @@ import (
 	"github.com/inis-io/aide/licence/apis/idcard"
 	"github.com/inis-io/aide/licence/apis/iplocate"
 	"github.com/inis-io/aide/licence/apis/lunar"
+	"github.com/inis-io/aide/licence/apis/oauth"
 	"github.com/inis-io/aide/licence/apis/phone"
 	"github.com/inis-io/aide/licence/apis/postcode"
 	"github.com/inis-io/aide/licence/apis/referral"
@@ -160,6 +162,8 @@ type Client struct {
 	SiteCheck *sitecheck.Resource
 	// UAParse - UA 解析能力（uaparse 子包；lic.Apis.UAParse.Parse —— ua-parse）
 	UAParse *uaparse.Resource
+	// OAuth - 三方授权登录能力（oauth 子包；lic.Apis.OAuth.Providers/Authorize/Exchange —— oauth-login）
+	OAuth *oauth.Resource
 }
 
 // New - 创建商城客户端（仅装配宿主调用能力与各能力子资源，不发起网络请求）
@@ -181,6 +185,7 @@ func New(doer Doer) *Client {
 		Phone:     phone.New(doer),
 		SiteCheck: sitecheck.New(doer),
 		UAParse:   uaparse.New(doer),
+		OAuth:     oauth.New(doer),
 	}
 }
 

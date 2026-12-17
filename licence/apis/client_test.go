@@ -65,7 +65,7 @@ func TestNewAssemblesDoer(t *testing.T) {
 		"Region": client.Region, "Workday": client.Workday, "USCC": client.USCC,
 		"IDCard": client.IDCard, "Postcode": client.Postcode, "Lunar": client.Lunar,
 		"Country": client.Country, "Phone": client.Phone, "SiteCheck": client.SiteCheck,
-		"UAParse": client.UAParse,
+		"UAParse": client.UAParse, "OAuth": client.OAuth,
 	} {
 		if resource == nil || reflect.ValueOf(resource).IsNil() {
 			t.Fatalf("New 应挂载 %s 能力子资源", name)
