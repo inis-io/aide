@@ -120,14 +120,14 @@ func TestRegionChildrenRequestConstruction(t *testing.T) {
 			]},
 		"receipt":` + apisCannedReceiptJSON + `}}`)}
 	resource := New(doer)
-	result, receipt, err := resource.Children(context.Background(), "3309")
+	result, receipt, err := resource.Children(context.Background(), "330900")
 	if err != nil {
 		t.Fatalf("Children 不应报错：%v", err)
 	}
 	if doer.method != "POST" || doer.path != childrenPath {
 		t.Fatalf("请求路由不符：%s %s", doer.method, doer.path)
 	}
-	if string(doer.body) != `{"parentCode":"3309"}` {
+	if string(doer.body) != `{"parentCode":"330900"}` {
 		t.Fatalf("请求体应仅含 parentCode：%s", string(doer.body))
 	}
 	if !strings.HasPrefix(doer.requestId, "req_") || len(doer.requestId) != 36 {

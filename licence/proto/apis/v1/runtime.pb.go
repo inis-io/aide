@@ -2969,7 +2969,7 @@ func (x *HolidayYearResponse) GetReceipt() *Receipt {
 // RegionLookupRequest - 行政区划按代码查询请求（typed 便捷方法；能力与动作由服务端固定）。
 type RegionLookupRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 区划代码（2~12 位数字，右侧自动补零到 12 位）
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 区划代码（6~12 位数字，右侧自动补零到 12 位）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3213,7 +3213,7 @@ func (x *RegionLookupResponse) GetReceipt() *Receipt {
 // RegionChildrenRequest - 行政区划下级列表请求（typed 便捷方法；能力与动作由服务端固定）。
 type RegionChildrenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ParentCode    string                 `protobuf:"bytes,1,opt,name=parent_code,json=parentCode,proto3" json:"parent_code,omitempty"` // 上级区划代码（2~12 位数字；空 = 全国省级列表）
+	ParentCode    string                 `protobuf:"bytes,1,opt,name=parent_code,json=parentCode,proto3" json:"parent_code,omitempty"` // 上级区划代码（6~12 位数字；空 = 全国省级列表）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

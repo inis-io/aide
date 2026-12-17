@@ -429,7 +429,7 @@ message HolidayYearResponse {
 
 // RegionLookupRequest - 行政区划按代码查询请求（typed 便捷方法；能力与动作由服务端固定）。
 message RegionLookupRequest {
-  string code = 1;      // 区划代码（2~12 位数字，右侧自动补零到 12 位）
+  string code = 1;      // 区划代码（6~12 位数字，右侧自动补零到 12 位）
 }
 
 // RegionView - 行政区划节点统一视图（lookup / children / search 共用）。
@@ -457,7 +457,7 @@ message RegionLookupResponse {
 
 // RegionChildrenRequest - 行政区划下级列表请求（typed 便捷方法；能力与动作由服务端固定）。
 message RegionChildrenRequest {
-  string parent_code = 1;  // 上级区划代码（2~12 位数字；空 = 全国省级列表）
+  string parent_code = 1;  // 上级区划代码（6~12 位数字；空 = 全国省级列表）
 }
 
 // RegionChildrenResult - 行政区划下级列表结果（能力出参，与 HTTP data.result 字段一致）。

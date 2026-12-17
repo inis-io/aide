@@ -11,8 +11,8 @@
 //   - Children：按上级代码查直接下级列表（parentCode 为空 = 全国省级列表）；
 //   - Search：按名称或代码关键词搜索（可按层级过滤与限制条数）。
 //
-// 区划代码入参支持 2~12 位数字（省级 2 位、市级 4 位、县区 6 位、乡镇街道 9 位、村级 12 位），
-// 服务端统一右侧补零到 12 位后检索，出参 code 恒为 12 位。
+// 区划代码入参支持 6~12 位数字（县区 6 位、乡镇街道 9 位、村级 12 位），服务端右侧补零到
+// 12 位后检索，出参 code 恒为 12 位。
 package region
 
 import (
@@ -146,10 +146,10 @@ func New(doer core.Doer) *Resource {
 }
 
 // Lookup - 按区划代码查询详情与完整行政路径（每次计 1）。
-// 服务端将 2~12 位代码右侧补零到 12 位后查询；不存在返回 *apis.Error（NOT_FOUND，不计量不收费）。
+// 服务端将 6~12 位代码右侧补零到 12 位后查询；不存在返回 *apis.Error（NOT_FOUND，不计量不收费）。
 /**
  * @param ctx context.Context - 调用上下文
- * @param code string - 区划代码（2~12 位数字，如 "3309" / "330902" / "330902001001"）
+ * @param code string - 区划代码（6~12 位数字，如 "330902" / "330902002" / "330902002001"）
  * @param requestId ...string - 可选调用级幂等键（缺省自动生成 req_ 前缀键；重试必须复用同一值）
  * @return LookupResult - 命中节点 + 完整行政路径（省 → … → 自身）
  * @return core.Receipt - 计量回执
@@ -188,13 +188,13 @@ func (this *Resource) Lookup(ctx context.Context, code string, requestId ...stri
 // parentCode 为空查询全国省级列表；上级不存在返回 *apis.Error（NOT_FOUND，不计量不收费）。
 /**
  * @param ctx context.Context - 调用上下文
- * @param parentCode string - 上级区划代码（2~12 位数字；空串 = 全国省级列表）
+ * @param parentCode string - 上级区划代码（6~12 位数字；空串 = 全国省级列表）
  * @param requestId ...string - 可选调用级幂等键（缺省自动生成 req_ 前缀键；重试必须复用同一值）
  * @return ChildrenResult - 上级节点 + 下级层级 + 直接下级列表
  * @return core.Receipt - 计量回执
  * @return error - 业务拒绝为 *apis.Error（如 ErrorCodeInvalidArgument / ErrorCodeNotFound / ErrorCodeQuotaExceeded）
  * @example：
- * 	res, receipt, err := lic.Apis.Region.Children(ctx, "3309")
+ * 	res, receipt, err := lic.Apis.Region.Children(ctx, "330900")
  * 	if err == nil {
  * 		fmt.Println(res.Level, len(res.Regions), receipt.QuotaRemaining)
  * 	}
