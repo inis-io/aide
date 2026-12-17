@@ -45,6 +45,8 @@ const (
 	ProviderAlipay = "alipay"
 	// ProviderGitHub - GitHub
 	ProviderGitHub = "github"
+	// ProviderGoogle - Google
+	ProviderGoogle = "google"
 	// ProviderGitee - Gitee
 	ProviderGitee = "gitee"
 	// ProviderGitLab - GitLab
@@ -61,7 +63,7 @@ type ProviderInfo struct {
 	Name string `json:"name"`
 	// Enabled - 是否启用
 	Enabled bool `json:"enabled"`
-	// Configured - AppId、回调地址与密钥是否齐全
+	// Configured - AppId 与密钥是否齐全
 	Configured bool `json:"configured"`
 	// Available - 是否可发起授权（Enabled && Configured）
 	Available bool `json:"available"`

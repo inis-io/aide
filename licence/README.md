@@ -864,7 +864,7 @@ IP 定位在 `lic.Apis.IPLocate.Query`，邮件代发在 `lic.Apis.Email.Send`�
 `lic.Apis.IDCard`（`Validate/Parse`）、`lic.Apis.Postcode`（`Lookup/Adcode/Search`）、
 `lic.Apis.Lunar`（`Convert/Day/Terms`）、`lic.Apis.Country`（`Lookup/Search/List`）、
 `lic.Apis.Phone`（`Lookup`）、`lic.Apis.SiteCheck`（`Check`）、`lic.Apis.UAParse`（`Parse`）、
-`lic.Apis.OAuth`（`Providers/Authorize/Exchange`，三方授权登录中转，渠道常量 `oauth.ProviderQQ` 等 9 家）。
+`lic.Apis.OAuth`（`Providers/Authorize/Exchange`，三方授权登录中转，渠道常量 `oauth.ProviderQQ` 等 10 家）。
 跨能力语义（`Invoke` 通用兜底 / `Usage` 只读对账）留在 `apis` 根包。共享核心件（`apis.Error` /
 `apis.Receipt` / `apis.ErrNotActivated` / 业务码常量）由 `apis` 根包以类型别名 re-export
 （`apis/core` 为唯一实现），能力专属类型须 import 对应能力子包。
@@ -982,7 +982,7 @@ fmt.Println(loginURL.AuthorizeUrl, profile.Provider, profile.OpenId, profile.Nic
 | 手机号 | `Phone.Lookup(ctx, phone)` | 7 位号段或 11 位手机号（支持 `+86`/分隔符） | `phone.LookupResult`（脱敏号码/省市/邮编/区号/运营商） |
 | 网站检测 | `SiteCheck.Check(ctx, url)` | 公网 http/https URL（最长 2048） | `sitecheck.CheckResult`（状态码/耗时/重定向/TLS 信息） |
 | UA 解析 | `UAParse.Parse(ctx, ua)` | UA 字符串（1~2048 字） | `uaparse.ParseResult`（浏览器/OS/引擎/平台/移动端/爬虫） |
-| 三方授权登录 | `OAuth.Providers(ctx)` / `OAuth.Authorize(ctx, oauth.AuthorizeInput{Provider, RedirectUri, State})` / `OAuth.Exchange(ctx, ticket)` | 渠道常量 `oauth.ProviderQQ/Wechat/Bilibili/Douyin/Alipay/GitHub/Gitee/GitLab/Weibo`；`redirectUri` 非本机必须 https；ticket 5 分钟一次性 | `oauth.ProvidersResult` / `oauth.AuthorizeResult`（authorizeUrl/state/expiresAt）/ `oauth.Profile`（provider/openId/unionId/nickname/avatarUrl/gender/province/city/country/email）；第三方回调走平台公开路由 `GET /api/v1/apis/oauth/callback`（无 SDK 方法），完整登录消耗 authorize + exchange 各 1 次 |
+| 三方授权登录 | `OAuth.Providers(ctx)` / `OAuth.Authorize(ctx, oauth.AuthorizeInput{Provider, RedirectUri, State})` / `OAuth.Exchange(ctx, ticket)` | 渠道常量 `oauth.ProviderQQ/Wechat/Bilibili/Douyin/Alipay/GitHub/Google/Gitee/GitLab/Weibo`；`redirectUri` 非本机必须 https；ticket 5 分钟一次性 | `oauth.ProvidersResult` / `oauth.AuthorizeResult`（authorizeUrl/state/expiresAt）/ `oauth.Profile`（provider/openId/unionId/nickname/avatarUrl/gender/province/city/country/email）；第三方回调走平台公开路由 `GET /api/v1/apis/oauth/callback`（无 SDK 方法），完整登录消耗 authorize + exchange 各 1 次 |
 
 要点：
 

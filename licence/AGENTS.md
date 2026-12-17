@@ -106,7 +106,7 @@ licence/
   实际计量数 = 去重后实际投递人数，正文原样投递不做模板替换；`HolidayCheck` / `HolidayYear`
   随 cn-holiday 法定节假日查询能力补齐 typed 全链路——服务端固定能力 cn-holiday / 动作 check|year；
   `RegionLookup` / `RegionChildren` / `RegionSearch` 随 cn-region 行政区划代码查询能力补齐 typed 全链路——服务端固定
-  能力 cn-region / 动作 lookup|children|search、SDK 子包 `apis/region` 另带 `Provinces` 便捷方法与层级常量/`LevelName` 助手；`OAuthProviders` / `OAuthAuthorize` / `OAuthExchange` 随三方授权登录中转能力补齐 typed 全链路——服务端固定能力 oauth-login / 动作 providers|authorize|exchange，SDK 子包 `apis/oauth` 带 9 家渠道常量，第三方浏览器回调 `GET /api/v1/apis/oauth/callback` 为 HTTP-only 例外不进矩阵）**。
+  能力 cn-region / 动作 lookup|children|search、SDK 子包 `apis/region` 另带 `Provinces` 便捷方法与层级常量/`LevelName` 助手；`OAuthProviders` / `OAuthAuthorize` / `OAuthExchange` 随三方授权登录中转能力补齐 typed 全链路——服务端固定能力 oauth-login / 动作 providers|authorize|exchange，SDK 子包 `apis/oauth` 带 10 家渠道常量，第三方浏览器回调 `GET /api/v1/apis/oauth/callback` 为 HTTP-only 例外不进矩阵）**。
   **API 商城管理面 94 条受控路由（12 个 proto-less `Apis*AdminService`，含法定节假日数据 11 条、行政区划代码数据 10 条）同步双协议落地，SDK 侧入口为
   `admin.AdminClient.Apis`（`admin/apis.go` + `admin/apis-types.go`）：方法名与平台 `ApisSpecs.Method`
   逐字一致，gRPC 走 full method 常量 + `conn.Invoke`（无生成 stub），三向对账（SDK 方法 ↔ 传输层 case ↔
