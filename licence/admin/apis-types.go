@@ -44,6 +44,8 @@ type ApisProduct struct {
 	TrialQuota int64 `json:"trialQuota"`
 	// CacheDiscount - 缓存命中折扣率（百分比 0~100，100=无折扣，0=缓存命中免费：订阅内累积折算额度，按量按折扣价结算）
 	CacheDiscount int `json:"cacheDiscount"`
+	// CacheTtlSec - 运行面产品级结果缓存时长（秒，0=不启用，上限 86400；仅白名单能力生效）
+	CacheTtlSec int `json:"cacheTtlSec"`
 	// MeterUnit - 计量单位（call=次/token=token，默认 call；llm-gateway 固定 token，
 	// 产品免费三层、套餐明细四维 quota、流水 Quantity 对该产品一律按本单位解释）
 	MeterUnit string `json:"meterUnit"`
@@ -226,6 +228,8 @@ type ApisProductInput struct {
 	TrialQuota int64 `json:"trialQuota"`
 	// CacheDiscount - 缓存命中折扣率（百分比 0~100，100=无折扣，0=缓存命中免费）
 	CacheDiscount int `json:"cacheDiscount"`
+	// CacheTtlSec - 运行面产品级结果缓存时长（秒，0=不启用；仅白名单能力可配）
+	CacheTtlSec int `json:"cacheTtlSec"`
 	// MeteredPrice - 按量兜底单价（万分/次，0=不提供按量计费；订阅超量/无订阅时按钱包按量扣费）
 	MeteredPrice int64 `json:"meteredPrice"`
 	// MeteredConcurrencyLimit - 按量并发上限（0=平台默认）
