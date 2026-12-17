@@ -100,10 +100,10 @@ licence/
   服务端固定能力 mail-send / 动作 send；声明计量数 = 剔除空白后的上送条数（去重前，上限 20）、
   实际计量数 = 去重后实际投递人数，正文原样投递不做模板替换；`HolidayCheck` / `HolidayYear`
   随 cn-holiday 法定节假日查询能力补齐 typed 全链路——服务端固定能力 cn-holiday / 动作 check|year）**。
-  **API 商城管理面 73 条受控路由（10 个 proto-less `Apis*AdminService`）同步双协议落地，SDK 侧入口为
+  **API 商城管理面 84 条受控路由（11 个 proto-less `Apis*AdminService`，含法定节假日数据 11 条）同步双协议落地，SDK 侧入口为
   `admin.AdminClient.Apis`（`admin/apis.go` + `admin/apis-types.go`）：方法名与平台 `ApisSpecs.Method`
   逐字一致，gRPC 走 full method 常量 + `conn.Invoke`（无生成 stub），三向对账（SDK 方法 ↔ 传输层 case ↔
-  平台登记表）由 `admin/apis_reconcile_test.go` 强制守护，穷尽 73 条路由的 HTTP 假平台与 gRPC bufconn 用例。**
+  平台登记表）由 `admin/apis_reconcile_test.go` 强制守护，穷尽 84 条路由的 HTTP 假平台与 gRPC bufconn 用例。**
   HTTP 保持默认值；gRPC 必须通过 `TransportGRPC` 显式选择，且不做跨协议自动回退。
 - canonical proto、生成代码和机器可读协议矩阵位于 `proto/licence/v1/`（许可证运行面/管理面）与
   `proto/apis/v1/`（API 商城运行面，生成走 `proto/generate.ps1`，WKT 导入经 `proto/wkt.go` 导出描述符集）；

@@ -1482,3 +1482,177 @@ type WalletAdjustUserOption struct {
 	// HasAccount - 是否已开通钱包账户（未开户用户同样可选，调账执行端惰性建户）
 	HasAccount bool `json:"hasAccount"`
 }
+
+// ============================= 法定节假日数据（cn-holiday 数据源维护，11） =============================
+//
+// 平台 capability cn-holiday 的数据源管理面（apis-holidays）：条目按年维护（放假区间 holiday /
+// 调休上班日 workday），支持手动 CRUD 与两种 AI 导入（粘贴公告文本解析 / 联网搜索抓取解析），
+// 落库统一走整年替换导入；数据设置控制「未收录年份客户调用时自动联网 AI 补齐」开关。
+
+// ApisHoliday - 法定节假日条目（平台 models/basic.ApisHoliday；一条 = 一个放假区间或调休上班日）。
+type ApisHoliday struct {
+	// Id - 主键
+	Id int `json:"id"`
+	// Country - 国家码（默认 CN，为多国扩展留位）
+	Country string `json:"country"`
+	// Year - 年份
+	Year int `json:"year"`
+	// Name - 节日名称（调休上班日填对应节日名）
+	Name string `json:"name"`
+	// Kind - 类型（holiday 放假 / workday 调休上班）
+	Kind string `json:"kind"`
+	// StartDate - 开始日期（YYYY-MM-DD）
+	StartDate string `json:"startDate"`
+	// EndDate - 结束日期（YYYY-MM-DD，单日与开始日期相同）
+	EndDate string `json:"endDate"`
+	// Source - 来源（manual 手动录入 / text 文本 AI 解析 / ai 联网 AI 获取）
+	Source string `json:"source"`
+	// Remark - 备注
+	Remark string `json:"remark"`
+	// Uid - 操作人用户ID
+	Uid int `json:"uid"`
+	// CreateAt - 创建时间（毫秒）
+	CreateAt int64 `json:"createAt"`
+	// UpdateAt - 更新时间（毫秒）
+	UpdateAt int64 `json:"updateAt"`
+	// DeleteAt - 删除时间（毫秒，0=未删除）
+	DeleteAt int64 `json:"deleteAt"`
+}
+
+// ApisHolidayQuery - 节假日条目分页查询（平台 service/apis.HolidayQuery）。
+type ApisHolidayQuery struct {
+	// Page - 页码（默认 1）
+	Page int `json:"page,omitempty"`
+	// Limit - 每页数量（默认 10）
+	Limit int `json:"limit,omitempty"`
+	// Year - 年份筛选（0 = 不限）
+	Year int `json:"year,omitempty"`
+	// Kind - 类型筛选（holiday / workday，空 = 不限）
+	Kind string `json:"kind,omitempty"`
+	// Source - 来源筛选（manual / text / ai，空 = 不限）
+	Source string `json:"source,omitempty"`
+	// Name - 节日名称模糊匹配（空 = 不限）
+	Name string `json:"name,omitempty"`
+	// Order - 排序（平台白名单）
+	Order string `json:"order,omitempty"`
+}
+
+// ApisHolidayInput - 节假日条目手动保存入参（平台 service/apis.HolidaySaveParams；id > 0 为修改）。
+type ApisHolidayInput struct {
+	// Id - 条目 ID（修改时必填；新增传 0）
+	Id int `json:"id"`
+	// Year - 年份（2000 ~ 2100）
+	Year int `json:"year"`
+	// Name - 节日名称
+	Name string `json:"name"`
+	// Kind - 类型（holiday / workday）
+	Kind string `json:"kind"`
+	// StartDate - 开始日期（YYYY-MM-DD）
+	StartDate string `json:"startDate"`
+	// EndDate - 结束日期（YYYY-MM-DD，空 = 与开始日期相同）
+	EndDate string `json:"endDate"`
+	// Remark - 备注（可选）
+	Remark string `json:"remark"`
+}
+
+// ApisHolidayEntry - AI 解析/导入的条目入参（平台 service/apis.HolidayEntryParams）。
+type ApisHolidayEntry struct {
+	// Name - 节日名称
+	Name string `json:"name"`
+	// Kind - 类型（holiday / workday）
+	Kind string `json:"kind"`
+	// StartDate - 开始日期（YYYY-MM-DD）
+	StartDate string `json:"startDate"`
+	// EndDate - 结束日期（YYYY-MM-DD，空 = 与开始日期相同）
+	EndDate string `json:"endDate"`
+	// Remark - 备注（AI 条目为放假/调休描述）
+	Remark string `json:"remark"`
+}
+
+// ApisHolidayAiCandidate - AI 联网搜索的候选公告链接（平台 service/apis.HolidayAiCandidate）。
+type ApisHolidayAiCandidate struct {
+	// Title - 公告标题
+	Title string `json:"title"`
+	// Url - 公告链接
+	Url string `json:"url"`
+	// Snippet - 搜索摘要
+	Snippet string `json:"snippet"`
+}
+
+// ApisHolidayAiSearchResult - AI 联网搜索候选结果（平台 service/apis.HolidayAiSearchResult）。
+type ApisHolidayAiSearchResult struct {
+	// Year - 搜索年份
+	Year int `json:"year"`
+	// Candidates - 候选公告链接（运营选定后再 FetchHolidayNotice）
+	Candidates []ApisHolidayAiCandidate `json:"candidates"`
+}
+
+// ApisHolidayAiParseResult - AI 解析预览结果（平台 service/apis.HolidayAiParseResult；不落库）。
+type ApisHolidayAiParseResult struct {
+	// Year - 目标年份
+	Year int `json:"year"`
+	// Entries - 解析出的条目（待运营确认导入）
+	Entries []ApisHolidayEntry `json:"entries"`
+	// Warnings - 跨年钳制/跳过等自动调整说明
+	Warnings []string `json:"warnings,omitempty"`
+	// SourceUrl - 实际抓取的公告链接（ai-fetch 场景）
+	SourceUrl string `json:"sourceUrl,omitempty"`
+	// Provider - 抓取提供方（ai-fetch 场景）
+	Provider string `json:"provider,omitempty"`
+	// Truncated - 抓取正文被截断（可能漏尾部安排）
+	Truncated bool `json:"truncated,omitempty"`
+}
+
+// ApisHolidayAiTextInput - AI 文本解析入参（平台 service/apis.HolidayAiTextParams）。
+type ApisHolidayAiTextInput struct {
+	// Year - 目标年份
+	Year int `json:"year"`
+	// Text - 国务院节假日安排公告全文
+	Text string `json:"text"`
+}
+
+// ApisHolidayAiYearInput - 按年份操作的 AI 入参（平台 service/apis.HolidayAiYearParams）。
+type ApisHolidayAiYearInput struct {
+	// Year - 目标年份
+	Year int `json:"year"`
+}
+
+// ApisHolidayAiFetchInput - AI 抓取解析入参（平台 service/apis.HolidayAiFetchParams）。
+type ApisHolidayAiFetchInput struct {
+	// Year - 目标年份
+	Year int `json:"year"`
+	// Url - 选定公告链接
+	Url string `json:"url"`
+}
+
+// ApisHolidayImportInput - 确认导入入参（平台 service/apis.HolidayImportParams；整年替换）。
+type ApisHolidayImportInput struct {
+	// Year - 目标年份
+	Year int `json:"year"`
+	// Source - 导入来源（text 文本解析 / ai 联网获取）
+	Source string `json:"source"`
+	// Remark - 批次来源说明（条目无备注时回填）
+	Remark string `json:"remark"`
+	// Entries - 待导入条目
+	Entries []ApisHolidayEntry `json:"entries"`
+}
+
+// ApisHolidayImportResult - 整年导入结果（平台 service/apis.HolidayImportResult）。
+type ApisHolidayImportResult struct {
+	// Year - 导入年份
+	Year int `json:"year"`
+	// Count - 导入条数
+	Count int `json:"count"`
+}
+
+// ApisHolidayRemoveResult - 批量删除结果（平台 service/apis.HolidayRemoveResult）。
+type ApisHolidayRemoveResult struct {
+	// Ids - 已删除条目 ID 列表
+	Ids []int `json:"ids"`
+}
+
+// ApisHolidaySettings - 节假日数据设置（平台 service/apis.HolidaySettings）。
+type ApisHolidaySettings struct {
+	// AutoFill - 未收录年份被调用时是否自动联网 AI 补齐（默认开启）
+	AutoFill bool `json:"autoFill"`
+}

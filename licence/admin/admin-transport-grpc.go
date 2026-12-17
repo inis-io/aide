@@ -570,6 +570,29 @@ func (this *grpcAdminTransport) RoundTrip(ctx context.Context, call adminCall) (
 		response, err = this.invokeApis(callCtx, apisRevokeApisKeyFullMethod, request)
 	case http.MethodDelete + " /api/apis-keys/remove":
 		response, err = this.invokeApis(callCtx, apisRemoveApisKeyFullMethod, request)
+
+	case http.MethodGet + " /api/apis-holidays/find":
+		response, err = this.invokeApis(callCtx, apisFindHolidaysFullMethod, request)
+	case http.MethodGet + " /api/apis-holidays/take":
+		response, err = this.invokeApis(callCtx, apisGetHolidayFullMethod, request)
+	case http.MethodPost + " /api/apis-holidays/create":
+		response, err = this.invokeApis(callCtx, apisCreateHolidayFullMethod, request)
+	case http.MethodPut + " /api/apis-holidays/update":
+		response, err = this.invokeApis(callCtx, apisUpdateHolidayFullMethod, request)
+	case http.MethodDelete + " /api/apis-holidays/remove":
+		response, err = this.invokeApis(callCtx, apisRemoveHolidaysFullMethod, request)
+	case http.MethodPost + " /api/apis-holidays/ai-parse":
+		response, err = this.invokeApis(callCtx, apisParseHolidayTextFullMethod, request)
+	case http.MethodPost + " /api/apis-holidays/ai-search":
+		response, err = this.invokeApis(callCtx, apisSearchHolidayNoticeFullMethod, request)
+	case http.MethodPost + " /api/apis-holidays/ai-fetch":
+		response, err = this.invokeApis(callCtx, apisFetchHolidayNoticeFullMethod, request)
+	case http.MethodPost + " /api/apis-holidays/import":
+		response, err = this.invokeApis(callCtx, apisImportHolidaysFullMethod, request)
+	case http.MethodGet + " /api/apis-holidays/settings":
+		response, err = this.invokeApis(callCtx, apisGetHolidaySettingsFullMethod, request)
+	case http.MethodPut + " /api/apis-holidays/settings":
+		response, err = this.invokeApis(callCtx, apisUpdateHolidaySettingsFullMethod, request)
 	default:
 		return nil, errors.New("licence: gRPC 管理面未声明该操作：" + call.Method + " " + call.Path)
 	}
@@ -580,7 +603,7 @@ func (this *grpcAdminTransport) RoundTrip(ctx context.Context, call adminCall) (
 }
 
 // invokeApis - API 商城管理面（proto-less 服务）的统一调用出口：
-// 平台侧 10 个 ApisXxxAdminService 由 ApisSpecs 登记表装配 ServiceDesc，SDK 无生成 stub，
+// 平台侧 11 个 ApisXxxAdminService 由 ApisSpecs 登记表装配 ServiceDesc，SDK 无生成 stub，
 // 因此直接用 conn.Invoke(fullMethod) 调用并复用既有 licencev1.AdminRequest/AdminResponse 信封
 // （业务错误仍是 code != 200 的成功响应，由 adminData 还原为 *APIError；传输层失败由 adminGRPCError 映射）。
 func (this *grpcAdminTransport) invokeApis(ctx context.Context, fullMethod string, request *licencev1.AdminRequest) (*licencev1.AdminResponse, error) {

@@ -48,8 +48,9 @@ const (
 	// apisServerPackage - 平台 proto-less 服务的权威包名（曾出现 lichenhub 笔误，此处回归守护）
 	apisServerPackage = "licenhub.licence.v1"
 	// apisRouteCount - 商城管理面受控路由条数（与平台登记表条数互为断言；
-	// 充值申请/充值审核 5 条路由随功能下线删除后 60 → 55；LLM 统一网关 18 条落地后 55 → 73）
-	apisRouteCount = 73
+	// 充值申请/充值审核 5 条路由随功能下线删除后 60 → 55；LLM 统一网关 18 条落地后 55 → 73；
+	// 法定节假日数据 11 条（条目 CRUD 5 + AI 导入 4 + 数据设置 2）落地后 73 → 84）
+	apisRouteCount = 84
 )
 
 var (
@@ -146,7 +147,21 @@ var (
 		"LlmModelRow":            "ApisLlmModelOffer",
 		"AdjustUserOption":       "WalletAdjustUserOption",
 		"AdjustUserOptionQuery":  "WalletAdjustUserQuery",
-		"soft_delete.DeletedAt":  "int64",
+		// 法定节假日数据（cn-holiday 数据源维护）
+		"HolidayQuery":          "ApisHolidayQuery",
+		"HolidaySaveParams":     "ApisHolidayInput",
+		"HolidayEntryParams":    "ApisHolidayEntry",
+		"HolidayAiCandidate":    "ApisHolidayAiCandidate",
+		"HolidayAiSearchResult": "ApisHolidayAiSearchResult",
+		"HolidayAiParseResult":  "ApisHolidayAiParseResult",
+		"HolidayAiTextParams":   "ApisHolidayAiTextInput",
+		"HolidayAiYearParams":   "ApisHolidayAiYearInput",
+		"HolidayAiFetchParams":  "ApisHolidayAiFetchInput",
+		"HolidayImportParams":   "ApisHolidayImportInput",
+		"HolidayImportResult":   "ApisHolidayImportResult",
+		"HolidayRemoveResult":   "ApisHolidayRemoveResult",
+		"HolidaySettings":       "ApisHolidaySettings",
+		"soft_delete.DeletedAt": "int64",
 	}
 	// apisWalletRPCNames - 钱包组 SDK 方法名 → gRPC 方法名：平台级钱包升级后 SDK 方法名破坏性改名，
 	// 而 gRPC 传输层内部标识（服务名/方法名）按双协议纪律保持不变，两者仅这 8 条不再逐字一致
@@ -703,6 +718,24 @@ var apisShapeFiles = []apisShapeFile{
 	{sdkType: "ApisKeyInput", serverType: "LlmKeyParams", serverFile: "backend/app/service/apis/llm-key.go"},
 	{sdkType: "ApisKeyQuery", serverType: "LlmKeyQuery", serverFile: "backend/app/service/apis/llm-key.go"},
 	{sdkType: "WalletAdjustUserQuery", serverType: "AdjustUserOptionQuery", serverFile: "backend/app/service/apis/balance.go"},
+
+	// 输出：法定节假日数据（cn-holiday 数据源维护）
+	{sdkType: "ApisHoliday", serverType: "ApisHoliday", serverFile: "backend/app/models/basic/apis-holiday.go"},
+	{sdkType: "ApisHolidayAiCandidate", serverType: "HolidayAiCandidate", serverFile: "backend/app/service/apis/holiday-ai.go"},
+	{sdkType: "ApisHolidayAiSearchResult", serverType: "HolidayAiSearchResult", serverFile: "backend/app/service/apis/holiday-ai.go"},
+	{sdkType: "ApisHolidayAiParseResult", serverType: "HolidayAiParseResult", serverFile: "backend/app/service/apis/holiday-ai.go"},
+	{sdkType: "ApisHolidayImportResult", serverType: "HolidayImportResult", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidayRemoveResult", serverType: "HolidayRemoveResult", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidaySettings", serverType: "HolidaySettings", serverFile: "backend/app/service/apis/holiday-config.go"},
+
+	// 输入：法定节假日数据写路径与读路径筛选
+	{sdkType: "ApisHolidayQuery", serverType: "HolidayQuery", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidayInput", serverType: "HolidaySaveParams", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidayEntry", serverType: "HolidayEntryParams", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidayImportInput", serverType: "HolidayImportParams", serverFile: "backend/app/service/apis/holiday.go"},
+	{sdkType: "ApisHolidayAiTextInput", serverType: "HolidayAiTextParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
+	{sdkType: "ApisHolidayAiYearInput", serverType: "HolidayAiYearParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
+	{sdkType: "ApisHolidayAiFetchInput", serverType: "HolidayAiFetchParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
 }
 
 // apisNormalizeType - 归一 Go 类型用于跨仓库比对：去指针/切片修饰前缀、去 `BasicModel.` 包限定、

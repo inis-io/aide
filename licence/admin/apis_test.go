@@ -210,7 +210,33 @@ func apisAdjustUserOptionRow() map[string]any {
 	return map[string]any{"id": 7, "account": "member", "nickname": "兔子", "avatar": "/avatar.png"}
 }
 
-// apisRouteCases - 73 条路由用例（顺序与平台 ApisSpecs 登记顺序一致，便于逐行对读）
+// apisHolidayRow - 节假日条目行（ApisHoliday 全量 json tag，平台 models/basic.ApisHoliday）
+func apisHolidayRow() map[string]any {
+	return map[string]any{
+		"id": 31, "country": "CN", "year": 2027, "name": "元旦", "kind": "holiday",
+		"startDate": "2027-01-01", "endDate": "2027-01-03", "source": "manual",
+		"remark": "元旦放假，共3天", "uid": 1,
+		"createAt": 1780000000000, "updateAt": 1780000000000, "deleteAt": 0,
+	}
+}
+
+// apisHolidayEntryRow - AI 解析条目行（ApisHolidayEntry 全量 json tag）
+func apisHolidayEntryRow() map[string]any {
+	return map[string]any{
+		"name": "元旦", "kind": "holiday", "startDate": "2027-01-01", "endDate": "2027-01-03",
+		"remark": "元旦放假，共3天",
+	}
+}
+
+// apisHolidayParseData - AI 解析预览 data（ApisHolidayAiParseResult）
+func apisHolidayParseData() map[string]any {
+	return map[string]any{
+		"year": 2027, "entries": []any{apisHolidayEntryRow()},
+		"warnings": []any{}, "sourceUrl": "", "provider": "", "truncated": false,
+	}
+}
+
+// apisRouteCases - 84 条路由用例（顺序与平台 ApisSpecs 登记顺序一致，便于逐行对读）
 func apisRouteCases() []apisRouteCase {
 	autoRenew := false
 	return []apisRouteCase{
@@ -1544,10 +1570,210 @@ func apisRouteCases() []apisRouteCase {
 			},
 			wantBody: []string{`"id":21`},
 		},
+
+		// ---------- ApisHolidayAdminService（11） ----------
+		{
+			name: "FindHolidays", service: "ApisHolidayAdminService",
+			method: http.MethodGet, path: "/api/apis-holidays/find",
+			data: apisPageData([]any{apisHolidayRow()}, 1, 1),
+			invoke: func(t *testing.T, client *AdminClient) {
+				page, err := client.Apis.FindHolidays(context.Background(), &ApisHolidayQuery{
+					Page: 1, Limit: 10, Year: 2027, Kind: "holiday", Source: "manual", Name: "元旦",
+				})
+				if err != nil {
+					t.Fatalf("节假日条目分页失败: %v", err)
+				}
+				if page.Count != 1 || page.Page != 1 || len(page.Data) != 1 {
+					t.Fatalf("分页结构解析不符: %+v", page)
+				}
+				row := page.Data[0]
+				if row.Id != 31 || row.Country != "CN" || row.Year != 2027 || row.Name != "元旦" ||
+					row.Kind != "holiday" || row.StartDate != "2027-01-01" || row.EndDate != "2027-01-03" ||
+					row.Source != "manual" || row.Remark != "元旦放假，共3天" || row.Uid != 1 || row.DeleteAt != 0 {
+					t.Fatalf("节假日条目解析不符: %+v", row)
+				}
+			},
+			wantQuery: map[string]string{
+				"page": "1", "limit": "10", "year": "2027", "kind": "holiday", "source": "manual", "name": "元旦",
+			},
+		},
+		{
+			name: "GetHoliday", service: "ApisHolidayAdminService",
+			method: http.MethodGet, path: "/api/apis-holidays/take",
+			data: apisHolidayRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.GetHoliday(context.Background(), 31)
+				if err != nil {
+					t.Fatalf("节假日条目详情失败: %v", err)
+				}
+				if row.Id != 31 || row.Name != "元旦" || row.StartDate != "2027-01-01" {
+					t.Fatalf("条目详情解析不符: %+v", row)
+				}
+			},
+			wantQuery: map[string]string{"id": "31"},
+		},
+		{
+			name: "CreateHoliday", service: "ApisHolidayAdminService",
+			method: http.MethodPost, path: "/api/apis-holidays/create",
+			data: apisHolidayRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.CreateHoliday(context.Background(), ApisHolidayInput{
+					Year: 2027, Name: "元旦", Kind: "holiday",
+					StartDate: "2027-01-01", EndDate: "2027-01-03", Remark: "元旦放假，共3天",
+				})
+				if err != nil {
+					t.Fatalf("新增节假日条目失败: %v", err)
+				}
+				if row.Id != 31 || row.Source != "manual" {
+					t.Fatalf("新增结果解析不符: %+v", row)
+				}
+			},
+			wantBody: []string{`"year":2027`, `"name":"元旦"`, `"kind":"holiday"`, `"startDate":"2027-01-01"`},
+		},
+		{
+			name: "UpdateHoliday", service: "ApisHolidayAdminService",
+			method: http.MethodPut, path: "/api/apis-holidays/update",
+			data: apisHolidayRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.UpdateHoliday(context.Background(), ApisHolidayInput{
+					Id: 31, Year: 2027, Name: "元旦", Kind: "holiday", StartDate: "2027-01-01", EndDate: "2027-01-03",
+				})
+				if err != nil {
+					t.Fatalf("修改节假日条目失败: %v", err)
+				}
+				if row.Id != 31 || row.Name != "元旦" {
+					t.Fatalf("修改结果解析不符: %+v", row)
+				}
+			},
+			wantBody: []string{`"id":31`, `"year":2027`, `"name":"元旦"`},
+		},
+		{
+			name: "RemoveHolidays", service: "ApisHolidayAdminService",
+			method: http.MethodDelete, path: "/api/apis-holidays/remove",
+			data: map[string]any{"ids": []any{31, 32}},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.RemoveHolidays(context.Background(), []int{31, 32})
+				if err != nil {
+					t.Fatalf("删除节假日条目失败: %v", err)
+				}
+				if !slices.Equal(result.Ids, []int{31, 32}) {
+					t.Fatalf("删除结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"ids":[31,32]`},
+		},
+		{
+			name: "ParseHolidayText", service: "ApisHolidayAdminService",
+			method: http.MethodPost, path: "/api/apis-holidays/ai-parse",
+			data: apisHolidayParseData(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.ParseHolidayText(context.Background(), ApisHolidayAiTextInput{
+					Year: 2027, Text: "国务院办公厅关于2027年部分节假日安排的通知",
+				})
+				if err != nil {
+					t.Fatalf("AI 文本解析失败: %v", err)
+				}
+				if result.Year != 2027 || len(result.Entries) != 1 || result.Entries[0].Name != "元旦" ||
+					result.Entries[0].Remark != "元旦放假，共3天" {
+					t.Fatalf("解析结果不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"year":2027`, `"text":"国务院办公厅关于2027年部分节假日安排的通知"`},
+		},
+		{
+			name: "SearchHolidayNotice", service: "ApisHolidayAdminService",
+			method: http.MethodPost, path: "/api/apis-holidays/ai-search",
+			data: map[string]any{
+				"year": 2027,
+				"candidates": []any{map[string]any{
+					"title":   "国务院办公厅关于2027年部分节假日安排的通知",
+					"url":     "https://www.gov.cn/zhengce/content/2027.htm",
+					"snippet": "经国务院批准，现将2027年部分节假日安排通知如下",
+				}},
+			},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.SearchHolidayNotice(context.Background(), ApisHolidayAiYearInput{Year: 2027})
+				if err != nil {
+					t.Fatalf("AI 联网搜索失败: %v", err)
+				}
+				if result.Year != 2027 || len(result.Candidates) != 1 ||
+					result.Candidates[0].Url != "https://www.gov.cn/zhengce/content/2027.htm" ||
+					result.Candidates[0].Title == "" {
+					t.Fatalf("搜索结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"year":2027`},
+		},
+		{
+			name: "FetchHolidayNotice", service: "ApisHolidayAdminService",
+			method: http.MethodPost, path: "/api/apis-holidays/ai-fetch",
+			data: apisHolidayParseData(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.FetchHolidayNotice(context.Background(), ApisHolidayAiFetchInput{
+					Year: 2027, Url: "https://www.gov.cn/zhengce/content/2027.htm",
+				})
+				if err != nil {
+					t.Fatalf("AI 抓取解析失败: %v", err)
+				}
+				if result.Year != 2027 || len(result.Entries) != 1 || result.Entries[0].EndDate != "2027-01-03" {
+					t.Fatalf("抓取解析结果不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"year":2027`, `"url":"https://www.gov.cn/zhengce/content/2027.htm"`},
+		},
+		{
+			name: "ImportHolidays", service: "ApisHolidayAdminService",
+			method: http.MethodPost, path: "/api/apis-holidays/import",
+			data: map[string]any{"year": 2027, "count": 1},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.ImportHolidays(context.Background(), ApisHolidayImportInput{
+					Year: 2027, Source: "ai", Remark: "AI 联网获取导入",
+					Entries: []ApisHolidayEntry{{
+						Name: "元旦", Kind: "holiday", StartDate: "2027-01-01", EndDate: "2027-01-03", Remark: "元旦放假，共3天",
+					}},
+				})
+				if err != nil {
+					t.Fatalf("确认导入失败: %v", err)
+				}
+				if result.Year != 2027 || result.Count != 1 {
+					t.Fatalf("导入结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"year":2027`, `"source":"ai"`, `"entries":[{"name":"元旦"`},
+		},
+		{
+			name: "GetHolidaySettings", service: "ApisHolidayAdminService",
+			method: http.MethodGet, path: "/api/apis-holidays/settings",
+			data: map[string]any{"autoFill": true},
+			invoke: func(t *testing.T, client *AdminClient) {
+				cfg, err := client.Apis.GetHolidaySettings(context.Background())
+				if err != nil {
+					t.Fatalf("节假日设置查询失败: %v", err)
+				}
+				if !cfg.AutoFill {
+					t.Fatalf("设置解析不符: %+v", cfg)
+				}
+			},
+		},
+		{
+			name: "UpdateHolidaySettings", service: "ApisHolidayAdminService",
+			method: http.MethodPut, path: "/api/apis-holidays/settings",
+			data: map[string]any{"autoFill": false},
+			invoke: func(t *testing.T, client *AdminClient) {
+				cfg, err := client.Apis.UpdateHolidaySettings(context.Background(), ApisHolidaySettings{AutoFill: false})
+				if err != nil {
+					t.Fatalf("节假日设置保存失败: %v", err)
+				}
+				if cfg.AutoFill {
+					t.Fatalf("设置保存结果解析不符: %+v", cfg)
+				}
+			},
+			wantBody: []string{`"autoFill":false`},
+		},
 	}
 }
 
-// TestApisRoutesHTTP - 73 条商城路由逐条经 HTTP 假平台校验：
+// TestApisRoutesHTTP - 84 条商城路由逐条经 HTTP 假平台校验：
 // ① 请求打到登记表登记的「动词 + 路径」（未登记即 404，用例直接失败）；
 // ② query 按平台约定序列化（标量直写、数组 key[]=v 重复）；
 // ③ 写路径请求体字段与平台入参结构逐字对齐（含显式 false / 负数等不可省略的取值）；
@@ -1556,8 +1782,8 @@ func apisRouteCases() []apisRouteCase {
 func TestApisRoutesHTTP(t *testing.T) {
 
 	cases := apisRouteCases()
-	if len(cases) != 73 {
-		t.Fatalf("商城路由用例应为 73 条，实际 %d 条", len(cases))
+	if len(cases) != 84 {
+		t.Fatalf("商城路由用例应为 84 条，实际 %d 条", len(cases))
 	}
 
 	for _, one := range cases {

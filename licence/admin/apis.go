@@ -13,9 +13,9 @@ import (
 // ApisResource - API 商城资源（`/api/apis-market/*`、`/api/apis-products/*`（含能力上游管理
 // upstream*）、`/api/apis-plans/*`、`/api/apis-orders/*`、`/api/apis-subscriptions/*`、
 // `/api/wallet-accounts/*`、`/api/apis-bills/*`、`/api/apis-usage/*`、`/api/apis-monitor/*`、
-// `/api/apis-llm-channels/*`、`/api/apis-llm-logs/*`、`/api/apis-keys/*`）。
+// `/api/apis-llm-channels/*`、`/api/apis-llm-logs/*`、`/api/apis-keys/*`、`/api/apis-holidays/*`）。
 //
-// 覆盖范围：licen-hub 商城管理面 **73 条受控路由**（10 个 gRPC 服务），方法名与平台登记表
+// 覆盖范围：licen-hub 商城管理面 **84 条受控路由**（11 个 gRPC 服务），方法名与平台登记表
 // `backend/grpc/admin/v1/apis.go` 的 `ApisSpecs().Method` 逐字一致，便于协议矩阵式对账；
 // 三向一致性（SDK 方法 ↔ 传输层 case ↔ 平台登记表）由 `apis_reconcile_test.go` 强制守护。
 //
@@ -71,6 +71,8 @@ const (
 	apisLlmLogService = "licenhub.licence.v1.ApisLlmLogAdminService"
 	// apisKeyService - sk- API Key 生命周期（分页/详情/签发/吊销/删除）
 	apisKeyService = "licenhub.licence.v1.ApisKeyAdminService"
+	// apisHolidayService - 法定节假日数据维护（cn-holiday 数据源：条目 CRUD / AI 导入 / 数据设置）
+	apisHolidayService = "licenhub.licence.v1.ApisHolidayAdminService"
 )
 
 const (
@@ -168,6 +170,19 @@ const (
 	apisCreateApisKeyFullMethod = "/" + apisKeyService + "/CreateApisKey"
 	apisRevokeApisKeyFullMethod = "/" + apisKeyService + "/RevokeApisKey"
 	apisRemoveApisKeyFullMethod = "/" + apisKeyService + "/RemoveApisKey"
+
+	// ---------- ApisHolidayAdminService ----------
+	apisFindHolidaysFullMethod          = "/" + apisHolidayService + "/FindHolidays"
+	apisGetHolidayFullMethod            = "/" + apisHolidayService + "/GetHoliday"
+	apisCreateHolidayFullMethod         = "/" + apisHolidayService + "/CreateHoliday"
+	apisUpdateHolidayFullMethod         = "/" + apisHolidayService + "/UpdateHoliday"
+	apisRemoveHolidaysFullMethod        = "/" + apisHolidayService + "/RemoveHolidays"
+	apisParseHolidayTextFullMethod      = "/" + apisHolidayService + "/ParseHolidayText"
+	apisSearchHolidayNoticeFullMethod   = "/" + apisHolidayService + "/SearchHolidayNotice"
+	apisFetchHolidayNoticeFullMethod    = "/" + apisHolidayService + "/FetchHolidayNotice"
+	apisImportHolidaysFullMethod        = "/" + apisHolidayService + "/ImportHolidays"
+	apisGetHolidaySettingsFullMethod    = "/" + apisHolidayService + "/GetHolidaySettings"
+	apisUpdateHolidaySettingsFullMethod = "/" + apisHolidayService + "/UpdateHolidaySettings"
 )
 
 // ============================= 商品浏览（apis-market，2） =============================
@@ -1021,6 +1036,134 @@ func (this *ApisResource) RemoveApisKey(ctx context.Context, id int) (*IdResult,
 
 	var result IdResult
 	if err := this.client.del(ctx, "/api/apis-keys/remove", map[string]any{"id": id}, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ============================= 法定节假日数据（apis-holidays，11） =============================
+//
+// cn-holiday 能力的数据源管理面：条目按年维护（放假区间 holiday / 调休上班日 workday），
+// 支持手动逐条维护与两种 AI 导入（粘贴公告文本解析 / 联网搜索抓取解析），落库统一走整年替换
+// 导入；数据设置控制「客户调用未收录年份时自动联网 AI 补齐」开关。
+// 平台权限码：apis.holiday.read / apis.holiday.create / apis.holiday.update / apis.holiday.delete。
+
+// FindHolidays - 节假日条目分页（平台运营视图，挂 apis 域读范围）：GET /api/apis-holidays/find
+// 权限码 apis.holiday.read。
+func (this *ApisResource) FindHolidays(ctx context.Context, params *ApisHolidayQuery) (*Page[ApisHoliday], error) {
+
+	var result Page[ApisHoliday]
+	if err := this.client.get(ctx, "/api/apis-holidays/find", params, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetHoliday - 节假日条目详情：GET /api/apis-holidays/take?id=N
+// 权限码 apis.holiday.read。
+func (this *ApisResource) GetHoliday(ctx context.Context, id int) (*ApisHoliday, error) {
+
+	var result ApisHoliday
+	if err := this.client.getWithQuery(ctx, "/api/apis-holidays/take", idQuery(id), &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// CreateHoliday - 手动新增条目（同年同类型同开始日期冲突返回 409）：POST /api/apis-holidays/create
+// 权限码 apis.holiday.create。
+func (this *ApisResource) CreateHoliday(ctx context.Context, input ApisHolidayInput) (*ApisHoliday, error) {
+
+	var result ApisHoliday
+	if err := this.client.post(ctx, "/api/apis-holidays/create", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateHoliday - 手动修改条目（来源标记保留，冲突预检排除自身）：PUT /api/apis-holidays/update
+// 权限码 apis.holiday.update。
+func (this *ApisResource) UpdateHoliday(ctx context.Context, input ApisHolidayInput) (*ApisHoliday, error) {
+
+	var result ApisHoliday
+	if err := this.client.put(ctx, "/api/apis-holidays/update", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// RemoveHolidays - 批量删除条目（软删，全有或全无）：DELETE /api/apis-holidays/remove
+// 权限码 apis.holiday.delete（风险级别 high，平台写审计）；任一 ID 不存在或越界即整体拒绝。
+func (this *ApisResource) RemoveHolidays(ctx context.Context, ids []int) (*ApisHolidayRemoveResult, error) {
+
+	var result ApisHolidayRemoveResult
+	if err := this.client.del(ctx, "/api/apis-holidays/remove", map[string]any{"ids": ids}, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ParseHolidayText - AI 文本解析预览（粘贴国务院公告全文，不落库）：POST /api/apis-holidays/ai-parse
+// 权限码 apis.holiday.update；返回结构化条目与自动调整 warnings，运营核对后经 ImportHolidays 导入。
+func (this *ApisResource) ParseHolidayText(ctx context.Context, input ApisHolidayAiTextInput) (*ApisHolidayAiParseResult, error) {
+
+	var result ApisHolidayAiParseResult
+	if err := this.client.post(ctx, "/api/apis-holidays/ai-parse", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// SearchHolidayNotice - AI 联网搜索节假日安排公告候选（不落库）：POST /api/apis-holidays/ai-search
+// 权限码 apis.holiday.update；运营选定候选链接后再经 FetchHolidayNotice 抓取解析。
+func (this *ApisResource) SearchHolidayNotice(ctx context.Context, input ApisHolidayAiYearInput) (*ApisHolidayAiSearchResult, error) {
+
+	var result ApisHolidayAiSearchResult
+	if err := this.client.post(ctx, "/api/apis-holidays/ai-search", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// FetchHolidayNotice - AI 抓取选定公告页并解析（不落库）：POST /api/apis-holidays/ai-fetch
+// 权限码 apis.holiday.update；SSRF 防护由平台抓取管道统一执行。
+func (this *ApisResource) FetchHolidayNotice(ctx context.Context, input ApisHolidayAiFetchInput) (*ApisHolidayAiParseResult, error) {
+
+	var result ApisHolidayAiParseResult
+	if err := this.client.post(ctx, "/api/apis-holidays/ai-fetch", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ImportHolidays - 确认导入（单事务整年替换，落库）：POST /api/apis-holidays/import
+// 权限码 apis.holiday.update；source 仅接受 text / ai（手动维护走逐条 CRUD）。
+func (this *ApisResource) ImportHolidays(ctx context.Context, input ApisHolidayImportInput) (*ApisHolidayImportResult, error) {
+
+	var result ApisHolidayImportResult
+	if err := this.client.post(ctx, "/api/apis-holidays/import", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetHolidaySettings - 节假日数据设置查询（未收录年份自动补齐开关等）：GET /api/apis-holidays/settings
+// 权限码 apis.holiday.read。
+func (this *ApisResource) GetHolidaySettings(ctx context.Context) (*ApisHolidaySettings, error) {
+
+	var result ApisHolidaySettings
+	if err := this.client.get(ctx, "/api/apis-holidays/settings", nil, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateHolidaySettings - 节假日数据设置保存（平台双闸门 + 审计）：PUT /api/apis-holidays/settings
+// 权限码 apis.holiday.update。
+func (this *ApisResource) UpdateHolidaySettings(ctx context.Context, input ApisHolidaySettings) (*ApisHolidaySettings, error) {
+
+	var result ApisHolidaySettings
+	if err := this.client.put(ctx, "/api/apis-holidays/settings", input, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
