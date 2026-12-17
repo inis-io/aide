@@ -64,6 +64,12 @@ service ApisRuntimeService {
   // ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
   // 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
   rpc ReferralEnsureCode(ReferralEnsureCodeRequest) returns (ReferralEnsureCodeResponse);
+  // HolidayCheck - 法定节假日单日判定（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+  // 能力/动作固定为 cn-holiday/check）。
+  rpc HolidayCheck(HolidayCheckRequest) returns (HolidayCheckResponse);
+  // HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+  // 能力/动作固定为 cn-holiday/year）。
+  rpc HolidayYear(HolidayYearRequest) returns (HolidayYearResponse);
 }
 
 // InvokeRequest - 通用调用入参（镜像运行面 InvokeParams，凭证族 Proof 与 requestId 走 metadata）。
@@ -361,4 +367,53 @@ message ReferralEnsureCodeRequest {}
 message ReferralEnsureCodeResponse {
   string code = 1;      // 邀请码（已有 active 码按幂等返回，否则为新建码）
   bool created = 2;     // 本次是否新建（false = 已有 active 码的幂等返回）
+}
+
+// HolidayCheckRequest - 法定节假日单日判定请求（typed 便捷方法；能力与动作由服务端固定）。
+message HolidayCheckRequest {
+  string date = 1;      // 查询日期（YYYY-MM-DD）
+}
+
+// HolidayCheckResult - 法定节假日单日判定结果（能力出参，与 HTTP data.result 字段一致）。
+message HolidayCheckResult {
+  string date = 1;        // 查询日期（YYYY-MM-DD）
+  int32 year = 2;         // 所属年份
+  int32 weekday = 3;      // 星期（0=周日 … 6=周六）
+  bool is_holiday = 4;    // 是否法定节假日放假日（含与周末连休的放假区间）
+  bool is_workday = 5;    // 是否工作日（调休上班日与未调休的周一至周五为 true）
+  string name = 6;        // 节日名称（普通日期为空；调休上班日填对应节日名）
+  bool cache_hit = 7;     // 是否命中年份索引缓存（与计量回执 receipt.cache_hit 一致）
+}
+
+// HolidayCheckResponse - 法定节假日单日判定响应（typed 契约：result + receipt）。
+message HolidayCheckResponse {
+  HolidayCheckResult result = 1;
+  Receipt receipt = 2;
+}
+
+// HolidayYearRequest - 法定节假日整年安排请求（typed 便捷方法；能力与动作由服务端固定）。
+message HolidayYearRequest {
+  int32 year = 1;       // 查询年份（2000 ~ 2100）
+}
+
+// HolidayPeriod - 一个放假/调休区间（含首尾自然日数）。
+message HolidayPeriod {
+  string name = 1;        // 节日名称
+  string start_date = 2;  // 开始日期（YYYY-MM-DD）
+  string end_date = 3;    // 结束日期（YYYY-MM-DD）
+  int32 days = 4;         // 含首尾的自然日数
+}
+
+// HolidayYearResult - 法定节假日整年安排（能力出参，与 HTTP data.result 字段一致）。
+message HolidayYearResult {
+  int32 year = 1;                        // 查询年份
+  repeated HolidayPeriod holidays = 2;   // 放假区间（按开始日期升序）
+  repeated HolidayPeriod workdays = 3;   // 调休上班日（通常为单日）
+  bool cache_hit = 4;                    // 是否命中年份索引缓存（与计量回执 receipt.cache_hit 一致）
+}
+
+// HolidayYearResponse - 法定节假日整年安排响应（typed 契约：result + receipt）。
+message HolidayYearResponse {
+  HolidayYearResult result = 1;
+  Receipt receipt = 2;
 }

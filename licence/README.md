@@ -857,10 +857,12 @@ type ProvisionError struct {
 API 商城（IP 定位等付费能力）挂在**已激活的同一个 `Client`** 上：`Client.Apis` 是 `*apis.Client`，
 零额外凭证、零额外客户端（`licence/apis` 面向 `core.Doer` 窄接口编程，宿主由根 `Client` 注入）。
 **按能力子包分类**：每个能力一个子包，根 `Client` 把能力资源挂载为 `lic.Apis` 的同名字段——
-IP 定位在 `lic.Apis.IPLocate.Query`，邮件代发在 `lic.Apis.Email.Send`；跨能力语义
+IP 定位在 `lic.Apis.IPLocate.Query`，邮件代发在 `lic.Apis.Email.Send`，法定节假日查询在
+`lic.Apis.Holiday.Check` / `lic.Apis.Holiday.Year`；跨能力语义
 （`Invoke` 通用兜底 / `Usage` 只读对账）留在 `apis` 根包。共享核心件（`apis.Error` /
 `apis.Receipt` / `apis.ErrNotActivated` / 业务码常量）由 `apis` 根包以类型别名 re-export
-（`apis/core` 为唯一实现），能力专属类型（`iplocate.Result` / `email.Input` / `email.Result`）
+（`apis/core` 为唯一实现），能力专属类型（`iplocate.Result` / `email.Input` / `email.Result` /
+`holiday.CheckResult` / `holiday.YearResult` / `holiday.Period`）
 须 import 对应能力子包。typed 方法走与运行面完全相同的双协议传输与请求签名，切换 `Options.Transport` 不改业务调用。
 
 ```go
@@ -929,6 +931,8 @@ fmt.Println(float64(view.Balance)/10000, float64(view.PointsBalance)/10000, view
 | 通用调用 | `lic.Apis.Invoke(ctx, apis.InvokeInput{…})` | `POST /api/v1/apis/invoke` | `ApisRuntimeService.Invoke` |
 | IP 定位 | `lic.Apis.IPLocate.Query(ctx, ip, requestId…)` | `POST /api/v1/apis/ip-locate/query` | `ApisRuntimeService.IPLocate` |
 | 邮件代发 | `lic.Apis.Email.Send(ctx, email.Input{…}, requestId…)` | `POST /api/v1/apis/mail-send/send` | `ApisRuntimeService.MailSend` |
+| 法定节假日（单日判定） | `lic.Apis.Holiday.Check(ctx, date, requestId…)` | `POST /api/v1/apis/cn-holiday/check` | `ApisRuntimeService.HolidayCheck` |
+| 法定节假日（整年安排） | `lic.Apis.Holiday.Year(ctx, year, requestId…)` | `POST /api/v1/apis/cn-holiday/year` | `ApisRuntimeService.HolidayYear` |
 | 流水查询 | `lic.Apis.Usage(ctx, apis.UsageQuery{…})` | `GET /api/v1/apis/usage` | `ApisRuntimeService.Usage` |
 | 账户总览 | `lic.Apis.Account(ctx)` | `GET /api/v1/apis/account` | `ApisRuntimeService.Account` |
 
@@ -1860,5 +1864,5 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `callback/` | 回调接收端 `CallbackHandler`（验签、防重放、幂等分发）+ 事件订阅器 `EventSubscriber`（水位推进，HTTP/gRPC 双传输） |
 | `updater/` | 在线更新执行器 `Updater`（自更新 swap/unpack/restart/state，`EventUpdates()` 事件触发检查） |
 | `admin/` | 管理面 AdminClient：`admin.go`（登录态、请求出口）/ `admin-response.go`（错误分层）/ `admin-types.go`（DTO）/ `apis-types.go`（API 商城 DTO）/ `admin-transport*.go`（HTTP/gRPC 传输）+ 15 个资源文件（`qualification.go`/`projects.go`/`instances.go`/`licenses.go`/`signingkeys.go`/`artifacts.go`/`versions.go`/`upgrade-records.go`/`projectmodules.go`/`saasmenus.go`/`saasfeatures.go`/`saasplans.go`/`saastenants.go`/`saasreview.go`/`apis.go`；`apis.go` 53 条商城受控路由 + 53 个 proto-less full method 常量，与平台 `ApisSpecs` 登记表三向对账见 `apis_reconcile_test.go`） |
-| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件唯一实现（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/` = IP 定位能力（`Resource.Query` + `Result`）；`apis/email/` = 邮件代发能力（`Resource.Send` + `Input`/`Result`）；根包与各能力子包只认 JSON，不 import runtime/proto |
-| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService{Invoke,IPLocate,MailSend,Usage}`，SDK 传输绑定自检见 `protocol_matrix_test.go`） |
+| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email, SignIn, Referral, Holiday}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件唯一实现（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/` = IP 定位能力（`Resource.Query` + `Result`）；`apis/email/` = 邮件代发能力（`Resource.Send` + `Input`/`Result`）；`apis/holiday/` = 法定节假日查询能力（`Resource.Check/Year` + `CheckResult`/`YearResult`/`Period`）；根包与各能力子包只认 JSON，不 import runtime/proto |
+| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService{Invoke,IPLocate,MailSend,Usage,HolidayCheck,HolidayYear}`，SDK 传输绑定自检见 `protocol_matrix_test.go`） |

@@ -838,6 +838,40 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisMailSendData(response))
 
+	case http.MethodPost + " /api/v1/apis/cn-holiday/check":
+		var input apisHolidayCheckBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.HolidayCheckRequest{Date: input.Date}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_HolidayCheck_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.HolidayCheck(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisHolidayCheckData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-holiday/year":
+		var input apisHolidayYearBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.HolidayYearRequest{Year: int32(input.Year)}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_HolidayYear_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.HolidayYear(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisHolidayYearData(response))
+
 	case http.MethodGet + " /api/v1/apis/signin/status":
 		request := &apisv1.SignInStatusRequest{}
 		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request, withSign)
@@ -1342,6 +1376,18 @@ type apisMailSendBody struct {
 	Html    bool     `json:"html"`
 }
 
+// apisHolidayCheckBody - 法定节假日单日判定 typed 请求体（能力/动作/计量数由服务端固定，
+// 客户端只上送查询日期）。
+type apisHolidayCheckBody struct {
+	Date string `json:"date"`
+}
+
+// apisHolidayYearBody - 法定节假日整年安排 typed 请求体（能力/动作/计量数由服务端固定，
+// 客户端只上送查询年份）。
+type apisHolidayYearBody struct {
+	Year int `json:"year"`
+}
+
 // apisCreateAtQuery - Usage 的 createAt 数组参数解析（平台约定 key[]=v 重复键，
 // 与 apis 包 usageQuery / admin 子包 toQuery 的序列化口径一致）。
 // 非法文本由 cast 归一为 0（服务端对 0/单侧值按不限处理），此处只做转换不做校验。
@@ -1480,6 +1526,49 @@ func apisMailSendData(response *apisv1.MailSendResponse) map[string]any {
 		}
 	}
 	return data
+}
+
+// apisHolidayCheckData - HolidayCheckResponse → 信封 data（{result, receipt}，字段与 HTTP data.result 逐一对应）。
+func apisHolidayCheckData(response *apisv1.HolidayCheckResponse) map[string]any {
+
+	data := map[string]any{"result": nil, "receipt": apisReceiptMap(response.GetReceipt())}
+	if result := response.GetResult(); result != nil {
+		data["result"] = map[string]any{
+			"date": result.GetDate(), "year": result.GetYear(), "weekday": result.GetWeekday(),
+			"isHoliday": result.GetIsHoliday(), "isWorkday": result.GetIsWorkday(),
+			"name": result.GetName(), "cacheHit": result.GetCacheHit(),
+		}
+	}
+	return data
+}
+
+// apisHolidayYearData - HolidayYearResponse → 信封 data（{result, receipt}，字段与 HTTP data.result
+// 逐一对应：year / holidays / workdays / cacheHit；区间列表逐字段映射 name/startDate/endDate/days，
+// 空列表保持空数组 []，与 HTTP 侧 Provider 出参（非 nil 空切片）序列化结果同形）。
+func apisHolidayYearData(response *apisv1.HolidayYearResponse) map[string]any {
+
+	data := map[string]any{"result": nil, "receipt": apisReceiptMap(response.GetReceipt())}
+	if result := response.GetResult(); result != nil {
+		data["result"] = map[string]any{
+			"year":     result.GetYear(),
+			"holidays": apisHolidayPeriodsData(result.GetHolidays()),
+			"workdays": apisHolidayPeriodsData(result.GetWorkdays()),
+			"cacheHit": result.GetCacheHit(),
+		}
+	}
+	return data
+}
+
+// apisHolidayPeriodsData - repeated HolidayPeriod → JSON 数组（空列表返回空数组而非 null）。
+func apisHolidayPeriodsData(periods []*apisv1.HolidayPeriod) []map[string]any {
+	items := make([]map[string]any, 0, len(periods))
+	for _, period := range periods {
+		items = append(items, map[string]any{
+			"name": period.GetName(), "startDate": period.GetStartDate(),
+			"endDate": period.GetEndDate(), "days": period.GetDays(),
+		})
+	}
+	return items
 }
 
 // apisUsageData - UsageResponse → 信封 data（{records, count, page}，04 §2.3 只读分页信封）。
@@ -2170,7 +2259,7 @@ func planFailureEnvelope(err error) (int, []byte, error) {
 func planCatalogOptionMap(option *licencev1.PlanCatalogOption) map[string]any {
 	return map[string]any{
 		"billing": option.GetBilling(), "price": option.GetPrice(), "comparePrice": option.GetComparePrice(),
-		"salePrice": option.GetSalePrice(),
+		"salePrice":   option.GetSalePrice(),
 		"discountTag": option.GetDiscountTag(), "founderLeft": option.GetFounderLeft(),
 		"creditAmount": option.GetCreditAmount(), "discountExpireAt": option.GetDiscountExpireAt(),
 	}

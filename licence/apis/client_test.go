@@ -58,6 +58,9 @@ func TestNewAssemblesDoer(t *testing.T) {
 	if client.Referral == nil {
 		t.Fatalf("New 应挂载 Referral 能力子资源")
 	}
+	if client.Holiday == nil {
+		t.Fatalf("New 应挂载 Holiday 能力子资源")
+	}
 	if doer.calls != 0 {
 		t.Fatalf("New 不得发起调用，实际 %d 次", doer.calls)
 	}

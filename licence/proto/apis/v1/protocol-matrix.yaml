@@ -58,6 +58,12 @@ runtime:
   # EnsureCode：账号维自助写（幂等取码——已有 active 码直接返回 created=false），不计量无回执；
   # 幂等由服务端「已有码直接返回」保证，SDK 不下发 X-Request-Id；并发/重试由服务端账号维锁兜底。
   - [Client.Apis.Referral.EnsureCode, POST, /api/v1/apis/referral/ensure-code, licenhub.apis.v1.ApisRuntimeService/ReferralEnsureCode, activation-sign-v1, "", apis, write, normal, true, "UNAUTHORIZED NOT_FOUND FORBIDDEN INVALID_STATE RATE_LIMITED INTERNAL_ERROR", landed]
+  # cn-holiday（法定节假日查询，2026-12）：能力/动作由服务端固定（cn-holiday/check 单日判定、
+  # cn-holiday/year 整年安排）。单计量（每次计 1）；按年份索引内存缓存，命中回填 cacheHit 并按产品
+  # cache_discount 折扣计费；未收录年份由服务端自动联网 AI 补齐（受管理面设置开关控制），补齐失败
+  # 仍按 NOT_FOUND 拒绝（不计量不收费）；INVALID_ARGUMENT 覆盖非法日期/年份越界。
+  - [Client.Apis.Holiday.Check, POST, /api/v1/apis/cn-holiday/check, licenhub.apis.v1.ApisRuntimeService/HolidayCheck, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  - [Client.Apis.Holiday.Year, POST, /api/v1/apis/cn-holiday/year, licenhub.apis.v1.ApisRuntimeService/HolidayYear, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
 # ────────────────────────────────────────────────────────────────────────────
 # 例外登记：llm-gateway（API 商城第三个能力，2026-11）
 # LLM 统一网关的运行面是行业标准协议兼容端点（一期 POST /v1/chat/completions，

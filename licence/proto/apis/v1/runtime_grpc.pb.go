@@ -29,6 +29,8 @@ const (
 	ApisRuntimeService_ReferralOverview_FullMethodName   = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
 	ApisRuntimeService_ReferralPoster_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/ReferralPoster"
 	ApisRuntimeService_ReferralEnsureCode_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/ReferralEnsureCode"
+	ApisRuntimeService_HolidayCheck_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/HolidayCheck"
+	ApisRuntimeService_HolidayYear_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/HolidayYear"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -93,6 +95,12 @@ type ApisRuntimeServiceClient interface {
 	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
 	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
 	ReferralEnsureCode(ctx context.Context, in *ReferralEnsureCodeRequest, opts ...grpc.CallOption) (*ReferralEnsureCodeResponse, error)
+	// HolidayCheck - 法定节假日单日判定（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+	// 能力/动作固定为 cn-holiday/check）。
+	HolidayCheck(ctx context.Context, in *HolidayCheckRequest, opts ...grpc.CallOption) (*HolidayCheckResponse, error)
+	// HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+	// 能力/动作固定为 cn-holiday/year）。
+	HolidayYear(ctx context.Context, in *HolidayYearRequest, opts ...grpc.CallOption) (*HolidayYearResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -203,6 +211,26 @@ func (c *apisRuntimeServiceClient) ReferralEnsureCode(ctx context.Context, in *R
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) HolidayCheck(ctx context.Context, in *HolidayCheckRequest, opts ...grpc.CallOption) (*HolidayCheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolidayCheckResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_HolidayCheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) HolidayYear(ctx context.Context, in *HolidayYearRequest, opts ...grpc.CallOption) (*HolidayYearResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolidayYearResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_HolidayYear_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -265,6 +293,12 @@ type ApisRuntimeServiceServer interface {
 	// ReferralEnsureCode - 自助创建邀请码（账号维自助写；幂等——已有 active 码直接返回 created=false，
 	// 并发/重试由服务端账号维锁 + 创建限流 + 每人上限兜底，不会刷出重复码）。
 	ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error)
+	// HolidayCheck - 法定节假日单日判定（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+	// 能力/动作固定为 cn-holiday/check）。
+	HolidayCheck(context.Context, *HolidayCheckRequest) (*HolidayCheckResponse, error)
+	// HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
+	// 能力/动作固定为 cn-holiday/year）。
+	HolidayYear(context.Context, *HolidayYearRequest) (*HolidayYearResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -304,6 +338,12 @@ func (UnimplementedApisRuntimeServiceServer) ReferralPoster(context.Context, *Re
 }
 func (UnimplementedApisRuntimeServiceServer) ReferralEnsureCode(context.Context, *ReferralEnsureCodeRequest) (*ReferralEnsureCodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReferralEnsureCode not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) HolidayCheck(context.Context, *HolidayCheckRequest) (*HolidayCheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method HolidayCheck not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) HolidayYear(context.Context, *HolidayYearRequest) (*HolidayYearResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method HolidayYear not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -506,6 +546,42 @@ func _ApisRuntimeService_ReferralEnsureCode_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_HolidayCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolidayCheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).HolidayCheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_HolidayCheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).HolidayCheck(ctx, req.(*HolidayCheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_HolidayYear_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolidayYearRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).HolidayYear(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_HolidayYear_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).HolidayYear(ctx, req.(*HolidayYearRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -552,6 +628,14 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReferralEnsureCode",
 			Handler:    _ApisRuntimeService_ReferralEnsureCode_Handler,
+		},
+		{
+			MethodName: "HolidayCheck",
+			Handler:    _ApisRuntimeService_HolidayCheck_Handler,
+		},
+		{
+			MethodName: "HolidayYear",
+			Handler:    _ApisRuntimeService_HolidayYear_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -62,6 +62,8 @@ var (
 		"ReferralOverview":   ApisRuntimeService_ReferralOverview_FullMethodName,
 		"ReferralPoster":     ApisRuntimeService_ReferralPoster_FullMethodName,
 		"ReferralEnsureCode": ApisRuntimeService_ReferralEnsureCode_FullMethodName,
+		"HolidayCheck":       ApisRuntimeService_HolidayCheck_FullMethodName,
+		"HolidayYear":        ApisRuntimeService_HolidayYear_FullMethodName,
 	}
 )
 

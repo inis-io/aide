@@ -18,7 +18,7 @@
   `admin/` = 管理面 `AdminClient`；`updater/` = 在线更新执行器；`callback/` = 回调接收端
   `CallbackHandler` + 事件订阅器 `EventSubscriber`（含事件常量）；`config/` = 配置定义与
   RuleSet 校验引擎；`apis/` = API 商城 typed 方法包（按能力子包分类：`Invoke`/`Usage` 跨能力
-  方法在根包，`IPLocate`/`Email` 按能力子包挂载，见下）。
+  方法在根包，`IPLocate`/`Email`/`Holiday` 按能力子包挂载，见下）。
 - 下游 `import licence "github.com/inis-io/aide/licence"` 零改动：门面别名对调用方透明
   （类型别名同一性、常量/函数签名全部保留）。模块内子包（admin/callback/updater）不经
   门面，直连 `runtime` 与 `protocol`。
@@ -57,9 +57,9 @@ licence/
   （withSign=true）调用能力，未激活闸门返回 `apis.ErrNotActivated`；
   **apis 按能力子包分类**：共享核心件（`core.Doer`/`Error` + 17 业务码常量 + `ErrNotActivated`/
   `Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手）下沉 `apis/core`（只依赖
-  标准库，打破根包 ↔ 子包依赖环）；每个能力一个子包（`apis/iplocate`/`apis/email`……，包内
+  标准库，打破根包 ↔ 子包依赖环）；每个能力一个子包（`apis/iplocate`/`apis/email`/`apis/holiday`……，包内
   `Resource` + 能力专属类型，共享件一律用 `apis/core`），根 `Client` 把能力 Resource 挂载为
-  `lic.Apis` 同名字段（`lic.Apis.IPLocate.Query(ctx, ip)` / `lic.Apis.Email.Send(ctx, input)`），
+  `lic.Apis` 同名字段（`lic.Apis.IPLocate.Query(ctx, ip)` / `lic.Apis.Email.Send(ctx, input)` / `lic.Apis.Holiday.Check(ctx, date)`），
   共享件由根包以 type alias re-export（既有 `apis.Error`/`apis.Receipt`/`apis.Doer`/业务码/
   `ErrNotActivated`/`HTTPStatusByCode` 引用零改动），能力专属类型不 re-export；
   跨能力语义（`Invoke` 通用兜底 / `Usage` 只读对账）留根包；新增能力的落点与子包施工步骤见
@@ -69,8 +69,8 @@ licence/
   `llm.NewClient(baseURL, apiKey, …)`（Chat/ChatStream/Models/Model + `*llm.Error` 错误归一），
   只依赖标准库、HTTP-only（SSE 不经 protobuf 信封，属 protocol-matrix.yaml 登记的
   双协议豁免行），设计依据 licen-hub `docs/plan/apis/10`；
-  **API 商城四路径已双协议落地（阶段 4；MailSend 为阶段 5 T23）**：typed 方法
-  `Client.Apis.{Invoke, IPLocate.Query, Email.Send, Usage}`
+  **API 商城四路径已双协议落地（阶段 4；MailSend 为阶段 5 T23；HolidayCheck/HolidayYear 随 cn-holiday 追加）**：typed 方法
+  `Client.Apis.{Invoke, IPLocate.Query, Email.Send, Holiday.Check, Holiday.Year, Usage}`
   （`apis/` 只处理 JSON 与业务码，信封解析是唯一错误归一入口），gRPC 侧绑定在
   `runtime-transport-grpc.go` 的 `RoundTrip` switch（proto 响应 → 与 HTTP 同形信封；
   gRPC 错误经 `errdetails.ErrorInfo.Reason` 合成失败信封，取不到 Reason 时按 status 反查业务码）；
@@ -95,10 +95,11 @@ licence/
   EDIT_EXPIRED/STATUS_LOCKED/BLACKLISTED/RATE_LIMITED）、配置定义反推 `ConfigPushbackRuntimeService/PushDefinitions`（仅项目级，403 开关闸门 /
   400 errors 明细）与配置校验引擎 `config` 子包（全系统唯一实现，licen-hub backend import
   复用；`runtime` 包仅留 `Client` 方法薄壳））。**API 商城运行面 `ApisRuntimeService`（Invoke /
-  IPLocate / MailSend / Usage）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
+  IPLocate / MailSend / Usage / HolidayCheck / HolidayYear 等）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
   `MailSend` 邮件代发的契约 → licen-hub 服务端 → SDK typed 与双协议用例全链路随 T23 补齐——
   服务端固定能力 mail-send / 动作 send；声明计量数 = 剔除空白后的上送条数（去重前，上限 20）、
-  实际计量数 = 去重后实际投递人数，正文原样投递不做模板替换）**。
+  实际计量数 = 去重后实际投递人数，正文原样投递不做模板替换；`HolidayCheck` / `HolidayYear`
+  随 cn-holiday 法定节假日查询能力补齐 typed 全链路——服务端固定能力 cn-holiday / 动作 check|year）**。
   **API 商城管理面 73 条受控路由（10 个 proto-less `Apis*AdminService`）同步双协议落地，SDK 侧入口为
   `admin.AdminClient.Apis`（`admin/apis.go` + `admin/apis-types.go`）：方法名与平台 `ApisSpecs.Method`
   逐字一致，gRPC 走 full method 常量 + `conn.Invoke`（无生成 stub），三向对账（SDK 方法 ↔ 传输层 case ↔

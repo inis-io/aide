@@ -18,6 +18,7 @@ import (
 
 	"github.com/inis-io/aide/licence/apis"
 	"github.com/inis-io/aide/licence/apis/email"
+	"github.com/inis-io/aide/licence/apis/holiday"
 	"github.com/inis-io/aide/licence/apis/iplocate"
 	"github.com/inis-io/aide/licence/apis/referral"
 	"github.com/inis-io/aide/licence/apis/signin"
@@ -78,6 +79,55 @@ type apisCannedMailSend struct {
 // 主题取服务端归一后的值（回显请求主题的去空白形态）
 func apisCannedMailSendOf(to []string, subject string) apisCannedMailSend {
 	return apisCannedMailSend{Sent: int32(len(to)), Recipients: to, Subject: strings.TrimSpace(subject)}
+}
+
+// apisCannedHolidayCheck - 假平台单日判定出参（字段名与 proto HolidayCheckResult / 后端 provider 逐字对齐）
+type apisCannedHolidayCheck struct {
+	Date      string `json:"date"`
+	Year      int32  `json:"year"`
+	Weekday   int32  `json:"weekday"`
+	IsHoliday bool   `json:"isHoliday"`
+	IsWorkday bool   `json:"isWorkday"`
+	Name      string `json:"name"`
+	CacheHit  bool   `json:"cacheHit"`
+}
+
+// apisCannedHolidayPeriod - 假平台节假日区间（字段名与 proto HolidayPeriod / 后端 provider 逐字对齐）
+type apisCannedHolidayPeriod struct {
+	Name      string `json:"name"`
+	StartDate string `json:"startDate"`
+	EndDate   string `json:"endDate"`
+	Days      int32  `json:"days"`
+}
+
+// apisCannedHolidayYear - 假平台整年安排出参（字段名与 proto HolidayYearResult / 后端 provider 逐字对齐）
+type apisCannedHolidayYear struct {
+	Year     int32                     `json:"year"`
+	Holidays []apisCannedHolidayPeriod `json:"holidays"`
+	Workdays []apisCannedHolidayPeriod `json:"workdays"`
+	CacheHit bool                      `json:"cacheHit"`
+}
+
+// apisCannedHolidayCheckOf - 罐头单日判定：日期回显请求值（证明入参真实抵达服务端），其余固定
+func apisCannedHolidayCheckOf(date string) apisCannedHolidayCheck {
+	return apisCannedHolidayCheck{
+		Date: date, Year: 2027, Weekday: 5, IsHoliday: true, IsWorkday: false, Name: "元旦", CacheHit: false,
+	}
+}
+
+// apisCannedHolidayYearOf - 罐头整年安排：年份回显请求值，固定两条放假区间 + 一条调休上班日
+func apisCannedHolidayYearOf(year int32) apisCannedHolidayYear {
+	return apisCannedHolidayYear{
+		Year: year,
+		Holidays: []apisCannedHolidayPeriod{
+			{Name: "元旦", StartDate: "2027-01-01", EndDate: "2027-01-03", Days: 3},
+			{Name: "春节", StartDate: "2027-02-05", EndDate: "2027-02-13", Days: 9},
+		},
+		Workdays: []apisCannedHolidayPeriod{
+			{Name: "春节", StartDate: "2027-01-31", EndDate: "2027-01-31", Days: 1},
+		},
+		CacheHit: true,
+	}
 }
 
 // apisCannedReceipt - 假平台计量回执（字段名与 proto Receipt / 后端 metering.Receipt 逐字对齐）
@@ -174,6 +224,33 @@ func apisExpectedMailSend(canned apisCannedMailSend) email.Result {
 	return email.Result{Sent: int(canned.Sent), Recipients: canned.Recipients, Subject: canned.Subject}
 }
 
+// apisExpectedHolidayCheck - 客户端应解析出的单日判定结果（holiday 能力子包类型）
+func apisExpectedHolidayCheck(date string) holiday.CheckResult {
+	canned := apisCannedHolidayCheckOf(date)
+	return holiday.CheckResult{
+		Date: canned.Date, Year: int(canned.Year), Weekday: int(canned.Weekday),
+		IsHoliday: canned.IsHoliday, IsWorkday: canned.IsWorkday, Name: canned.Name, CacheHit: canned.CacheHit,
+	}
+}
+
+// apisExpectedHolidayYear - 客户端应解析出的整年安排结果（holiday 能力子包类型）
+func apisExpectedHolidayYear(year int) holiday.YearResult {
+	canned := apisCannedHolidayYearOf(int32(year))
+	convert := func(periods []apisCannedHolidayPeriod) []holiday.Period {
+		items := make([]holiday.Period, 0, len(periods))
+		for _, period := range periods {
+			items = append(items, holiday.Period{
+				Name: period.Name, StartDate: period.StartDate, EndDate: period.EndDate, Days: int(period.Days),
+			})
+		}
+		return items
+	}
+	return holiday.YearResult{
+		Year: int(canned.Year), Holidays: convert(canned.Holidays), Workdays: convert(canned.Workdays),
+		CacheHit: canned.CacheHit,
+	}
+}
+
 // apisExpectedUsageRow - 客户端应解析出的流水行
 func apisExpectedUsageRow(filter apisUsageFilter) apis.UsageRecord {
 	canned := apisCannedUsageRowOf(filter)
@@ -205,6 +282,20 @@ type apisFake struct {
 	// mailBodies - 邮件代发请求体留痕（仅 /api/v1/apis/mail-send/send 路径填充：HTTP 取请求原文、
 	// gRPC 取 proto 请求字段，两协议同形比对——证明 typed 请求体与 gRPC 映射逐字段一致）
 	mailBodies []apisFakeMailBody
+	// holidayChecks - 法定节假日单日判定请求体留痕（HTTP 取请求原文 / gRPC 取 proto 字段，两协议同形比对）
+	holidayChecks []apisFakeHolidayCheckBody
+	// holidayYears - 法定节假日整年安排请求体留痕（同上）
+	holidayYears []apisFakeHolidayYearBody
+}
+
+// apisFakeHolidayCheckBody - 假平台收到的节假日单日判定请求体（字段与平台 typed 入口 / proto HolidayCheckRequest 一致）
+type apisFakeHolidayCheckBody struct {
+	Date string `json:"date"`
+}
+
+// apisFakeHolidayYearBody - 假平台收到的节假日整年安排请求体（字段与平台 typed 入口 / proto HolidayYearRequest 一致）
+type apisFakeHolidayYearBody struct {
+	Year int32 `json:"year"`
 }
 
 // apisFakeMailBody - 假平台收到的代发请求体（字段与平台 typed 入口 / proto MailSendRequest 一致）
@@ -264,6 +355,42 @@ func (this *apisFake) lastMailBody(t *testing.T) apisFakeMailBody {
 		t.Fatalf("假平台未收到代发请求体")
 	}
 	return this.mailBodies[len(this.mailBodies)-1]
+}
+
+// recordHolidayCheck - 记录一次节假日单日判定请求体
+func (this *apisFake) recordHolidayCheck(body apisFakeHolidayCheckBody) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.holidayChecks = append(this.holidayChecks, body)
+}
+
+// lastHolidayCheck - 最近一次节假日单日判定请求体（无请求即测试失败）
+func (this *apisFake) lastHolidayCheck(t *testing.T) apisFakeHolidayCheckBody {
+	t.Helper()
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if len(this.holidayChecks) == 0 {
+		t.Fatalf("假平台未收到节假日单日判定请求体")
+	}
+	return this.holidayChecks[len(this.holidayChecks)-1]
+}
+
+// recordHolidayYear - 记录一次节假日整年安排请求体
+func (this *apisFake) recordHolidayYear(body apisFakeHolidayYearBody) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.holidayYears = append(this.holidayYears, body)
+}
+
+// lastHolidayYear - 最近一次节假日整年安排请求体（无请求即测试失败）
+func (this *apisFake) lastHolidayYear(t *testing.T) apisFakeHolidayYearBody {
+	t.Helper()
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if len(this.holidayYears) == 0 {
+		t.Fatalf("假平台未收到节假日整年安排请求体")
+	}
+	return this.holidayYears[len(this.holidayYears)-1]
 }
 
 // setFailure - 设置业务失败态（后续请求按该业务码拒绝）
@@ -327,6 +454,22 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.recordMail(input)
 		this.writeSuccessEnvelope(writer, map[string]any{
 			"result":  apisCannedMailSendOf(input.To, input.Subject),
+			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
+		})
+	case "/api/v1/apis/cn-holiday/check":
+		var input apisFakeHolidayCheckBody
+		_ = json.Unmarshal(body, &input)
+		this.recordHolidayCheck(input)
+		this.writeSuccessEnvelope(writer, map[string]any{
+			"result":  apisCannedHolidayCheckOf(input.Date),
+			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
+		})
+	case "/api/v1/apis/cn-holiday/year":
+		var input apisFakeHolidayYearBody
+		_ = json.Unmarshal(body, &input)
+		this.recordHolidayYear(input)
+		this.writeSuccessEnvelope(writer, map[string]any{
+			"result":  apisCannedHolidayYearOf(input.Year),
 			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
 		})
 	case "/api/v1/apis/invoke":
@@ -773,6 +916,57 @@ func (this *apisFakeGRPCServer) MailSend(ctx context.Context, request *apisv1.Ma
 	}, nil
 }
 
+// HolidayCheck - typed 法定节假日单日判定：能力/动作由服务端固定，日期回显请求值
+func (this *apisFakeGRPCServer) HolidayCheck(ctx context.Context, request *apisv1.HolidayCheckRequest) (*apisv1.HolidayCheckResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/cn-holiday/check", apisv1.ApisRuntimeService_HolidayCheck_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordHolidayCheck(apisFakeHolidayCheckBody{Date: request.GetDate()})
+	canned := apisCannedHolidayCheckOf(request.GetDate())
+	requestId := ""
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		requestId = metadataFirst(md, LicenceProtocol.MetadataRequestID)
+	}
+	return &apisv1.HolidayCheckResponse{
+		Result: &apisv1.HolidayCheckResult{
+			Date: canned.Date, Year: canned.Year, Weekday: canned.Weekday,
+			IsHoliday: canned.IsHoliday, IsWorkday: canned.IsWorkday, Name: canned.Name, CacheHit: canned.CacheHit,
+		},
+		Receipt: apisCannedReceiptProto(apisCannedReceiptOf(requestId)),
+	}, nil
+}
+
+// HolidayYear - typed 法定节假日整年安排：能力/动作由服务端固定，年份回显请求值
+func (this *apisFakeGRPCServer) HolidayYear(ctx context.Context, request *apisv1.HolidayYearRequest) (*apisv1.HolidayYearResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/cn-holiday/year", apisv1.ApisRuntimeService_HolidayYear_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordHolidayYear(apisFakeHolidayYearBody{Year: request.GetYear()})
+	canned := apisCannedHolidayYearOf(request.GetYear())
+	convert := func(periods []apisCannedHolidayPeriod) []*apisv1.HolidayPeriod {
+		items := make([]*apisv1.HolidayPeriod, 0, len(periods))
+		for _, period := range periods {
+			items = append(items, &apisv1.HolidayPeriod{
+				Name: period.Name, StartDate: period.StartDate, EndDate: period.EndDate, Days: period.Days,
+			})
+		}
+		return items
+	}
+	requestId := ""
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		requestId = metadataFirst(md, LicenceProtocol.MetadataRequestID)
+	}
+	return &apisv1.HolidayYearResponse{
+		Result: &apisv1.HolidayYearResult{
+			Year: canned.Year, Holidays: convert(canned.Holidays), Workdays: convert(canned.Workdays),
+			CacheHit: canned.CacheHit,
+		},
+		Receipt: apisCannedReceiptProto(apisCannedReceiptOf(requestId)),
+	}, nil
+}
+
 // Usage - 流水自助查询：查询条件回显进流水行（断言筛选条件抵达服务端），page 按归一口径回显
 func (this *apisFakeGRPCServer) Usage(ctx context.Context, request *apisv1.UsageRequest) (*apisv1.UsageResponse, error) {
 	this.check(ctx, http.MethodGet, "/api/v1/apis/usage", apisv1.ApisRuntimeService_Usage_FullMethodName, request)
@@ -1117,6 +1311,89 @@ func TestApisDualMailSendBusinessError(t *testing.T) {
 				}
 				if apiErr.Code != item.code || apiErr.Message != message || apiErr.HTTPStatus != item.httpStatus {
 					t.Fatalf("业务码/提示/HTTP 等价码不符：%+v（期望 %s / %s / %d）", apiErr, item.code, message, item.httpStatus)
+				}
+			})
+		}
+	})
+}
+
+// TestApisDualHoliday - 双协议法定节假日 typed：Check 单日判定与 Year 整年安排逐字段一致
+// （请求体/路由/显式幂等键透传 + 结果字段 + 计量回执）
+func TestApisDualHoliday(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		check, receipt, err := client.Apis.Holiday.Check(t.Context(), "2027-01-01", "req_holiday_check")
+		if err != nil {
+			t.Fatalf("Holiday.Check 失败: %v", err)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/cn-holiday/check" {
+			t.Fatalf("Check 请求路由不符：%+v", request)
+		}
+		if request.requestId != "req_holiday_check" {
+			t.Fatalf("显式幂等键应原样下发：%+v", request)
+		}
+		if body := fake.lastHolidayCheck(t); body != (apisFakeHolidayCheckBody{Date: "2027-01-01"}) {
+			t.Fatalf("Check 请求体不符：%+v", body)
+		}
+		if want := apisExpectedHolidayCheck("2027-01-01"); check != want {
+			t.Fatalf("单日判定结果不符：%+v（期望 %+v）", check, want)
+		}
+		if want := apisExpectedReceipt("req_holiday_check"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+
+		year, receipt, err := client.Apis.Holiday.Year(t.Context(), 2027, "req_holiday_year")
+		if err != nil {
+			t.Fatalf("Holiday.Year 失败: %v", err)
+		}
+		request = fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/cn-holiday/year" {
+			t.Fatalf("Year 请求路由不符：%+v", request)
+		}
+		if request.requestId != "req_holiday_year" {
+			t.Fatalf("显式幂等键应原样下发：%+v", request)
+		}
+		if body := fake.lastHolidayYear(t); body != (apisFakeHolidayYearBody{Year: 2027}) {
+			t.Fatalf("Year 请求体不符：%+v", body)
+		}
+		if want := apisExpectedHolidayYear(2027); !reflect.DeepEqual(year, want) {
+			t.Fatalf("整年安排结果不符：%+v（期望 %+v）", year, want)
+		}
+		if want := apisExpectedReceipt("req_holiday_year"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+	})
+}
+
+// TestApisDualHolidayBusinessError - 双协议法定节假日业务失败等价：
+// NOT_FOUND（未发布年份，404）与 INVALID_ARGUMENT（非法日期/年份越界，400）跨协议逐字一致
+func TestApisDualHolidayBusinessError(t *testing.T) {
+
+	cases := []struct {
+		name       string
+		code       string
+		httpStatus int
+	}{
+		{"未发布年份", apis.ErrorCodeNotFound, http.StatusNotFound},
+		{"入参非法", apis.ErrorCodeInvalidArgument, http.StatusBadRequest},
+	}
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		for _, item := range cases {
+			t.Run(item.name, func(t *testing.T) {
+				message := "节假日拒绝：" + item.code
+				fake.setFailure(item.code, message, nil)
+				_, _, err := client.Apis.Holiday.Check(t.Context(), "2099-01-01")
+				var apiErr *apis.Error
+				if !errors.As(err, &apiErr) {
+					t.Fatalf("业务失败应归一为 *apis.Error：%v", err)
+				}
+				if apiErr.Code != item.code || apiErr.Message != message || apiErr.HTTPStatus != item.httpStatus {
+					t.Fatalf("业务码/提示/HTTP 等价码不符：%+v（期望 %s / %s / %d）", apiErr, item.code, message, item.httpStatus)
+				}
+				_, _, err = client.Apis.Holiday.Year(t.Context(), 2099)
+				if !errors.As(err, &apiErr) || apiErr.Code != item.code {
+					t.Fatalf("Year 业务失败应归一：%v", err)
 				}
 			})
 		}

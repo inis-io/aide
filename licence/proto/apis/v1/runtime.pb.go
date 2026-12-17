@@ -2539,6 +2539,433 @@ func (x *ReferralEnsureCodeResponse) GetCreated() bool {
 	return false
 }
 
+// HolidayCheckRequest - 法定节假日单日判定请求（typed 便捷方法；能力与动作由服务端固定）。
+type HolidayCheckRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"` // 查询日期（YYYY-MM-DD）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayCheckRequest) Reset() {
+	*x = HolidayCheckRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayCheckRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayCheckRequest) ProtoMessage() {}
+
+func (x *HolidayCheckRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayCheckRequest.ProtoReflect.Descriptor instead.
+func (*HolidayCheckRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *HolidayCheckRequest) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+// HolidayCheckResult - 法定节假日单日判定结果（能力出参，与 HTTP data.result 字段一致）。
+type HolidayCheckResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`                             // 查询日期（YYYY-MM-DD）
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`                            // 所属年份
+	Weekday       int32                  `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`                      // 星期（0=周日 … 6=周六）
+	IsHoliday     bool                   `protobuf:"varint,4,opt,name=is_holiday,json=isHoliday,proto3" json:"is_holiday,omitempty"` // 是否法定节假日放假日（含与周末连休的放假区间）
+	IsWorkday     bool                   `protobuf:"varint,5,opt,name=is_workday,json=isWorkday,proto3" json:"is_workday,omitempty"` // 是否工作日（调休上班日与未调休的周一至周五为 true）
+	Name          string                 `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`                             // 节日名称（普通日期为空；调休上班日填对应节日名）
+	CacheHit      bool                   `protobuf:"varint,7,opt,name=cache_hit,json=cacheHit,proto3" json:"cache_hit,omitempty"`    // 是否命中年份索引缓存（与计量回执 receipt.cache_hit 一致）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayCheckResult) Reset() {
+	*x = HolidayCheckResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayCheckResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayCheckResult) ProtoMessage() {}
+
+func (x *HolidayCheckResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayCheckResult.ProtoReflect.Descriptor instead.
+func (*HolidayCheckResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *HolidayCheckResult) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *HolidayCheckResult) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *HolidayCheckResult) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *HolidayCheckResult) GetIsHoliday() bool {
+	if x != nil {
+		return x.IsHoliday
+	}
+	return false
+}
+
+func (x *HolidayCheckResult) GetIsWorkday() bool {
+	if x != nil {
+		return x.IsWorkday
+	}
+	return false
+}
+
+func (x *HolidayCheckResult) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HolidayCheckResult) GetCacheHit() bool {
+	if x != nil {
+		return x.CacheHit
+	}
+	return false
+}
+
+// HolidayCheckResponse - 法定节假日单日判定响应（typed 契约：result + receipt）。
+type HolidayCheckResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *HolidayCheckResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayCheckResponse) Reset() {
+	*x = HolidayCheckResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayCheckResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayCheckResponse) ProtoMessage() {}
+
+func (x *HolidayCheckResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayCheckResponse.ProtoReflect.Descriptor instead.
+func (*HolidayCheckResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *HolidayCheckResponse) GetResult() *HolidayCheckResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *HolidayCheckResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// HolidayYearRequest - 法定节假日整年安排请求（typed 便捷方法；能力与动作由服务端固定）。
+type HolidayYearRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Year          int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"` // 查询年份（2000 ~ 2100）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayYearRequest) Reset() {
+	*x = HolidayYearRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayYearRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayYearRequest) ProtoMessage() {}
+
+func (x *HolidayYearRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayYearRequest.ProtoReflect.Descriptor instead.
+func (*HolidayYearRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *HolidayYearRequest) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+// HolidayPeriod - 一个放假/调休区间（含首尾自然日数）。
+type HolidayPeriod struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`                            // 节日名称
+	StartDate     string                 `protobuf:"bytes,2,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"` // 开始日期（YYYY-MM-DD）
+	EndDate       string                 `protobuf:"bytes,3,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`       // 结束日期（YYYY-MM-DD）
+	Days          int32                  `protobuf:"varint,4,opt,name=days,proto3" json:"days,omitempty"`                           // 含首尾的自然日数
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayPeriod) Reset() {
+	*x = HolidayPeriod{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayPeriod) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayPeriod) ProtoMessage() {}
+
+func (x *HolidayPeriod) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayPeriod.ProtoReflect.Descriptor instead.
+func (*HolidayPeriod) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *HolidayPeriod) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HolidayPeriod) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *HolidayPeriod) GetEndDate() string {
+	if x != nil {
+		return x.EndDate
+	}
+	return ""
+}
+
+func (x *HolidayPeriod) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+// HolidayYearResult - 法定节假日整年安排（能力出参，与 HTTP data.result 字段一致）。
+type HolidayYearResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Year          int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`                         // 查询年份
+	Holidays      []*HolidayPeriod       `protobuf:"bytes,2,rep,name=holidays,proto3" json:"holidays,omitempty"`                  // 放假区间（按开始日期升序）
+	Workdays      []*HolidayPeriod       `protobuf:"bytes,3,rep,name=workdays,proto3" json:"workdays,omitempty"`                  // 调休上班日（通常为单日）
+	CacheHit      bool                   `protobuf:"varint,4,opt,name=cache_hit,json=cacheHit,proto3" json:"cache_hit,omitempty"` // 是否命中年份索引缓存（与计量回执 receipt.cache_hit 一致）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayYearResult) Reset() {
+	*x = HolidayYearResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayYearResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayYearResult) ProtoMessage() {}
+
+func (x *HolidayYearResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayYearResult.ProtoReflect.Descriptor instead.
+func (*HolidayYearResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *HolidayYearResult) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *HolidayYearResult) GetHolidays() []*HolidayPeriod {
+	if x != nil {
+		return x.Holidays
+	}
+	return nil
+}
+
+func (x *HolidayYearResult) GetWorkdays() []*HolidayPeriod {
+	if x != nil {
+		return x.Workdays
+	}
+	return nil
+}
+
+func (x *HolidayYearResult) GetCacheHit() bool {
+	if x != nil {
+		return x.CacheHit
+	}
+	return false
+}
+
+// HolidayYearResponse - 法定节假日整年安排响应（typed 契约：result + receipt）。
+type HolidayYearResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *HolidayYearResult     `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolidayYearResponse) Reset() {
+	*x = HolidayYearResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolidayYearResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolidayYearResponse) ProtoMessage() {}
+
+func (x *HolidayYearResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HolidayYearResponse.ProtoReflect.Descriptor instead.
+func (*HolidayYearResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *HolidayYearResponse) GetResult() *HolidayYearResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *HolidayYearResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -2757,7 +3184,38 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x19ReferralEnsureCodeRequest\"J\n" +
 	"\x1aReferralEnsureCodeResponse\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
-	"\acreated\x18\x02 \x01(\bR\acreated2\xa3\a\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated\")\n" +
+	"\x13HolidayCheckRequest\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\"\xc5\x01\n" +
+	"\x12HolidayCheckResult\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x18\n" +
+	"\aweekday\x18\x03 \x01(\x05R\aweekday\x12\x1d\n" +
+	"\n" +
+	"is_holiday\x18\x04 \x01(\bR\tisHoliday\x12\x1d\n" +
+	"\n" +
+	"is_workday\x18\x05 \x01(\bR\tisWorkday\x12\x12\n" +
+	"\x04name\x18\x06 \x01(\tR\x04name\x12\x1b\n" +
+	"\tcache_hit\x18\a \x01(\bR\bcacheHit\"\x89\x01\n" +
+	"\x14HolidayCheckResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.HolidayCheckResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"(\n" +
+	"\x12HolidayYearRequest\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\"q\n" +
+	"\rHolidayPeriod\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"start_date\x18\x02 \x01(\tR\tstartDate\x12\x19\n" +
+	"\bend_date\x18\x03 \x01(\tR\aendDate\x12\x12\n" +
+	"\x04days\x18\x04 \x01(\x05R\x04days\"\xbe\x01\n" +
+	"\x11HolidayYearResult\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\x12;\n" +
+	"\bholidays\x18\x02 \x03(\v2\x1f.licenhub.apis.v1.HolidayPeriodR\bholidays\x12;\n" +
+	"\bworkdays\x18\x03 \x03(\v2\x1f.licenhub.apis.v1.HolidayPeriodR\bworkdays\x12\x1b\n" +
+	"\tcache_hit\x18\x04 \x01(\bR\bcacheHit\"\x87\x01\n" +
+	"\x13HolidayYearResponse\x12;\n" +
+	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.HolidayYearResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xde\b\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -2768,7 +3226,9 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\rSignInCheckIn\x12&.licenhub.apis.v1.SignInCheckInRequest\x1a'.licenhub.apis.v1.SignInCheckInResponse\x12i\n" +
 	"\x10ReferralOverview\x12).licenhub.apis.v1.ReferralOverviewRequest\x1a*.licenhub.apis.v1.ReferralOverviewResponse\x12c\n" +
 	"\x0eReferralPoster\x12'.licenhub.apis.v1.ReferralPosterRequest\x1a(.licenhub.apis.v1.ReferralPosterResponse\x12o\n" +
-	"\x12ReferralEnsureCode\x12+.licenhub.apis.v1.ReferralEnsureCodeRequest\x1a,.licenhub.apis.v1.ReferralEnsureCodeResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\x12ReferralEnsureCode\x12+.licenhub.apis.v1.ReferralEnsureCodeRequest\x1a,.licenhub.apis.v1.ReferralEnsureCodeResponse\x12]\n" +
+	"\fHolidayCheck\x12%.licenhub.apis.v1.HolidayCheckRequest\x1a&.licenhub.apis.v1.HolidayCheckResponse\x12Z\n" +
+	"\vHolidayYear\x12$.licenhub.apis.v1.HolidayYearRequest\x1a%.licenhub.apis.v1.HolidayYearResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -2782,7 +3242,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -2821,11 +3281,18 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*MarketingGift)(nil),              // 34: licenhub.apis.v1.MarketingGift
 	(*ReferralEnsureCodeRequest)(nil),  // 35: licenhub.apis.v1.ReferralEnsureCodeRequest
 	(*ReferralEnsureCodeResponse)(nil), // 36: licenhub.apis.v1.ReferralEnsureCodeResponse
-	(*structpb.Struct)(nil),            // 37: google.protobuf.Struct
+	(*HolidayCheckRequest)(nil),        // 37: licenhub.apis.v1.HolidayCheckRequest
+	(*HolidayCheckResult)(nil),         // 38: licenhub.apis.v1.HolidayCheckResult
+	(*HolidayCheckResponse)(nil),       // 39: licenhub.apis.v1.HolidayCheckResponse
+	(*HolidayYearRequest)(nil),         // 40: licenhub.apis.v1.HolidayYearRequest
+	(*HolidayPeriod)(nil),              // 41: licenhub.apis.v1.HolidayPeriod
+	(*HolidayYearResult)(nil),          // 42: licenhub.apis.v1.HolidayYearResult
+	(*HolidayYearResponse)(nil),        // 43: licenhub.apis.v1.HolidayYearResponse
+	(*structpb.Struct)(nil),            // 44: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	37, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	37, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	44, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	44, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -2851,31 +3318,41 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	31, // 24: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
 	31, // 25: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
 	33, // 26: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	0,  // 27: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,  // 28: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,  // 29: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,  // 30: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12, // 31: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14, // 32: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	17, // 33: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	19, // 34: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	21, // 35: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	35, // 36: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	1,  // 37: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 38: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 39: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 40: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13, // 41: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16, // 42: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18, // 43: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20, // 44: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	22, // 45: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	36, // 46: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	37, // [37:47] is the sub-list for method output_type
-	27, // [27:37] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	38, // 27: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
+	5,  // 28: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	41, // 29: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
+	41, // 30: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
+	42, // 31: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
+	5,  // 32: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,  // 33: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,  // 34: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,  // 35: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	9,  // 36: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	12, // 37: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	14, // 38: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	17, // 39: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	19, // 40: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	21, // 41: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	35, // 42: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	37, // 43: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	40, // 44: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	1,  // 45: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,  // 46: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,  // 47: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11, // 48: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13, // 49: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16, // 50: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18, // 51: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20, // 52: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	22, // 53: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	36, // 54: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	39, // 55: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	43, // 56: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	45, // [45:57] is the sub-list for method output_type
+	33, // [33:45] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -2889,7 +3366,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   37,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
