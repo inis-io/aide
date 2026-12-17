@@ -608,6 +608,14 @@ type CommandHandler func(ctx context.Context, task CommandTask) (output any, err
 | `CommandActionLicenseRefresh` | `license_refresh` | 内置：立即一轮许可证校验（与后台 tick 同入口，不并发不死锁） |
 | `CommandActionConfigRefresh` | `config_refresh` | 内置：立即增量同步平台配置 |
 | `CommandActionUpdateCheck` | `update_check` | 内置：立即检查更新（只检查不升级，返回 `{update, …}` 清单摘要） |
+| `CommandActionThemeSync` | `theme_sync` | 内置：立即主题同步（`Options.ThemeSyncHandler` 注入，未注入返回 skipped） |
+| `CommandActionLicenseRevoke` | `license_revoke` | 内置：吊销并踢下线——回执发出后抹除本机凭证回到未激活态（后置抹除防回执签名材料丢失死循环） |
+| `CommandActionUpdateApply` | `update_apply` | 宿主侧：立即执行更新（下载验签并应用，`CommandHandlers` 注册） |
+| `CommandActionLogsCollect` | `logs_collect` | 宿主侧：采集运行日志随回执上送（载荷 `{lines}`） |
+| `CommandActionMaintenanceMode` | `maintenance_mode` | 宿主侧：维护模式开关（载荷 `{enable}`） |
+| `CommandActionCacheClear` | `cache_clear` | 宿主侧：清理本地缓存 |
+| `CommandActionNoticePush` | `notice_push` | 宿主侧：站点公告推送（载荷 `{title,content}`） |
+| `CommandActionRestart` | `restart` | 内置：优雅重启，转发 `Options.RestartHandler`（未注入回执 failed） |
 | `CommandResultSuccess` / `CommandResultFailed` | `success` / `failed` | 回执结果枚举 |
 
 要点：

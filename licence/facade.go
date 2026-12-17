@@ -261,10 +261,18 @@ type (
 // ============================= 实例指令通道（镜像 runtime 包） =============================
 
 const (
-	CommandActionRuntimeInfo    = LicenceRuntime.CommandActionRuntimeInfo
-	CommandActionLicenseRefresh = LicenceRuntime.CommandActionLicenseRefresh
-	CommandActionConfigRefresh  = LicenceRuntime.CommandActionConfigRefresh
-	CommandActionUpdateCheck    = LicenceRuntime.CommandActionUpdateCheck
+	CommandActionRuntimeInfo     = LicenceRuntime.CommandActionRuntimeInfo
+	CommandActionLicenseRefresh  = LicenceRuntime.CommandActionLicenseRefresh
+	CommandActionConfigRefresh   = LicenceRuntime.CommandActionConfigRefresh
+	CommandActionUpdateCheck     = LicenceRuntime.CommandActionUpdateCheck
+	CommandActionThemeSync       = LicenceRuntime.CommandActionThemeSync
+	CommandActionLicenseRevoke   = LicenceRuntime.CommandActionLicenseRevoke
+	CommandActionUpdateApply     = LicenceRuntime.CommandActionUpdateApply
+	CommandActionLogsCollect     = LicenceRuntime.CommandActionLogsCollect
+	CommandActionMaintenanceMode = LicenceRuntime.CommandActionMaintenanceMode
+	CommandActionCacheClear      = LicenceRuntime.CommandActionCacheClear
+	CommandActionNoticePush      = LicenceRuntime.CommandActionNoticePush
+	CommandActionRestart         = LicenceRuntime.CommandActionRestart
 
 	CommandResultSuccess = LicenceRuntime.CommandResultSuccess
 	CommandResultFailed  = LicenceRuntime.CommandResultFailed

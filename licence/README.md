@@ -318,6 +318,18 @@ nonce 防重放），领取动作同时承担心跳（平台据此判定实例�
 | `license_refresh` | 立即执行一轮许可证校验（与后台 tick 同入口，不并发不死锁） | `{"status": 最新状态}` |
 | `config_refresh` | 立即增量同步平台配置 | `{"synced": true, "version": 水位}` |
 | `update_check` | 立即检查更新（**只检查**，返回 `{update, version, …}` 清单摘要，不执行升级） | 清单摘要 |
+| `license_revoke` | 吊销并踢下线：接受吊销标记，**回执发出后**抹除本机凭证回到未激活态（平台侧已吊销许可证，重新激活被拒） | `{"revoked": true}` |
+| `restart` | 优雅重启：转发 `Options.RestartHandler`（宿主负责进程退出，拉起依赖部署侧 supervisor；未注入回执 failed） | `{"restarting": true}` |
+
+宿主侧指令动作（白名单内但无内置实现，须由接入方经 `CommandHandlers` 注册）：
+
+| 动作 | 行为约定 | 载荷 |
+|---|---|---|
+| `update_apply` | 立即执行更新（下载验签并应用新版本） | 无 |
+| `logs_collect` | 采集运行日志随回执上送 | `{"lines": 行数}` |
+| `maintenance_mode` | 维护模式开关 | `{"enable": true/false}` |
+| `cache_clear` | 清理本地缓存 | 无 |
+| `notice_push` | 站点公告推送 | `{"title": "…", "content": "…"}` |
 
 ```go
 client, err := licence.New(licence.Options{

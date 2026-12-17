@@ -63,6 +63,8 @@ type AutoOptions struct {
 	CommandPullTimeout time.Duration
 	// CommandHandlers - 自定义实例指令处理器。
 	CommandHandlers map[string]CommandHandler
+	// RestartHandler - 内置 restart 指令的宿主回调（优雅退出进程，重新拉起依赖部署侧 supervisor）。
+	RestartHandler func(ctx context.Context) error
 	// DisableCommands - 关闭实例指令通道。
 	DisableCommands bool
 }
@@ -162,6 +164,7 @@ func AutoStartWithOptions(ctx context.Context, opts AutoOptions) (AutoResult, er
 		DisableConsumptionReport:  opts.DisableConsumptionReport,
 		ConsumptionReportInterval: opts.ConsumptionReportInterval,
 		CommandPullTimeout:        opts.CommandPullTimeout, CommandHandlers: opts.CommandHandlers,
+		RestartHandler: opts.RestartHandler,
 		DisableCommands: opts.DisableCommands,
 	})
 	if err != nil {

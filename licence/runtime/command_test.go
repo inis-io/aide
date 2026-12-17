@@ -642,3 +642,116 @@ func TestCommandLoopGRPC(t *testing.T) {
 		t.Fatalf("未知动作回执异常: %+v", results["CMD-2026-unknown"])
 	}
 }
+
+
+// TestCommandLicenseRevokeWipesState - 内置 license_revoke：抹除本机凭证与运行状态（Reset 语义），
+// 回执 success 且输出 {"revoked":true}；拉长刷新间隔避免测试内后台 tick 立即重新激活干扰断言。
+func TestCommandLicenseRevokeWipesState(t *testing.T) {
+
+	platform := newFakePlatform(t)
+	options := testOptions(platform, t.TempDir())
+	options.CommandPullTimeout = 50 * time.Millisecond
+	options.RefreshInterval = time.Hour
+	client, err := New(options)
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer func() { _ = client.Close() }()
+	if client.Status() != LicenceProtocol.StatusValid {
+		t.Fatalf("前置状态应为 VALID，实际 %s", client.Status())
+	}
+
+	commandNo := platform.pushCommand(CommandActionLicenseRevoke, "")
+	waitCommandCondition(t, func() bool {
+		_, exist := platform.commandReportsSnapshot()[commandNo]
+		return exist
+	})
+	report := platform.commandReportsSnapshot()[commandNo]
+	if report["result"] != CommandResultSuccess {
+		t.Fatalf("license_revoke 应执行成功: %+v", report)
+	}
+	var output map[string]any
+	raw, _ := report["outputJson"].(string)
+	if err = json.Unmarshal([]byte(raw), &output); err != nil || output["revoked"] != true {
+		t.Fatalf("license_revoke 输出异常: %v %s", err, raw)
+	}
+	if status := client.Status(); status != "" {
+		t.Fatalf("凭证抹除后状态应为空（未激活态），实际 %s", status)
+	}
+	if _, exists := client.Envelope(); exists {
+		t.Fatalf("凭证抹除后不应再持有许可证信封")
+	}
+}
+
+// TestCommandRestartHandlerInvoked - 内置 restart：宿主注入 RestartHandler 时转发调用，
+// 回执 success 且输出 {"restarting":true}
+func TestCommandRestartHandlerInvoked(t *testing.T) {
+
+	platform := newFakePlatform(t)
+	options := testOptions(platform, t.TempDir())
+	options.CommandPullTimeout = 50 * time.Millisecond
+	called := false
+	options.RestartHandler = func(ctx context.Context) error {
+		called = true
+		return nil
+	}
+	client, err := New(options)
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer func() { _ = client.Close() }()
+
+	commandNo := platform.pushCommand(CommandActionRestart, "")
+	waitCommandCondition(t, func() bool {
+		_, exist := platform.commandReportsSnapshot()[commandNo]
+		return exist
+	})
+	report := platform.commandReportsSnapshot()[commandNo]
+	if report["result"] != CommandResultSuccess {
+		t.Fatalf("restart 应执行成功: %+v", report)
+	}
+	if !called {
+		t.Fatalf("restart 应调用宿主 RestartHandler")
+	}
+	var output map[string]any
+	raw, _ := report["outputJson"].(string)
+	if err = json.Unmarshal([]byte(raw), &output); err != nil || output["restarting"] != true {
+		t.Fatalf("restart 输出异常: %v %s", err, raw)
+	}
+}
+
+// TestCommandRestartWithoutHandler - 内置 restart：未注入 RestartHandler 时回执 failed（不 panic）
+func TestCommandRestartWithoutHandler(t *testing.T) {
+
+	platform := newFakePlatform(t)
+	options := testOptions(platform, t.TempDir())
+	options.CommandPullTimeout = 50 * time.Millisecond
+	client, err := New(options)
+	if err != nil {
+		t.Fatalf("New 失败: %v", err)
+	}
+	if err = client.Start(t.Context()); err != nil {
+		t.Fatalf("Start 失败: %v", err)
+	}
+	defer func() { _ = client.Close() }()
+
+	commandNo := platform.pushCommand(CommandActionRestart, "")
+	waitCommandCondition(t, func() bool {
+		_, exist := platform.commandReportsSnapshot()[commandNo]
+		return exist
+	})
+	report := platform.commandReportsSnapshot()[commandNo]
+	if report["result"] != CommandResultFailed {
+		t.Fatalf("未注入 RestartHandler 时 restart 应回 failed: %+v", report)
+	}
+	output, _ := report["outputJson"].(string)
+	if !strings.Contains(output, "RestartHandler") {
+		t.Fatalf("failed 输出应提示未注入重启处理器，实际 %s", output)
+	}
+}

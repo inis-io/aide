@@ -33,6 +33,22 @@ const (
 	// CommandActionThemeSync - 立即执行主题同步（权益变化：支付交付/赠送/吊销/迁移；
 	// 载荷 {themeCode}；宿主经 Options.ThemeSyncHandler 注入主题存储的 Sync）
 	CommandActionThemeSync = "theme_sync"
+	// CommandActionLicenseRevoke - 吊销并踢下线（内置：抹除本机凭证与运行状态，回到未激活态；
+	// 平台侧同步吊销许可证，重新激活会被拒绝）
+	CommandActionLicenseRevoke = "license_revoke"
+	// CommandActionUpdateApply - 立即执行更新（下载验签并应用新版本；宿主经 CommandHandlers 注册）
+	CommandActionUpdateApply = "update_apply"
+	// CommandActionLogsCollect - 采集运行日志（载荷 {lines}；宿主经 CommandHandlers 注册）
+	CommandActionLogsCollect = "logs_collect"
+	// CommandActionMaintenanceMode - 维护模式开关（载荷 {enable}；宿主经 CommandHandlers 注册）
+	CommandActionMaintenanceMode = "maintenance_mode"
+	// CommandActionCacheClear - 清理本地缓存（宿主经 CommandHandlers 注册）
+	CommandActionCacheClear = "cache_clear"
+	// CommandActionNoticePush - 站点公告推送（载荷 {title,content}；宿主经 CommandHandlers 注册）
+	CommandActionNoticePush = "notice_push"
+	// CommandActionRestart - 优雅重启实例（内置入口转发 Options.RestartHandler，由宿主实现进程退出，
+	// 依赖部署侧 supervisor/systemd/pm2 拉起；未注入时回执 failed）
+	CommandActionRestart = "restart"
 )
 
 const (
@@ -209,6 +225,11 @@ func (this *Client) executeCommand(ctx context.Context, task CommandTask) {
 	}
 	// 回执失败静默：平台侧指令保持非终态会重新下发，下一轮领取补偿（handler 须幂等）
 	_ = this.ReportCommand(ctx, task.CommandNo, result, outputJSON)
+	// license_revoke 后置抹除：回执发出后再清本机凭证——先抹会丢回执签名材料（activation token/
+	// 客户端私钥随 Reset 清空），平台永远收不到终态进而重发，形成「抹除→重发→再抹除」死循环
+	if task.Action == CommandActionLicenseRevoke && result == CommandResultSuccess {
+		_ = this.Reset()
+	}
 }
 
 // dispatchCommand - 指令分发：用户 CommandHandlers 优先（与内置同名时覆盖内置）→ 内置 handler →
@@ -236,8 +257,36 @@ func (this *Client) dispatchCommand(ctx context.Context, task CommandTask) (outp
 		return this.commandUpdateCheck(ctx)
 	case CommandActionThemeSync:
 		return this.commandThemeSync(ctx, task)
+	case CommandActionLicenseRevoke:
+		return this.commandLicenseRevoke()
+	case CommandActionRestart:
+		return this.commandRestart(ctx)
 	}
 	return nil, errors.New("未知指令：" + task.Action)
+}
+
+// commandLicenseRevoke - 内置指令 license_revoke：标记接受吊销；本机凭证抹除（Reset 语义，
+// 不通知平台——平台侧已在下发前完成吊销）在 executeCommand 回执发出后后置执行。
+// 回到未激活态后重新激活会被平台拒绝（许可证已吊销），即实现「踢下线」。
+// 幂等：平台重发时重复返回成功，后置 Reset 重复执行无副作用。
+func (this *Client) commandLicenseRevoke() (any, error) {
+
+	return map[string]any{"revoked": true}, nil
+}
+
+// commandRestart - 内置指令 restart：转发宿主注入的重启处理器（进程优雅退出由宿主实现，
+// 重新拉起依赖部署侧 supervisor/systemd/pm2）；未注入时回执 failed。
+// 注意：回执先于实际重启发出（宿主 handler 应异步延迟退出，避免指令被重发后二次执行——
+// 二次执行对重启语义天然幂等）。
+func (this *Client) commandRestart(ctx context.Context) (any, error) {
+
+	if this.options.RestartHandler == nil {
+		return nil, errors.New("宿主未注入重启处理器（Options.RestartHandler）")
+	}
+	if err := this.options.RestartHandler(ctx); err != nil {
+		return nil, err
+	}
+	return map[string]any{"restarting": true}, nil
 }
 
 // commandThemeSync - 内置指令 theme_sync：调用宿主注入的主题存储 Sync（08 设计方案 §6.10）。

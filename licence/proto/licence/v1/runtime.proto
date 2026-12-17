@@ -689,7 +689,7 @@ message CommandPullRequest {
 // CommandTask - 平台下发的一条远程指令。
 message CommandTask {
   string command_no = 1;   // 指令编号（幂等键，同时是回执锚点）
-  string action = 2;       // 指令动作白名单：runtime_info / license_refresh / config_refresh / update_check
+  string action = 2;       // 指令动作白名单：runtime_info / license_refresh / config_refresh / update_check / theme_sync / license_revoke / update_apply / logs_collect / maintenance_mode / cache_clear / notice_push / restart
   string params_json = 3;  // 动作参数 JSON 原文（无参数为空串）
   int64 issued_at = 4;     // 平台下发时间（毫秒）
 }

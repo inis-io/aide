@@ -100,6 +100,10 @@ type Options struct {
 	// 权益变化（支付交付/赠送/吊销/迁移）后平台定向要求实例立即同步；不设置时内置 handler
 	// 返回 skipped（周期同步仍会收敛）。由接入方注入主题存储的 Sync（避免 runtime 反向依赖 theme 包）。
 	ThemeSyncHandler func(ctx context.Context, themeCode string) error
+	// RestartHandler - 内置 restart 指令的宿主回调：宿主负责优雅退出进程（重新拉起依赖部署侧
+	// supervisor/systemd/pm2）。实现应异步延迟退出——指令回执先于实际重启发出，避免平台重发。
+	// 不设置时 restart 指令回执 failed「宿主未注入重启处理器」。
+	RestartHandler func(ctx context.Context) error
 	// DisableCommands - 关闭实例指令通道（默认 false=开启；为 true 不启动指令循环）
 	DisableCommands bool
 }

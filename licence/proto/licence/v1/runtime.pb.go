@@ -4842,7 +4842,7 @@ func (x *CommandPullRequest) GetIntegrity() string {
 type CommandTask struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CommandNo     string                 `protobuf:"bytes,1,opt,name=command_no,json=commandNo,proto3" json:"command_no,omitempty"`    // 指令编号（幂等键，同时是回执锚点）
-	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`                           // 指令动作白名单：runtime_info / license_refresh / config_refresh / update_check
+	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`                           // 指令动作白名单：runtime_info / license_refresh / config_refresh / update_check / theme_sync / license_revoke / update_apply / logs_collect / maintenance_mode / cache_clear / notice_push / restart
 	ParamsJson    string                 `protobuf:"bytes,3,opt,name=params_json,json=paramsJson,proto3" json:"params_json,omitempty"` // 动作参数 JSON 原文（无参数为空串）
 	IssuedAt      int64                  `protobuf:"varint,4,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`      // 平台下发时间（毫秒）
 	unknownFields protoimpl.UnknownFields
