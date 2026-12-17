@@ -64,6 +64,13 @@ runtime:
   # 仍按 NOT_FOUND 拒绝（不计量不收费）；INVALID_ARGUMENT 覆盖非法日期/年份越界。
   - [Client.Apis.Holiday.Check, POST, /api/v1/apis/cn-holiday/check, licenhub.apis.v1.ApisRuntimeService/HolidayCheck, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
   - [Client.Apis.Holiday.Year, POST, /api/v1/apis/cn-holiday/year, licenhub.apis.v1.ApisRuntimeService/HolidayYear, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  # cn-region（行政区划代码查询，2026-12）：能力/动作由服务端固定（cn-region/lookup 按代码查详情与路径、
+  # cn-region/children 查直接下级、cn-region/search 关键词搜索）。单计量（每次计 1）；代码入参 2~12 位
+  # 右侧自动补零到 12 位；静态参考数据 + 索引直查不设平台缓存；未知代码/上级按 NOT_FOUND 拒绝
+  # （不计量不收费）；INVALID_ARGUMENT 覆盖非法代码/空关键词/层级越界/limit 越界。
+  - [Client.Apis.Region.Lookup, POST, /api/v1/apis/cn-region/lookup, licenhub.apis.v1.ApisRuntimeService/RegionLookup, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  - [Client.Apis.Region.Children, POST, /api/v1/apis/cn-region/children, licenhub.apis.v1.ApisRuntimeService/RegionChildren, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
+  - [Client.Apis.Region.Search, POST, /api/v1/apis/cn-region/search, licenhub.apis.v1.ApisRuntimeService/RegionSearch, activation-sign-v1, "", apis, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN NO_ENTITLEMENT QUOTA_EXCEEDED INSUFFICIENT_BALANCE SPEND_LIMIT_EXCEEDED ACCOUNT_FROZEN CONCURRENCY_LIMITED RATE_LIMITED UPSTREAM_ERROR INTERNAL_ERROR", landed]
 # ────────────────────────────────────────────────────────────────────────────
 # 例外登记：llm-gateway（API 商城第三个能力，2026-11）
 # LLM 统一网关的运行面是行业标准协议兼容端点（一期 POST /v1/chat/completions，

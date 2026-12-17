@@ -70,6 +70,15 @@ service ApisRuntimeService {
   // HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
   // 能力/动作固定为 cn-holiday/year）。
   rpc HolidayYear(HolidayYearRequest) returns (HolidayYearResponse);
+  // RegionLookup - 行政区划按代码查询详情与完整行政路径（typed 便捷方法，内部收敛为同一调用管线，
+  // 不做额外逻辑；能力/动作固定为 cn-region/lookup）。
+  rpc RegionLookup(RegionLookupRequest) returns (RegionLookupResponse);
+  // RegionChildren - 行政区划按上级代码查询直接下级列表（空 = 全国省级列表；typed 便捷方法，
+  // 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/children）。
+  rpc RegionChildren(RegionChildrenRequest) returns (RegionChildrenResponse);
+  // RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
+  // 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
+  rpc RegionSearch(RegionSearchRequest) returns (RegionSearchResponse);
 }
 
 // InvokeRequest - 通用调用入参（镜像运行面 InvokeParams，凭证族 Proof 与 requestId 走 metadata）。
@@ -415,5 +424,72 @@ message HolidayYearResult {
 // HolidayYearResponse - 法定节假日整年安排响应（typed 契约：result + receipt）。
 message HolidayYearResponse {
   HolidayYearResult result = 1;
+  Receipt receipt = 2;
+}
+
+// RegionLookupRequest - 行政区划按代码查询请求（typed 便捷方法；能力与动作由服务端固定）。
+message RegionLookupRequest {
+  string code = 1;      // 区划代码（2~12 位数字，右侧自动补零到 12 位）
+}
+
+// RegionView - 行政区划节点统一视图（lookup / children / search 共用）。
+message RegionView {
+  string code = 1;              // 12 位标准区划代码
+  string name = 2;              // 区划名称
+  int32 level = 3;              // 层级：1 省 / 2 市 / 3 县区 / 4 乡镇街道 / 5 村级
+  string level_name = 4;        // 层级名称（省 / 市 / 县区 / 乡镇街道 / 村级）
+  string parent_code = 5;       // 上级区划代码（省级为空串）
+  string urban_rural_code = 6;  // 城乡分类代码（村级，如 111 / 220；可为空）
+  string urban_rural_name = 7;  // 城乡分类名称（如 主城区 / 村庄；可为空）
+}
+
+// RegionLookupResult - 行政区划按代码查询结果（能力出参，与 HTTP data.result 字段一致）。
+message RegionLookupResult {
+  RegionView region = 1;          // 命中的区划节点
+  repeated RegionView path = 2;   // 完整行政路径（省 → … → 自身，按层级升序）
+}
+
+// RegionLookupResponse - 行政区划按代码查询响应（typed 契约：result + receipt）。
+message RegionLookupResponse {
+  RegionLookupResult result = 1;
+  Receipt receipt = 2;
+}
+
+// RegionChildrenRequest - 行政区划下级列表请求（typed 便捷方法；能力与动作由服务端固定）。
+message RegionChildrenRequest {
+  string parent_code = 1;  // 上级区划代码（2~12 位数字；空 = 全国省级列表）
+}
+
+// RegionChildrenResult - 行政区划下级列表结果（能力出参，与 HTTP data.result 字段一致）。
+message RegionChildrenResult {
+  RegionView parent = 1;            // 上级区划节点（查询全国省级列表时为 null / 缺省）
+  int32 level = 2;                  // 下级层级（以实际子节点为准；查询全国时为 1）
+  repeated RegionView regions = 3;  // 直接下级区划列表（按区划代码升序）
+}
+
+// RegionChildrenResponse - 行政区划下级列表响应（typed 契约：result + receipt）。
+message RegionChildrenResponse {
+  RegionChildrenResult result = 1;
+  Receipt receipt = 2;
+}
+
+// RegionSearchRequest - 行政区划关键词搜索请求（typed 便捷方法；能力与动作由服务端固定）。
+message RegionSearchRequest {
+  string keyword = 1;   // 搜索关键词（名称或代码片段，1~64 字）
+  int32 level = 2;      // 层级筛选（1~5；0 = 不限）
+  int32 limit = 3;      // 返回条数（1~100；0 = 默认 20）
+}
+
+// RegionSearchResult - 行政区划关键词搜索结果（能力出参，与 HTTP data.result 字段一致）。
+message RegionSearchResult {
+  string keyword = 1;               // 搜索关键词原样回显
+  int32 level = 2;                  // 层级筛选（0 = 不限）
+  bool truncated = 3;               // 是否还有更多匹配（命中数超过 limit）
+  repeated RegionView regions = 4;  // 匹配的区划列表（按层级、区划代码升序）
+}
+
+// RegionSearchResponse - 行政区划关键词搜索响应（typed 契约：result + receipt）。
+message RegionSearchResponse {
+  RegionSearchResult result = 1;
   Receipt receipt = 2;
 }

@@ -5,7 +5,7 @@
 // 经适配器注入（依赖方向 runtime → apis，编译期保证无环）。
 //
 // 能力子包分类约定：API 商城未来会有很多类型的 API，每个能力按文件夹分类为一个
-// 能力子包（当前已落地 iplocate / email / signin / referral / holiday），包内暴露 Resource + 能力专属类型；
+// 能力子包（当前已落地 iplocate / email / signin / referral / holiday / region），包内暴露 Resource + 能力专属类型；
 // 根 Client 把各能力 Resource 挂载为同名字段（与 admin 资源组同风格）：
 //
 //	lic.Apis.IPLocate.Query(ctx, "203.0.113.10")   // iplocate.Resource
@@ -13,6 +13,7 @@
 //	lic.Apis.SignIn.CheckIn(ctx)                   // signin.Resource（账号维自助，无回执）
 //	lic.Apis.Referral.Overview(ctx)                // referral.Resource（账号维自助，无回执）
 //	lic.Apis.Holiday.Check(ctx, "2027-01-01")      // holiday.Resource（cn-holiday 法定节假日查询）
+//	lic.Apis.Region.Lookup(ctx, "330902")          // region.Resource（cn-region 行政区划代码）
 //
 // 跨能力语义留在根包：Invoke（通用兜底）/ Usage（只读对账）；共享核心件
 // （Doer/Error/Receipt/业务码/ErrNotActivated/信封解析/幂等键）下沉在 apis/core，
@@ -42,6 +43,7 @@ import (
 	"github.com/inis-io/aide/licence/apis/holiday"
 	"github.com/inis-io/aide/licence/apis/iplocate"
 	"github.com/inis-io/aide/licence/apis/referral"
+	"github.com/inis-io/aide/licence/apis/region"
 	"github.com/inis-io/aide/licence/apis/signin"
 )
 
@@ -124,6 +126,8 @@ type Client struct {
 	Referral *referral.Resource
 	// Holiday - 法定节假日查询能力（holiday 子包；lic.Apis.Holiday.Check/Year —— cn-holiday）
 	Holiday *holiday.Resource
+	// Region - 行政区划代码能力（region 子包；lic.Apis.Region.Lookup/Children/Search —— cn-region）
+	Region *region.Resource
 }
 
 // New - 创建商城客户端（仅装配宿主调用能力与各能力子资源，不发起网络请求）
@@ -135,6 +139,7 @@ func New(doer Doer) *Client {
 		SignIn:   signin.New(doer),
 		Referral: referral.New(doer),
 		Holiday:  holiday.New(doer),
+		Region:   region.New(doer),
 	}
 }
 

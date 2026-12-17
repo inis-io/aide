@@ -2966,6 +2966,592 @@ func (x *HolidayYearResponse) GetReceipt() *Receipt {
 	return nil
 }
 
+// RegionLookupRequest - 行政区划按代码查询请求（typed 便捷方法；能力与动作由服务端固定）。
+type RegionLookupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 区划代码（2~12 位数字，右侧自动补零到 12 位）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionLookupRequest) Reset() {
+	*x = RegionLookupRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionLookupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionLookupRequest) ProtoMessage() {}
+
+func (x *RegionLookupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionLookupRequest.ProtoReflect.Descriptor instead.
+func (*RegionLookupRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *RegionLookupRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+// RegionView - 行政区划节点统一视图（lookup / children / search 共用）。
+type RegionView struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Code           string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`                                             // 12 位标准区划代码
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                             // 区划名称
+	Level          int32                  `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`                                          // 层级：1 省 / 2 市 / 3 县区 / 4 乡镇街道 / 5 村级
+	LevelName      string                 `protobuf:"bytes,4,opt,name=level_name,json=levelName,proto3" json:"level_name,omitempty"`                  // 层级名称（省 / 市 / 县区 / 乡镇街道 / 村级）
+	ParentCode     string                 `protobuf:"bytes,5,opt,name=parent_code,json=parentCode,proto3" json:"parent_code,omitempty"`               // 上级区划代码（省级为空串）
+	UrbanRuralCode string                 `protobuf:"bytes,6,opt,name=urban_rural_code,json=urbanRuralCode,proto3" json:"urban_rural_code,omitempty"` // 城乡分类代码（村级，如 111 / 220；可为空）
+	UrbanRuralName string                 `protobuf:"bytes,7,opt,name=urban_rural_name,json=urbanRuralName,proto3" json:"urban_rural_name,omitempty"` // 城乡分类名称（如 主城区 / 村庄；可为空）
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RegionView) Reset() {
+	*x = RegionView{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionView) ProtoMessage() {}
+
+func (x *RegionView) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionView.ProtoReflect.Descriptor instead.
+func (*RegionView) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *RegionView) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *RegionView) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RegionView) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *RegionView) GetLevelName() string {
+	if x != nil {
+		return x.LevelName
+	}
+	return ""
+}
+
+func (x *RegionView) GetParentCode() string {
+	if x != nil {
+		return x.ParentCode
+	}
+	return ""
+}
+
+func (x *RegionView) GetUrbanRuralCode() string {
+	if x != nil {
+		return x.UrbanRuralCode
+	}
+	return ""
+}
+
+func (x *RegionView) GetUrbanRuralName() string {
+	if x != nil {
+		return x.UrbanRuralName
+	}
+	return ""
+}
+
+// RegionLookupResult - 行政区划按代码查询结果（能力出参，与 HTTP data.result 字段一致）。
+type RegionLookupResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Region        *RegionView            `protobuf:"bytes,1,opt,name=region,proto3" json:"region,omitempty"` // 命中的区划节点
+	Path          []*RegionView          `protobuf:"bytes,2,rep,name=path,proto3" json:"path,omitempty"`     // 完整行政路径（省 → … → 自身，按层级升序）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionLookupResult) Reset() {
+	*x = RegionLookupResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionLookupResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionLookupResult) ProtoMessage() {}
+
+func (x *RegionLookupResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionLookupResult.ProtoReflect.Descriptor instead.
+func (*RegionLookupResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *RegionLookupResult) GetRegion() *RegionView {
+	if x != nil {
+		return x.Region
+	}
+	return nil
+}
+
+func (x *RegionLookupResult) GetPath() []*RegionView {
+	if x != nil {
+		return x.Path
+	}
+	return nil
+}
+
+// RegionLookupResponse - 行政区划按代码查询响应（typed 契约：result + receipt）。
+type RegionLookupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *RegionLookupResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionLookupResponse) Reset() {
+	*x = RegionLookupResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionLookupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionLookupResponse) ProtoMessage() {}
+
+func (x *RegionLookupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionLookupResponse.ProtoReflect.Descriptor instead.
+func (*RegionLookupResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *RegionLookupResponse) GetResult() *RegionLookupResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *RegionLookupResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// RegionChildrenRequest - 行政区划下级列表请求（typed 便捷方法；能力与动作由服务端固定）。
+type RegionChildrenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ParentCode    string                 `protobuf:"bytes,1,opt,name=parent_code,json=parentCode,proto3" json:"parent_code,omitempty"` // 上级区划代码（2~12 位数字；空 = 全国省级列表）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionChildrenRequest) Reset() {
+	*x = RegionChildrenRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionChildrenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionChildrenRequest) ProtoMessage() {}
+
+func (x *RegionChildrenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionChildrenRequest.ProtoReflect.Descriptor instead.
+func (*RegionChildrenRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *RegionChildrenRequest) GetParentCode() string {
+	if x != nil {
+		return x.ParentCode
+	}
+	return ""
+}
+
+// RegionChildrenResult - 行政区划下级列表结果（能力出参，与 HTTP data.result 字段一致）。
+type RegionChildrenResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Parent        *RegionView            `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`   // 上级区划节点（查询全国省级列表时为 null / 缺省）
+	Level         int32                  `protobuf:"varint,2,opt,name=level,proto3" json:"level,omitempty"`    // 下级层级（以实际子节点为准；查询全国时为 1）
+	Regions       []*RegionView          `protobuf:"bytes,3,rep,name=regions,proto3" json:"regions,omitempty"` // 直接下级区划列表（按区划代码升序）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionChildrenResult) Reset() {
+	*x = RegionChildrenResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionChildrenResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionChildrenResult) ProtoMessage() {}
+
+func (x *RegionChildrenResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionChildrenResult.ProtoReflect.Descriptor instead.
+func (*RegionChildrenResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *RegionChildrenResult) GetParent() *RegionView {
+	if x != nil {
+		return x.Parent
+	}
+	return nil
+}
+
+func (x *RegionChildrenResult) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *RegionChildrenResult) GetRegions() []*RegionView {
+	if x != nil {
+		return x.Regions
+	}
+	return nil
+}
+
+// RegionChildrenResponse - 行政区划下级列表响应（typed 契约：result + receipt）。
+type RegionChildrenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *RegionChildrenResult  `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionChildrenResponse) Reset() {
+	*x = RegionChildrenResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionChildrenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionChildrenResponse) ProtoMessage() {}
+
+func (x *RegionChildrenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionChildrenResponse.ProtoReflect.Descriptor instead.
+func (*RegionChildrenResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *RegionChildrenResponse) GetResult() *RegionChildrenResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *RegionChildrenResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// RegionSearchRequest - 行政区划关键词搜索请求（typed 便捷方法；能力与动作由服务端固定）。
+type RegionSearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"` // 搜索关键词（名称或代码片段，1~64 字）
+	Level         int32                  `protobuf:"varint,2,opt,name=level,proto3" json:"level,omitempty"`    // 层级筛选（1~5；0 = 不限）
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`    // 返回条数（1~100；0 = 默认 20）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionSearchRequest) Reset() {
+	*x = RegionSearchRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionSearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionSearchRequest) ProtoMessage() {}
+
+func (x *RegionSearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionSearchRequest.ProtoReflect.Descriptor instead.
+func (*RegionSearchRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *RegionSearchRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *RegionSearchRequest) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *RegionSearchRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// RegionSearchResult - 行政区划关键词搜索结果（能力出参，与 HTTP data.result 字段一致）。
+type RegionSearchResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`      // 搜索关键词原样回显
+	Level         int32                  `protobuf:"varint,2,opt,name=level,proto3" json:"level,omitempty"`         // 层级筛选（0 = 不限）
+	Truncated     bool                   `protobuf:"varint,3,opt,name=truncated,proto3" json:"truncated,omitempty"` // 是否还有更多匹配（命中数超过 limit）
+	Regions       []*RegionView          `protobuf:"bytes,4,rep,name=regions,proto3" json:"regions,omitempty"`      // 匹配的区划列表（按层级、区划代码升序）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionSearchResult) Reset() {
+	*x = RegionSearchResult{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionSearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionSearchResult) ProtoMessage() {}
+
+func (x *RegionSearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionSearchResult.ProtoReflect.Descriptor instead.
+func (*RegionSearchResult) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *RegionSearchResult) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *RegionSearchResult) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *RegionSearchResult) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *RegionSearchResult) GetRegions() []*RegionView {
+	if x != nil {
+		return x.Regions
+	}
+	return nil
+}
+
+// RegionSearchResponse - 行政区划关键词搜索响应（typed 契约：result + receipt）。
+type RegionSearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *RegionSearchResult    `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Receipt       *Receipt               `protobuf:"bytes,2,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegionSearchResponse) Reset() {
+	*x = RegionSearchResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegionSearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegionSearchResponse) ProtoMessage() {}
+
+func (x *RegionSearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegionSearchResponse.ProtoReflect.Descriptor instead.
+func (*RegionSearchResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *RegionSearchResponse) GetResult() *RegionSearchResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *RegionSearchResponse) GetReceipt() *Receipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 var File_apis_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apis_v1_runtime_proto_rawDesc = "" +
@@ -3215,7 +3801,48 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\tcache_hit\x18\x04 \x01(\bR\bcacheHit\"\x87\x01\n" +
 	"\x13HolidayYearResponse\x12;\n" +
 	"\x06result\x18\x01 \x01(\v2#.licenhub.apis.v1.HolidayYearResultR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xde\b\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\")\n" +
+	"\x13RegionLookupRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\xde\x01\n" +
+	"\n" +
+	"RegionView\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
+	"\x05level\x18\x03 \x01(\x05R\x05level\x12\x1d\n" +
+	"\n" +
+	"level_name\x18\x04 \x01(\tR\tlevelName\x12\x1f\n" +
+	"\vparent_code\x18\x05 \x01(\tR\n" +
+	"parentCode\x12(\n" +
+	"\x10urban_rural_code\x18\x06 \x01(\tR\x0eurbanRuralCode\x12(\n" +
+	"\x10urban_rural_name\x18\a \x01(\tR\x0eurbanRuralName\"|\n" +
+	"\x12RegionLookupResult\x124\n" +
+	"\x06region\x18\x01 \x01(\v2\x1c.licenhub.apis.v1.RegionViewR\x06region\x120\n" +
+	"\x04path\x18\x02 \x03(\v2\x1c.licenhub.apis.v1.RegionViewR\x04path\"\x89\x01\n" +
+	"\x14RegionLookupResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.RegionLookupResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"8\n" +
+	"\x15RegionChildrenRequest\x12\x1f\n" +
+	"\vparent_code\x18\x01 \x01(\tR\n" +
+	"parentCode\"\x9a\x01\n" +
+	"\x14RegionChildrenResult\x124\n" +
+	"\x06parent\x18\x01 \x01(\v2\x1c.licenhub.apis.v1.RegionViewR\x06parent\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\x05R\x05level\x126\n" +
+	"\aregions\x18\x03 \x03(\v2\x1c.licenhub.apis.v1.RegionViewR\aregions\"\x8d\x01\n" +
+	"\x16RegionChildrenResponse\x12>\n" +
+	"\x06result\x18\x01 \x01(\v2&.licenhub.apis.v1.RegionChildrenResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt\"[\n" +
+	"\x13RegionSearchRequest\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\x05R\x05level\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\"\x9a\x01\n" +
+	"\x12RegionSearchResult\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\x05R\x05level\x12\x1c\n" +
+	"\ttruncated\x18\x03 \x01(\bR\ttruncated\x126\n" +
+	"\aregions\x18\x04 \x03(\v2\x1c.licenhub.apis.v1.RegionViewR\aregions\"\x89\x01\n" +
+	"\x14RegionSearchResponse\x12<\n" +
+	"\x06result\x18\x01 \x01(\v2$.licenhub.apis.v1.RegionSearchResultR\x06result\x123\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\x81\v\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -3228,7 +3855,10 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x0eReferralPoster\x12'.licenhub.apis.v1.ReferralPosterRequest\x1a(.licenhub.apis.v1.ReferralPosterResponse\x12o\n" +
 	"\x12ReferralEnsureCode\x12+.licenhub.apis.v1.ReferralEnsureCodeRequest\x1a,.licenhub.apis.v1.ReferralEnsureCodeResponse\x12]\n" +
 	"\fHolidayCheck\x12%.licenhub.apis.v1.HolidayCheckRequest\x1a&.licenhub.apis.v1.HolidayCheckResponse\x12Z\n" +
-	"\vHolidayYear\x12$.licenhub.apis.v1.HolidayYearRequest\x1a%.licenhub.apis.v1.HolidayYearResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
+	"\vHolidayYear\x12$.licenhub.apis.v1.HolidayYearRequest\x1a%.licenhub.apis.v1.HolidayYearResponse\x12]\n" +
+	"\fRegionLookup\x12%.licenhub.apis.v1.RegionLookupRequest\x1a&.licenhub.apis.v1.RegionLookupResponse\x12c\n" +
+	"\x0eRegionChildren\x12'.licenhub.apis.v1.RegionChildrenRequest\x1a(.licenhub.apis.v1.RegionChildrenResponse\x12]\n" +
+	"\fRegionSearch\x12%.licenhub.apis.v1.RegionSearchRequest\x1a&.licenhub.apis.v1.RegionSearchResponseB6Z4github.com/inis-io/aide/licence/proto/apis/v1;apisv1b\x06proto3"
 
 var (
 	file_apis_v1_runtime_proto_rawDescOnce sync.Once
@@ -3242,7 +3872,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -3288,11 +3918,21 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*HolidayPeriod)(nil),              // 41: licenhub.apis.v1.HolidayPeriod
 	(*HolidayYearResult)(nil),          // 42: licenhub.apis.v1.HolidayYearResult
 	(*HolidayYearResponse)(nil),        // 43: licenhub.apis.v1.HolidayYearResponse
-	(*structpb.Struct)(nil),            // 44: google.protobuf.Struct
+	(*RegionLookupRequest)(nil),        // 44: licenhub.apis.v1.RegionLookupRequest
+	(*RegionView)(nil),                 // 45: licenhub.apis.v1.RegionView
+	(*RegionLookupResult)(nil),         // 46: licenhub.apis.v1.RegionLookupResult
+	(*RegionLookupResponse)(nil),       // 47: licenhub.apis.v1.RegionLookupResponse
+	(*RegionChildrenRequest)(nil),      // 48: licenhub.apis.v1.RegionChildrenRequest
+	(*RegionChildrenResult)(nil),       // 49: licenhub.apis.v1.RegionChildrenResult
+	(*RegionChildrenResponse)(nil),     // 50: licenhub.apis.v1.RegionChildrenResponse
+	(*RegionSearchRequest)(nil),        // 51: licenhub.apis.v1.RegionSearchRequest
+	(*RegionSearchResult)(nil),         // 52: licenhub.apis.v1.RegionSearchResult
+	(*RegionSearchResponse)(nil),       // 53: licenhub.apis.v1.RegionSearchResponse
+	(*structpb.Struct)(nil),            // 54: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	44, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	44, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	54, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	54, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,  // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,  // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,  // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
@@ -3324,35 +3964,52 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	41, // 30: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
 	42, // 31: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
 	5,  // 32: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	0,  // 33: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,  // 34: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,  // 35: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,  // 36: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12, // 37: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14, // 38: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	17, // 39: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	19, // 40: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	21, // 41: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	35, // 42: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	37, // 43: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
-	40, // 44: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
-	1,  // 45: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,  // 46: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,  // 47: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11, // 48: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13, // 49: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16, // 50: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	18, // 51: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	20, // 52: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	22, // 53: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	36, // 54: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	39, // 55: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
-	43, // 56: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
-	45, // [45:57] is the sub-list for method output_type
-	33, // [33:45] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	45, // 33: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
+	45, // 34: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
+	46, // 35: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
+	5,  // 36: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	45, // 37: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
+	45, // 38: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
+	49, // 39: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
+	5,  // 40: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	45, // 41: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
+	52, // 42: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
+	5,  // 43: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,  // 44: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,  // 45: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,  // 46: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	9,  // 47: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	12, // 48: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	14, // 49: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	17, // 50: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	19, // 51: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	21, // 52: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	35, // 53: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	37, // 54: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	40, // 55: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	44, // 56: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
+	48, // 57: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
+	51, // 58: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
+	1,  // 59: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,  // 60: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,  // 61: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	11, // 62: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	13, // 63: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	16, // 64: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	18, // 65: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	20, // 66: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	22, // 67: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	36, // 68: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	39, // 69: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	43, // 70: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	47, // 71: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
+	50, // 72: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
+	53, // 73: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
+	59, // [59:74] is the sub-list for method output_type
+	44, // [44:59] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -3366,7 +4023,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   44,
+			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

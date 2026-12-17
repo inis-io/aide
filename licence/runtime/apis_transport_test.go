@@ -21,6 +21,7 @@ import (
 	"github.com/inis-io/aide/licence/apis/holiday"
 	"github.com/inis-io/aide/licence/apis/iplocate"
 	"github.com/inis-io/aide/licence/apis/referral"
+	"github.com/inis-io/aide/licence/apis/region"
 	"github.com/inis-io/aide/licence/apis/signin"
 	apisv1 "github.com/inis-io/aide/licence/proto/apis/v1"
 	LicenceProtocol "github.com/inis-io/aide/licence/protocol"
@@ -127,6 +128,94 @@ func apisCannedHolidayYearOf(year int32) apisCannedHolidayYear {
 			{Name: "春节", StartDate: "2027-01-31", EndDate: "2027-01-31", Days: 1},
 		},
 		CacheHit: true,
+	}
+}
+
+// apisCannedRegion - 假平台行政区划节点出参（字段名与 proto RegionView / 后端 provider 逐字对齐）
+type apisCannedRegion struct {
+	Code           string `json:"code"`
+	Name           string `json:"name"`
+	Level          int32  `json:"level"`
+	LevelName      string `json:"levelName"`
+	ParentCode     string `json:"parentCode"`
+	UrbanRuralCode string `json:"urbanRuralCode"`
+	UrbanRuralName string `json:"urbanRuralName"`
+}
+
+// apisCannedRegionLookup - 假平台按代码查询出参（字段名与 proto RegionLookupResult 逐字对齐）
+type apisCannedRegionLookup struct {
+	Region apisCannedRegion   `json:"region"`
+	Path   []apisCannedRegion `json:"path"`
+}
+
+// apisCannedRegionChildren - 假平台下级列表出参（字段名与 proto RegionChildrenResult 逐字对齐；
+// parent 为 null 表示查询全国省级列表）
+type apisCannedRegionChildren struct {
+	Parent  *apisCannedRegion  `json:"parent"`
+	Level   int32              `json:"level"`
+	Regions []apisCannedRegion `json:"regions"`
+}
+
+// apisCannedRegionSearch - 假平台搜索出参（字段名与 proto RegionSearchResult 逐字对齐）
+type apisCannedRegionSearch struct {
+	Keyword   string             `json:"keyword"`
+	Level     int32              `json:"level"`
+	Truncated bool               `json:"truncated"`
+	Regions   []apisCannedRegion `json:"regions"`
+}
+
+// apisCannedRegionOf - 罐头行政区划节点：代码回显请求值（证明入参真实抵达服务端），其余固定
+func apisCannedRegionOf(code string) apisCannedRegion {
+	return apisCannedRegion{
+		Code: code, Name: "XX社区", Level: 5, LevelName: "村级", ParentCode: "330902000000",
+		UrbanRuralCode: "111", UrbanRuralName: "主城区",
+	}
+}
+
+// apisCannedRegionLookupOf - 罐头按代码查询：命中节点代码回显请求值 + 固定四级路径
+func apisCannedRegionLookupOf(code string) apisCannedRegionLookup {
+	return apisCannedRegionLookup{
+		Region: apisCannedRegionOf(code),
+		Path: []apisCannedRegion{
+			{Code: "330000000000", Name: "浙江省", Level: 1, LevelName: "省级"},
+			{Code: "330900000000", Name: "舟山市", Level: 2, LevelName: "市级", ParentCode: "330000000000"},
+			{Code: "330902000000", Name: "定海区", Level: 3, LevelName: "县区级", ParentCode: "330900000000"},
+			apisCannedRegionOf(code),
+		},
+	}
+}
+
+// apisCannedRegionChildrenOf - 罐头下级列表：parentCode 为空返回全国省级列表（parent 为 nil），
+// 否则返回固定市级节点 + 两个县区下级（parentCode 回显请求值）
+func apisCannedRegionChildrenOf(parentCode string) apisCannedRegionChildren {
+	if parentCode == "" {
+		return apisCannedRegionChildren{
+			Parent: nil, Level: 1,
+			Regions: []apisCannedRegion{
+				{Code: "330000000000", Name: "浙江省", Level: 1, LevelName: "省级"},
+				{Code: "440000000000", Name: "广东省", Level: 1, LevelName: "省级"},
+			},
+		}
+	}
+	return apisCannedRegionChildren{
+		Parent: &apisCannedRegion{
+			Code: parentCode, Name: "舟山市", Level: 2, LevelName: "市级", ParentCode: "330000000000",
+		},
+		Level: 3,
+		Regions: []apisCannedRegion{
+			{Code: "330902000000", Name: "定海区", Level: 3, LevelName: "县区级", ParentCode: parentCode},
+			{Code: "330903000000", Name: "普陀区", Level: 3, LevelName: "县区级", ParentCode: parentCode},
+		},
+	}
+}
+
+// apisCannedRegionSearchOf - 罐头搜索：关键词/层级回显请求值，limit=1 时置截断标记，固定返回舟山市
+func apisCannedRegionSearchOf(keyword string, level, limit int32) apisCannedRegionSearch {
+	return apisCannedRegionSearch{
+		Keyword: keyword, Level: level, Truncated: limit == 1,
+		Regions: []apisCannedRegion{
+			{Code: "330900000000", Name: "舟山市", Level: 2, LevelName: "市级", ParentCode: "330000000000"},
+		},
 	}
 }
 
@@ -251,6 +340,52 @@ func apisExpectedHolidayYear(year int) holiday.YearResult {
 	}
 }
 
+// apisExpectedRegion - 客户端应解析出的行政区划节点（region 能力子包类型）
+func apisExpectedRegion(canned apisCannedRegion) region.Region {
+	return region.Region{
+		Code: canned.Code, Name: canned.Name, Level: int(canned.Level), LevelName: canned.LevelName,
+		ParentCode: canned.ParentCode, UrbanRuralCode: canned.UrbanRuralCode, UrbanRuralName: canned.UrbanRuralName,
+	}
+}
+
+// apisExpectedRegionLookup - 客户端应解析出的按代码查询结果
+func apisExpectedRegionLookup(code string) region.LookupResult {
+	canned := apisCannedRegionLookupOf(code)
+	path := make([]region.Region, 0, len(canned.Path))
+	for _, item := range canned.Path {
+		path = append(path, apisExpectedRegion(item))
+	}
+	return region.LookupResult{Region: apisExpectedRegion(canned.Region), Path: path}
+}
+
+// apisExpectedRegionChildren - 客户端应解析出的下级列表结果
+func apisExpectedRegionChildren(parentCode string) region.ChildrenResult {
+	canned := apisCannedRegionChildrenOf(parentCode)
+	result := region.ChildrenResult{Level: int(canned.Level)}
+	if canned.Parent != nil {
+		parent := apisExpectedRegion(*canned.Parent)
+		result.Parent = &parent
+	}
+	result.Regions = make([]region.Region, 0, len(canned.Regions))
+	for _, item := range canned.Regions {
+		result.Regions = append(result.Regions, apisExpectedRegion(item))
+	}
+	return result
+}
+
+// apisExpectedRegionSearch - 客户端应解析出的搜索
+func apisExpectedRegionSearch(keyword string, level, limit int32) region.SearchResult {
+	canned := apisCannedRegionSearchOf(keyword, level, limit)
+	result := region.SearchResult{
+		Keyword: canned.Keyword, Level: int(canned.Level), Truncated: canned.Truncated,
+	}
+	result.Regions = make([]region.Region, 0, len(canned.Regions))
+	for _, item := range canned.Regions {
+		result.Regions = append(result.Regions, apisExpectedRegion(item))
+	}
+	return result
+}
+
 // apisExpectedUsageRow - 客户端应解析出的流水行
 func apisExpectedUsageRow(filter apisUsageFilter) apis.UsageRecord {
 	canned := apisCannedUsageRowOf(filter)
@@ -286,6 +421,12 @@ type apisFake struct {
 	holidayChecks []apisFakeHolidayCheckBody
 	// holidayYears - 法定节假日整年安排请求体留痕（同上）
 	holidayYears []apisFakeHolidayYearBody
+	// regionLookups - 行政区划按代码查询请求体留痕（HTTP 取请求原文 / gRPC 取 proto 字段，两协议同形比对）
+	regionLookups []apisFakeRegionLookupBody
+	// regionChildrens - 行政区划下级列表请求体留痕（同上）
+	regionChildrens []apisFakeRegionChildrenBody
+	// regionSearches - 行政区划搜索请求体留痕（同上）
+	regionSearches []apisFakeRegionSearchBody
 }
 
 // apisFakeHolidayCheckBody - 假平台收到的节假日单日判定请求体（字段与平台 typed 入口 / proto HolidayCheckRequest 一致）
@@ -296,6 +437,23 @@ type apisFakeHolidayCheckBody struct {
 // apisFakeHolidayYearBody - 假平台收到的节假日整年安排请求体（字段与平台 typed 入口 / proto HolidayYearRequest 一致）
 type apisFakeHolidayYearBody struct {
 	Year int32 `json:"year"`
+}
+
+// apisFakeRegionLookupBody - 假平台收到的行政区划按代码查询请求体（字段与平台 typed 入口 / proto RegionLookupRequest 一致）
+type apisFakeRegionLookupBody struct {
+	Code string `json:"code"`
+}
+
+// apisFakeRegionChildrenBody - 假平台收到的行政区划下级列表请求体（字段与平台 typed 入口 / proto RegionChildrenRequest 一致）
+type apisFakeRegionChildrenBody struct {
+	ParentCode string `json:"parentCode"`
+}
+
+// apisFakeRegionSearchBody - 假平台收到的行政区划搜索请求体（字段与平台 typed 入口 / proto RegionSearchRequest 一致）
+type apisFakeRegionSearchBody struct {
+	Keyword string `json:"keyword"`
+	Level   int32  `json:"level"`
+	Limit   int32  `json:"limit"`
 }
 
 // apisFakeMailBody - 假平台收到的代发请求体（字段与平台 typed 入口 / proto MailSendRequest 一致）
@@ -393,6 +551,60 @@ func (this *apisFake) lastHolidayYear(t *testing.T) apisFakeHolidayYearBody {
 	return this.holidayYears[len(this.holidayYears)-1]
 }
 
+// recordRegionLookup - 记录一次行政区划按代码查询请求体
+func (this *apisFake) recordRegionLookup(body apisFakeRegionLookupBody) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.regionLookups = append(this.regionLookups, body)
+}
+
+// lastRegionLookup - 最近一次行政区划按代码查询请求体（无请求即测试失败）
+func (this *apisFake) lastRegionLookup(t *testing.T) apisFakeRegionLookupBody {
+	t.Helper()
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if len(this.regionLookups) == 0 {
+		t.Fatalf("假平台未收到行政区划按代码查询请求体")
+	}
+	return this.regionLookups[len(this.regionLookups)-1]
+}
+
+// recordRegionChildren - 记录一次行政区划下级列表请求体
+func (this *apisFake) recordRegionChildren(body apisFakeRegionChildrenBody) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.regionChildrens = append(this.regionChildrens, body)
+}
+
+// lastRegionChildren - 最近一次行政区划下级列表请求体（无请求即测试失败）
+func (this *apisFake) lastRegionChildren(t *testing.T) apisFakeRegionChildrenBody {
+	t.Helper()
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if len(this.regionChildrens) == 0 {
+		t.Fatalf("假平台未收到行政区划下级列表请求体")
+	}
+	return this.regionChildrens[len(this.regionChildrens)-1]
+}
+
+// recordRegionSearch - 记录一次行政区划搜索请求体
+func (this *apisFake) recordRegionSearch(body apisFakeRegionSearchBody) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.regionSearches = append(this.regionSearches, body)
+}
+
+// lastRegionSearch - 最近一次行政区划搜索请求体（无请求即测试失败）
+func (this *apisFake) lastRegionSearch(t *testing.T) apisFakeRegionSearchBody {
+	t.Helper()
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if len(this.regionSearches) == 0 {
+		t.Fatalf("假平台未收到行政区划搜索请求体")
+	}
+	return this.regionSearches[len(this.regionSearches)-1]
+}
+
 // setFailure - 设置业务失败态（后续请求按该业务码拒绝）
 func (this *apisFake) setFailure(code, message string, detail map[string]any) {
 	this.mu.Lock()
@@ -470,6 +682,30 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.recordHolidayYear(input)
 		this.writeSuccessEnvelope(writer, map[string]any{
 			"result":  apisCannedHolidayYearOf(input.Year),
+			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
+		})
+	case "/api/v1/apis/cn-region/lookup":
+		var input apisFakeRegionLookupBody
+		_ = json.Unmarshal(body, &input)
+		this.recordRegionLookup(input)
+		this.writeSuccessEnvelope(writer, map[string]any{
+			"result":  apisCannedRegionLookupOf(input.Code),
+			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
+		})
+	case "/api/v1/apis/cn-region/children":
+		var input apisFakeRegionChildrenBody
+		_ = json.Unmarshal(body, &input)
+		this.recordRegionChildren(input)
+		this.writeSuccessEnvelope(writer, map[string]any{
+			"result":  apisCannedRegionChildrenOf(input.ParentCode),
+			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
+		})
+	case "/api/v1/apis/cn-region/search":
+		var input apisFakeRegionSearchBody
+		_ = json.Unmarshal(body, &input)
+		this.recordRegionSearch(input)
+		this.writeSuccessEnvelope(writer, map[string]any{
+			"result":  apisCannedRegionSearchOf(input.Keyword, input.Level, input.Limit),
 			"receipt": apisCannedReceiptOf(request.Header.Get(apisRequestIDHeader)),
 		})
 	case "/api/v1/apis/invoke":
@@ -967,6 +1203,88 @@ func (this *apisFakeGRPCServer) HolidayYear(ctx context.Context, request *apisv1
 	}, nil
 }
 
+// apisCannedRegionProto - 罐头行政区划节点 → proto RegionView
+func apisCannedRegionProto(canned apisCannedRegion) *apisv1.RegionView {
+	return &apisv1.RegionView{
+		Code: canned.Code, Name: canned.Name, Level: canned.Level, LevelName: canned.LevelName,
+		ParentCode: canned.ParentCode, UrbanRuralCode: canned.UrbanRuralCode, UrbanRuralName: canned.UrbanRuralName,
+	}
+}
+
+// apisCannedRegionListProto - 罐头行政区划节点列表 → repeated RegionView（空列表保持非 nil）
+func apisCannedRegionListProto(canned []apisCannedRegion) []*apisv1.RegionView {
+	items := make([]*apisv1.RegionView, 0, len(canned))
+	for _, item := range canned {
+		items = append(items, apisCannedRegionProto(item))
+	}
+	return items
+}
+
+// RegionLookup - typed 行政区划按代码查询：能力/动作由服务端固定，代码回显请求值
+func (this *apisFakeGRPCServer) RegionLookup(ctx context.Context, request *apisv1.RegionLookupRequest) (*apisv1.RegionLookupResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/cn-region/lookup", apisv1.ApisRuntimeService_RegionLookup_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordRegionLookup(apisFakeRegionLookupBody{Code: request.GetCode()})
+	canned := apisCannedRegionLookupOf(request.GetCode())
+	requestId := ""
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		requestId = metadataFirst(md, LicenceProtocol.MetadataRequestID)
+	}
+	return &apisv1.RegionLookupResponse{
+		Result: &apisv1.RegionLookupResult{
+			Region: apisCannedRegionProto(canned.Region), Path: apisCannedRegionListProto(canned.Path),
+		},
+		Receipt: apisCannedReceiptProto(apisCannedReceiptOf(requestId)),
+	}, nil
+}
+
+// RegionChildren - typed 行政区划下级列表：能力/动作由服务端固定，parentCode 回显请求值
+func (this *apisFakeGRPCServer) RegionChildren(ctx context.Context, request *apisv1.RegionChildrenRequest) (*apisv1.RegionChildrenResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/cn-region/children", apisv1.ApisRuntimeService_RegionChildren_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordRegionChildren(apisFakeRegionChildrenBody{ParentCode: request.GetParentCode()})
+	canned := apisCannedRegionChildrenOf(request.GetParentCode())
+	result := &apisv1.RegionChildrenResult{Level: canned.Level, Regions: apisCannedRegionListProto(canned.Regions)}
+	if canned.Parent != nil {
+		result.Parent = apisCannedRegionProto(*canned.Parent)
+	}
+	requestId := ""
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		requestId = metadataFirst(md, LicenceProtocol.MetadataRequestID)
+	}
+	return &apisv1.RegionChildrenResponse{
+		Result:  result,
+		Receipt: apisCannedReceiptProto(apisCannedReceiptOf(requestId)),
+	}, nil
+}
+
+// RegionSearch - typed 行政区划搜索：能力/动作由服务端固定，关键词/层级/条数回显请求值
+func (this *apisFakeGRPCServer) RegionSearch(ctx context.Context, request *apisv1.RegionSearchRequest) (*apisv1.RegionSearchResponse, error) {
+	this.check(ctx, http.MethodPost, "/api/v1/apis/cn-region/search", apisv1.ApisRuntimeService_RegionSearch_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	this.fake.recordRegionSearch(apisFakeRegionSearchBody{
+		Keyword: request.GetKeyword(), Level: request.GetLevel(), Limit: request.GetLimit(),
+	})
+	canned := apisCannedRegionSearchOf(request.GetKeyword(), request.GetLevel(), request.GetLimit())
+	requestId := ""
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		requestId = metadataFirst(md, LicenceProtocol.MetadataRequestID)
+	}
+	return &apisv1.RegionSearchResponse{
+		Result: &apisv1.RegionSearchResult{
+			Keyword: canned.Keyword, Level: canned.Level, Truncated: canned.Truncated,
+			Regions: apisCannedRegionListProto(canned.Regions),
+		},
+		Receipt: apisCannedReceiptProto(apisCannedReceiptOf(requestId)),
+	}, nil
+}
+
 // Usage - 流水自助查询：查询条件回显进流水行（断言筛选条件抵达服务端），page 按归一口径回显
 func (this *apisFakeGRPCServer) Usage(ctx context.Context, request *apisv1.UsageRequest) (*apisv1.UsageResponse, error) {
 	this.check(ctx, http.MethodGet, "/api/v1/apis/usage", apisv1.ApisRuntimeService_Usage_FullMethodName, request)
@@ -1394,6 +1712,128 @@ func TestApisDualHolidayBusinessError(t *testing.T) {
 				_, _, err = client.Apis.Holiday.Year(t.Context(), 2099)
 				if !errors.As(err, &apiErr) || apiErr.Code != item.code {
 					t.Fatalf("Year 业务失败应归一：%v", err)
+				}
+			})
+		}
+	})
+}
+
+// TestApisDualRegion - 双协议行政区划代码 typed：Lookup / Children（含全国省级）/ Provinces / Search
+// 逐字段一致（请求体/路由/显式幂等键透传 + 结果字段 + 计量回执）
+func TestApisDualRegion(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		lookup, receipt, err := client.Apis.Region.Lookup(t.Context(), "330902001001", "req_region_lookup")
+		if err != nil {
+			t.Fatalf("Region.Lookup 失败: %v", err)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/cn-region/lookup" {
+			t.Fatalf("Lookup 请求路由不符：%+v", request)
+		}
+		if request.requestId != "req_region_lookup" {
+			t.Fatalf("显式幂等键应原样下发：%+v", request)
+		}
+		if body := fake.lastRegionLookup(t); body != (apisFakeRegionLookupBody{Code: "330902001001"}) {
+			t.Fatalf("Lookup 请求体不符：%+v", body)
+		}
+		if want := apisExpectedRegionLookup("330902001001"); !reflect.DeepEqual(lookup, want) {
+			t.Fatalf("按代码查询结果不符：%+v（期望 %+v）", lookup, want)
+		}
+		if want := apisExpectedReceipt("req_region_lookup"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+
+		children, receipt, err := client.Apis.Region.Children(t.Context(), "3309", "req_region_children")
+		if err != nil {
+			t.Fatalf("Region.Children 失败: %v", err)
+		}
+		request = fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/cn-region/children" {
+			t.Fatalf("Children 请求路由不符：%+v", request)
+		}
+		if request.requestId != "req_region_children" {
+			t.Fatalf("显式幂等键应原样下发：%+v", request)
+		}
+		if body := fake.lastRegionChildren(t); body != (apisFakeRegionChildrenBody{ParentCode: "3309"}) {
+			t.Fatalf("Children 请求体不符：%+v", body)
+		}
+		if want := apisExpectedRegionChildren("3309"); !reflect.DeepEqual(children, want) {
+			t.Fatalf("下级列表结果不符：%+v（期望 %+v）", children, want)
+		}
+		if want := apisExpectedReceipt("req_region_children"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+
+		provinces, receipt, err := client.Apis.Region.Provinces(t.Context(), "req_region_provinces")
+		if err != nil {
+			t.Fatalf("Region.Provinces 失败: %v", err)
+		}
+		if body := fake.lastRegionChildren(t); body != (apisFakeRegionChildrenBody{ParentCode: ""}) {
+			t.Fatalf("Provinces 请求体应为空 parentCode：%+v", body)
+		}
+		if want := apisExpectedRegionChildren(""); !reflect.DeepEqual(provinces, want) {
+			t.Fatalf("全国省级列表结果不符：%+v（期望 %+v）", provinces, want)
+		}
+		if provinces.Parent != nil {
+			t.Fatalf("全国省级列表 parent 应为 nil：%+v", provinces.Parent)
+		}
+		if want := apisExpectedReceipt("req_region_provinces"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+
+		search, receipt, err := client.Apis.Region.Search(t.Context(),
+			region.SearchInput{Keyword: "舟山", Level: region.LevelCity, Limit: 1}, "req_region_search")
+		if err != nil {
+			t.Fatalf("Region.Search 失败: %v", err)
+		}
+		request = fake.lastRequest(t)
+		if request.method != http.MethodPost || request.path != "/api/v1/apis/cn-region/search" {
+			t.Fatalf("Search 请求路由不符：%+v", request)
+		}
+		if request.requestId != "req_region_search" {
+			t.Fatalf("显式幂等键应原样下发：%+v", request)
+		}
+		if body := fake.lastRegionSearch(t); body != (apisFakeRegionSearchBody{Keyword: "舟山", Level: 2, Limit: 1}) {
+			t.Fatalf("Search 请求体不符：%+v", body)
+		}
+		if want := apisExpectedRegionSearch("舟山", 2, 1); !reflect.DeepEqual(search, want) {
+			t.Fatalf("搜索结果不符：%+v（期望 %+v）", search, want)
+		}
+		if want := apisExpectedReceipt("req_region_search"); receipt != want {
+			t.Fatalf("计量回执不符：%+v（期望 %+v）", receipt, want)
+		}
+	})
+}
+
+// TestApisDualRegionBusinessError - 双协议行政区划业务失败等价：
+// NOT_FOUND（未知代码，404）与 INVALID_ARGUMENT（入参非法，400）跨协议逐字一致
+func TestApisDualRegionBusinessError(t *testing.T) {
+
+	cases := []struct {
+		name       string
+		code       string
+		httpStatus int
+	}{
+		{"未知代码", apis.ErrorCodeNotFound, http.StatusNotFound},
+		{"入参非法", apis.ErrorCodeInvalidArgument, http.StatusBadRequest},
+	}
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		for _, item := range cases {
+			t.Run(item.name, func(t *testing.T) {
+				message := "行政区划拒绝：" + item.code
+				fake.setFailure(item.code, message, nil)
+				_, _, err := client.Apis.Region.Lookup(t.Context(), "999999")
+				var apiErr *apis.Error
+				if !errors.As(err, &apiErr) {
+					t.Fatalf("业务失败应归一为 *apis.Error：%v", err)
+				}
+				if apiErr.Code != item.code || apiErr.Message != message || apiErr.HTTPStatus != item.httpStatus {
+					t.Fatalf("业务码/提示/HTTP 等价码不符：%+v（期望 %s / %s / %d）", apiErr, item.code, message, item.httpStatus)
+				}
+				_, _, err = client.Apis.Region.Search(t.Context(), region.SearchInput{Keyword: " "})
+				if !errors.As(err, &apiErr) || apiErr.Code != item.code {
+					t.Fatalf("Search 业务失败应归一：%v", err)
 				}
 			})
 		}

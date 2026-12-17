@@ -39,7 +39,7 @@ SDK 按职责拆为「根包 + 子包」，客户项目接入仍只需 import �
 | 回调接收与事件订阅 | `licence/callback` | `callback.NewCallbackHandler(CallbackOptions)`、`callback.NewEventSubscriber(client, CallbackOptions)` | 客户项目接收 webhook / 主动订阅平台事件 |
 | 配置定义校验引擎 | `licence/config` | `config.ValidateConfigDefinition` / `ValidateConfigValue` / `ParseConfigRuleSet` | SDK 本地预校验与 licen-hub backend 共享的唯一实现（纯引擎叶子包） |
 | 管理面客户端 | `licence/admin` | `admin.NewAdmin(AdminOptions)` → `*admin.AdminClient` | 商户运维系统 / CI 自动化（登录态接口，勿随交付项目分发） |
-| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage` 在根包，`IPLocate`/`Email`/`Holiday` 等按能力子包挂载 `lic.Apis.IPLocate.Query` / `lic.Apis.Email.Send` / `lic.Apis.Holiday.Check`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
+| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage` 在根包，`IPLocate`/`Email`/`Holiday`/`Region` 等按能力子包挂载 `lic.Apis.IPLocate.Query` / `lic.Apis.Email.Send` / `lic.Apis.Holiday.Check` / `lic.Apis.Region.Lookup`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
 
 依赖方向（编译期保证无环）：根包为纯门面（doc.go + facade.go 别名镜像）→ `runtime` / `protocol`；`runtime` → `protocol` / `config` / `apis`；`admin` / `updater` / `callback` → `runtime` + `protocol`；`proto/licence/v1` 为共享契约包，`protocol` / `config` / `apis/core` 为叶子包。`apis` 根包 → `apis/core` + 能力子包（`apis/iplocate` / `apis/email`），能力子包 → `apis/core`，互不反向依赖。
 
@@ -393,8 +393,9 @@ licence/apis/
 ├── iplocate/  # IP 定位能力：Resource{Query(ctx, ip, requestId…)} + Result 类型
 ├── email/     # 邮件代发能力：Resource{Send(ctx, input, requestId…)} + Input / Result 类型
 ├── holiday/   # 法定节假日查询能力（cn-holiday）：Resource{Check/Year(ctx, …, requestId…)} + CheckResult/YearResult/Period
+├── region/    # 行政区划代码能力（cn-region）：Resource{Lookup/Children/Provinces/Search} + Region/LookupResult/ChildrenResult/SearchInput/SearchResult + 层级常量/LevelName
 ├── llm/       # LLM 网关独立轻客户端（不挂 lic.Apis：sk-key Bearer 认证，见 §7.5）
-├── client.go  # 根 Client：挂载 IPLocate / Email / SignIn / Referral / Holiday 子资源 + 共享件 type alias re-export
+├── client.go  # 根 Client：挂载 IPLocate / Email / SignIn / Referral / Holiday / Region 子资源 + 共享件 type alias re-export
 ├── invoke.go  # Invoke 通用兜底（跨能力，留根包）
 └── usage.go   # Usage 用量对账（跨能力，留根包）
 ```
@@ -445,6 +446,10 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 | `Client.Email.Send` | `func (this *Resource) Send(ctx context.Context, input email.Input, requestId ...string) (email.Result, Receipt, error)` | 邮件代发（`POST /api/v1/apis/mail-send/send` / `ApisRuntimeService.MailSend`）；按实际收件人数计量（每封计 1），全部成功才算交付 |
 | `Client.Holiday.Check` | `func (this *Resource) Check(ctx context.Context, date string, requestId ...string) (holiday.CheckResult, Receipt, error)` | 法定节假日单日判定（`POST /api/v1/apis/cn-holiday/check` / `ApisRuntimeService.HolidayCheck`）；每次计 1，缓存命中按产品折扣计费 |
 | `Client.Holiday.Year` | `func (this *Resource) Year(ctx context.Context, year int, requestId ...string) (holiday.YearResult, Receipt, error)` | 法定节假日整年安排（`POST /api/v1/apis/cn-holiday/year` / `ApisRuntimeService.HolidayYear`）；每次计 1，返回放假区间与调休上班日 |
+| `Client.Region.Lookup` | `func (this *Resource) Lookup(ctx context.Context, code string, requestId ...string) (region.LookupResult, Receipt, error)` | 行政区划按代码查详情与完整行政路径（`POST /api/v1/apis/cn-region/lookup` / `ApisRuntimeService.RegionLookup`）；代码 2~12 位右侧自动补零到 12 位，未知代码 NOT_FOUND |
+| `Client.Region.Children` | `func (this *Resource) Children(ctx context.Context, parentCode string, requestId ...string) (region.ChildrenResult, Receipt, error)` | 行政区划按上级代码查直接下级（`POST /api/v1/apis/cn-region/children` / `ApisRuntimeService.RegionChildren`）；空 parentCode = 全国省级列表（Parent 为 nil；Level 以实际子节点为准） |
+| `Client.Region.Provinces` | `func (this *Resource) Provinces(ctx context.Context, requestId ...string) (region.ChildrenResult, Receipt, error)` | 全国省级行政区划列表（等价 `Children(ctx, "")`，同一 HTTP/gRPC 端点）；Parent 恒为 nil、Level=1 |
+| `Client.Region.Search` | `func (this *Resource) Search(ctx context.Context, input region.SearchInput, requestId ...string) (region.SearchResult, Receipt, error)` | 行政区划关键词搜索（`POST /api/v1/apis/cn-region/search` / `ApisRuntimeService.RegionSearch`）；Keyword 必填、Level 0=不限、Limit 0=默认 20 上限 100，返回 Truncated 截断标记 |
 
 配套类型：`Receipt`（计量回执：`RequestId/ChargeMode/CacheHit/Quantity/Amount/QuotaRemaining/BalanceAfter/ServerTime/Asset/PointsAmount`，
 `apis.Receipt = core.Receipt` 别名；`Asset` 为扣费资产 amount/points（空 = amount），`PointsAmount` 为积分轨实收积分、
@@ -455,7 +460,7 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 
 语义要点：
 
-- **幂等键**：`Invoke`/`IPLocate.Query`/`Email.Send`/`Holiday.Check`/`Holiday.Year` 缺省自动生成 `req_` + 32 位无横线 UUID，随 `X-Request-Id`（HTTP）或
+- **幂等键**：`Invoke`/`IPLocate.Query`/`Email.Send`/`Holiday.Check`/`Holiday.Year`/`Region.Lookup`/`Region.Children`/`Region.Provinces`/`Region.Search` 缺省自动生成 `req_` + 32 位无横线 UUID，随 `X-Request-Id`（HTTP）或
   metadata `x-request-id`（gRPC）下发，**不进签名 canonical**；`Receipt.RequestId` 回显本次实际用键。
   自填时不得使用系统保留前缀 `renew:` / `sys:`；重试必须复用同一值。
 - **错误**：双协议统一 `*apis.Error`（HTTP 失败信封 `code/msg/detail` 与 gRPC `errdetails.ErrorInfo.Reason`
@@ -1578,5 +1583,5 @@ fileName, content, _ := adm.Apis.ExportMonitorBills(ctx, &admin.ApisBillQuery{Bi
 | `callback/` | 回调接收端 `CallbackHandler`（验签、防重放、幂等分发）+ 事件订阅器 `EventSubscriber`（水位推进，HTTP/gRPC 双传输） |
 | `updater/` | 在线更新执行器 `Updater`（自更新 swap/unpack/restart/state，`EventUpdates()` 事件触发检查） |
 | `admin/` | 管理面 AdminClient：`admin.go`（登录态、请求出口）/ `admin-response.go`（错误分层）/ `admin-types.go`（DTO）/ `apis-types.go`（API 商城 DTO）/ `admin-transport*.go`（HTTP/gRPC 传输）+ 15 个资源文件（`qualification.go`/`projects.go`/`instances.go`/`licenses.go`/`signingkeys.go`/`artifacts.go`/`versions.go`/`upgrade-records.go`/`projectmodules.go`/`saasmenus.go`/`saasfeatures.go`/`saasplans.go`/`saastenants.go`/`saasreview.go`/`apis.go`；`apis.go` 94 条商城受控路由 + 94 个 proto-less full method 常量（含法定节假日数据 11 条、行政区划代码数据 10 条），与平台 `ApisSpecs` 登记表三向对账见 `apis_reconcile_test.go`） |
-| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email, SignIn, Referral, Holiday}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/` = IP 定位能力（`Resource.Query` + `Result`）；`apis/email/` = 邮件代发能力（`Resource.Send` + `Input`/`Result`）；`apis/holiday/` = 法定节假日查询能力（`Resource.Check/Year` + `CheckResult`/`YearResult`/`Period`）；只认 JSON，不 import runtime/proto |
-| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService{Invoke,IPLocate,MailSend,Usage,HolidayCheck,HolidayYear}`） |
+| `apis/` | API 商城 typed 方法包（按能力子包分类）：根包 `Client{doer, IPLocate, Email, SignIn, Referral, Holiday, Region}` + `New`（组装子资源）+ 跨能力方法 `Invoke`（通用兜底）/ `Usage`（只读对账）+ 共享件 re-export（`Receipt`/`Error`/业务码常量/`HTTPStatusByCode`/`ErrNotActivated`，别名自 `apis/core`）；`apis/core/` = 共享核心件（`Doer`/`Error`+17 业务码/`Receipt`/`ParseEnvelope` 唯一解析点/`ResolveRequestID` 幂等键助手，叶子包只依赖标准库）；`apis/iplocate/` = IP 定位能力（`Resource.Query` + `Result`）；`apis/email/` = 邮件代发能力（`Resource.Send` + `Input`/`Result`）；`apis/holiday/` = 法定节假日查询能力（`Resource.Check/Year` + `CheckResult`/`YearResult`/`Period`）；`apis/region/` = 行政区划代码能力（`Resource.Lookup/Children/Provinces/Search` + `Region`/`LookupResult`/`ChildrenResult`/`SearchInput`/`SearchResult` + 层级常量与 `LevelName`）；只认 JSON，不 import runtime/proto |
+| `proto/licence/v1/` / `proto/apis/v1/` | gRPC 权威契约与生成代码 + 协议矩阵（禁手改；apis 契约含 `ApisRuntimeService{Invoke,IPLocate,MailSend,Usage,HolidayCheck,HolidayYear,RegionLookup,RegionChildren,RegionSearch}`） |

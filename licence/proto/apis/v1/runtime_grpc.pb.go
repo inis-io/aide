@@ -31,6 +31,9 @@ const (
 	ApisRuntimeService_ReferralEnsureCode_FullMethodName = "/licenhub.apis.v1.ApisRuntimeService/ReferralEnsureCode"
 	ApisRuntimeService_HolidayCheck_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/HolidayCheck"
 	ApisRuntimeService_HolidayYear_FullMethodName        = "/licenhub.apis.v1.ApisRuntimeService/HolidayYear"
+	ApisRuntimeService_RegionLookup_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/RegionLookup"
+	ApisRuntimeService_RegionChildren_FullMethodName     = "/licenhub.apis.v1.ApisRuntimeService/RegionChildren"
+	ApisRuntimeService_RegionSearch_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/RegionSearch"
 )
 
 // ApisRuntimeServiceClient is the client API for ApisRuntimeService service.
@@ -101,6 +104,15 @@ type ApisRuntimeServiceClient interface {
 	// HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
 	// 能力/动作固定为 cn-holiday/year）。
 	HolidayYear(ctx context.Context, in *HolidayYearRequest, opts ...grpc.CallOption) (*HolidayYearResponse, error)
+	// RegionLookup - 行政区划按代码查询详情与完整行政路径（typed 便捷方法，内部收敛为同一调用管线，
+	// 不做额外逻辑；能力/动作固定为 cn-region/lookup）。
+	RegionLookup(ctx context.Context, in *RegionLookupRequest, opts ...grpc.CallOption) (*RegionLookupResponse, error)
+	// RegionChildren - 行政区划按上级代码查询直接下级列表（空 = 全国省级列表；typed 便捷方法，
+	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/children）。
+	RegionChildren(ctx context.Context, in *RegionChildrenRequest, opts ...grpc.CallOption) (*RegionChildrenResponse, error)
+	// RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
+	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
+	RegionSearch(ctx context.Context, in *RegionSearchRequest, opts ...grpc.CallOption) (*RegionSearchResponse, error)
 }
 
 type apisRuntimeServiceClient struct {
@@ -231,6 +243,36 @@ func (c *apisRuntimeServiceClient) HolidayYear(ctx context.Context, in *HolidayY
 	return out, nil
 }
 
+func (c *apisRuntimeServiceClient) RegionLookup(ctx context.Context, in *RegionLookupRequest, opts ...grpc.CallOption) (*RegionLookupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RegionLookupResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_RegionLookup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) RegionChildren(ctx context.Context, in *RegionChildrenRequest, opts ...grpc.CallOption) (*RegionChildrenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RegionChildrenResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_RegionChildren_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) RegionSearch(ctx context.Context, in *RegionSearchRequest, opts ...grpc.CallOption) (*RegionSearchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RegionSearchResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_RegionSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ApisRuntimeServiceServer is the server API for ApisRuntimeService service.
 // All implementations must embed UnimplementedApisRuntimeServiceServer
 // for forward compatibility.
@@ -299,6 +341,15 @@ type ApisRuntimeServiceServer interface {
 	// HolidayYear - 法定节假日整年安排（typed 便捷方法，内部收敛为同一调用管线，不做额外逻辑；
 	// 能力/动作固定为 cn-holiday/year）。
 	HolidayYear(context.Context, *HolidayYearRequest) (*HolidayYearResponse, error)
+	// RegionLookup - 行政区划按代码查询详情与完整行政路径（typed 便捷方法，内部收敛为同一调用管线，
+	// 不做额外逻辑；能力/动作固定为 cn-region/lookup）。
+	RegionLookup(context.Context, *RegionLookupRequest) (*RegionLookupResponse, error)
+	// RegionChildren - 行政区划按上级代码查询直接下级列表（空 = 全国省级列表；typed 便捷方法，
+	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/children）。
+	RegionChildren(context.Context, *RegionChildrenRequest) (*RegionChildrenResponse, error)
+	// RegionSearch - 行政区划关键词搜索（名称/代码模糊匹配，可按层级过滤与限制条数；typed 便捷方法，
+	// 内部收敛为同一调用管线，不做额外逻辑；能力/动作固定为 cn-region/search）。
+	RegionSearch(context.Context, *RegionSearchRequest) (*RegionSearchResponse, error)
 	mustEmbedUnimplementedApisRuntimeServiceServer()
 }
 
@@ -344,6 +395,15 @@ func (UnimplementedApisRuntimeServiceServer) HolidayCheck(context.Context, *Holi
 }
 func (UnimplementedApisRuntimeServiceServer) HolidayYear(context.Context, *HolidayYearRequest) (*HolidayYearResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method HolidayYear not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) RegionLookup(context.Context, *RegionLookupRequest) (*RegionLookupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RegionLookup not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) RegionChildren(context.Context, *RegionChildrenRequest) (*RegionChildrenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RegionChildren not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) RegionSearch(context.Context, *RegionSearchRequest) (*RegionSearchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RegionSearch not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) mustEmbedUnimplementedApisRuntimeServiceServer() {}
 func (UnimplementedApisRuntimeServiceServer) testEmbeddedByValue()                            {}
@@ -582,6 +642,60 @@ func _ApisRuntimeService_HolidayYear_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ApisRuntimeService_RegionLookup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RegionLookupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).RegionLookup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_RegionLookup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).RegionLookup(ctx, req.(*RegionLookupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_RegionChildren_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RegionChildrenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).RegionChildren(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_RegionChildren_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).RegionChildren(ctx, req.(*RegionChildrenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_RegionSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RegionSearchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).RegionSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_RegionSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).RegionSearch(ctx, req.(*RegionSearchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ApisRuntimeService_ServiceDesc is the grpc.ServiceDesc for ApisRuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -636,6 +750,18 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "HolidayYear",
 			Handler:    _ApisRuntimeService_HolidayYear_Handler,
+		},
+		{
+			MethodName: "RegionLookup",
+			Handler:    _ApisRuntimeService_RegionLookup_Handler,
+		},
+		{
+			MethodName: "RegionChildren",
+			Handler:    _ApisRuntimeService_RegionChildren_Handler,
+		},
+		{
+			MethodName: "RegionSearch",
+			Handler:    _ApisRuntimeService_RegionSearch_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

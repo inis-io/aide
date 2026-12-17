@@ -64,6 +64,9 @@ var (
 		"ReferralEnsureCode": ApisRuntimeService_ReferralEnsureCode_FullMethodName,
 		"HolidayCheck":       ApisRuntimeService_HolidayCheck_FullMethodName,
 		"HolidayYear":        ApisRuntimeService_HolidayYear_FullMethodName,
+		"RegionLookup":       ApisRuntimeService_RegionLookup_FullMethodName,
+		"RegionChildren":     ApisRuntimeService_RegionChildren_FullMethodName,
+		"RegionSearch":       ApisRuntimeService_RegionSearch_FullMethodName,
 	}
 )
 

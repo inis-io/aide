@@ -872,6 +872,59 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisHolidayYearData(response))
 
+	case http.MethodPost + " /api/v1/apis/cn-region/lookup":
+		var input apisRegionLookupBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.RegionLookupRequest{Code: input.Code}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_RegionLookup_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.RegionLookup(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisRegionLookupData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-region/children":
+		var input apisRegionChildrenBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.RegionChildrenRequest{ParentCode: input.ParentCode}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_RegionChildren_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.RegionChildren(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisRegionChildrenData(response))
+
+	case http.MethodPost + " /api/v1/apis/cn-region/search":
+		var input apisRegionSearchBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.RegionSearchRequest{
+			Keyword: input.Keyword, Level: int32(input.Level), Limit: int32(input.Limit),
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_RegionSearch_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.RegionSearch(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisRegionSearchData(response))
+
 	case http.MethodGet + " /api/v1/apis/signin/status":
 		request := &apisv1.SignInStatusRequest{}
 		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_SignInStatus_FullMethodName, request, withSign)
@@ -1388,6 +1441,26 @@ type apisHolidayYearBody struct {
 	Year int `json:"year"`
 }
 
+// apisRegionLookupBody - 行政区划按代码查询 typed 请求体（能力/动作/计量数由服务端固定，
+// 客户端只上送区划代码）。
+type apisRegionLookupBody struct {
+	Code string `json:"code"`
+}
+
+// apisRegionChildrenBody - 行政区划下级列表 typed 请求体（能力/动作/计量数由服务端固定，
+// 客户端只上送上级区划代码，空串 = 全国省级列表）。
+type apisRegionChildrenBody struct {
+	ParentCode string `json:"parentCode"`
+}
+
+// apisRegionSearchBody - 行政区划关键词搜索 typed 请求体（能力/动作/计量数由服务端固定，
+// 客户端只上送关键词/层级筛选/返回条数）。
+type apisRegionSearchBody struct {
+	Keyword string `json:"keyword"`
+	Level   int    `json:"level"`
+	Limit   int    `json:"limit"`
+}
+
 // apisCreateAtQuery - Usage 的 createAt 数组参数解析（平台约定 key[]=v 重复键，
 // 与 apis 包 usageQuery / admin 子包 toQuery 的序列化口径一致）。
 // 非法文本由 cast 归一为 0（服务端对 0/单侧值按不限处理），此处只做转换不做校验。
@@ -1567,6 +1640,75 @@ func apisHolidayPeriodsData(periods []*apisv1.HolidayPeriod) []map[string]any {
 			"name": period.GetName(), "startDate": period.GetStartDate(),
 			"endDate": period.GetEndDate(), "days": period.GetDays(),
 		})
+	}
+	return items
+}
+
+// apisRegionLookupData - RegionLookupResponse → 信封 data（{result, receipt}，字段与 HTTP data.result
+// 逐一对应：result.region + result.path；path 空列表保持空数组 []，与 HTTP 侧 Provider 出参同形）。
+func apisRegionLookupData(response *apisv1.RegionLookupResponse) map[string]any {
+
+	data := map[string]any{"result": nil, "receipt": apisReceiptMap(response.GetReceipt())}
+	if result := response.GetResult(); result != nil {
+		data["result"] = map[string]any{
+			"region": apisRegionViewData(result.GetRegion()),
+			"path":   apisRegionViewsData(result.GetPath()),
+		}
+	}
+	return data
+}
+
+// apisRegionChildrenData - RegionChildrenResponse → 信封 data（{result, receipt}，字段与 HTTP
+// data.result 逐一对应：parent（查询全国时为 null）/ level / regions（空列表保持空数组 []））。
+func apisRegionChildrenData(response *apisv1.RegionChildrenResponse) map[string]any {
+
+	data := map[string]any{"result": nil, "receipt": apisReceiptMap(response.GetReceipt())}
+	if result := response.GetResult(); result != nil {
+		var parent any
+		if result.GetParent() != nil {
+			parent = apisRegionViewData(result.GetParent())
+		}
+		data["result"] = map[string]any{
+			"parent":  parent,
+			"level":   result.GetLevel(),
+			"regions": apisRegionViewsData(result.GetRegions()),
+		}
+	}
+	return data
+}
+
+// apisRegionSearchData - RegionSearchResponse → 信封 data（{result, receipt}，字段与 HTTP data.result
+// 逐一对应：keyword / level / truncated / regions（空列表保持空数组 []））。
+func apisRegionSearchData(response *apisv1.RegionSearchResponse) map[string]any {
+
+	data := map[string]any{"result": nil, "receipt": apisReceiptMap(response.GetReceipt())}
+	if result := response.GetResult(); result != nil {
+		data["result"] = map[string]any{
+			"keyword": result.GetKeyword(), "level": result.GetLevel(),
+			"truncated": result.GetTruncated(), "regions": apisRegionViewsData(result.GetRegions()),
+		}
+	}
+	return data
+}
+
+// apisRegionViewData - RegionView → JSON 对象（字段与 HTTP 侧 Provider RegionView 逐字对齐；
+// nil 归一为空节点，保持与 HTTP 侧非空结构同形）。
+func apisRegionViewData(view *apisv1.RegionView) map[string]any {
+	if view == nil {
+		return map[string]any{}
+	}
+	return map[string]any{
+		"code": view.GetCode(), "name": view.GetName(), "level": view.GetLevel(),
+		"levelName": view.GetLevelName(), "parentCode": view.GetParentCode(),
+		"urbanRuralCode": view.GetUrbanRuralCode(), "urbanRuralName": view.GetUrbanRuralName(),
+	}
+}
+
+// apisRegionViewsData - repeated RegionView → JSON 数组（空列表返回空数组而非 null）。
+func apisRegionViewsData(views []*apisv1.RegionView) []map[string]any {
+	items := make([]map[string]any, 0, len(views))
+	for _, view := range views {
+		items = append(items, apisRegionViewData(view))
 	}
 	return items
 }
