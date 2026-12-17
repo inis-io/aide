@@ -49,8 +49,9 @@ const (
 	apisServerPackage = "licenhub.licence.v1"
 	// apisRouteCount - 商城管理面受控路由条数（与平台登记表条数互为断言；
 	// 充值申请/充值审核 5 条路由随功能下线删除后 60 → 55；LLM 统一网关 18 条落地后 55 → 73；
-	// 法定节假日数据 11 条（条目 CRUD 5 + AI 导入 4 + 数据设置 2）落地后 73 → 84）
-	apisRouteCount = 84
+	// 法定节假日数据 11 条（条目 CRUD 5 + AI 导入 4 + 数据设置 2）落地后 73 → 84；
+	// 行政区划代码数据 10 条（条目 CRUD 5 + 文件 AI 解析 2 + 联网 AI 3）落地后 84 → 94）
+	apisRouteCount = 94
 )
 
 var (
@@ -161,7 +162,22 @@ var (
 		"HolidayImportResult":   "ApisHolidayImportResult",
 		"HolidayRemoveResult":   "ApisHolidayRemoveResult",
 		"HolidaySettings":       "ApisHolidaySettings",
-		"soft_delete.DeletedAt": "int64",
+		// 行政区划代码数据（cn-region 数据源维护）
+		"RegionQuery":             "ApisRegionQuery",
+		"RegionSaveParams":        "ApisRegionInput",
+		"RegionEntryParams":       "ApisRegionEntry",
+		"RegionImportParams":      "ApisRegionImportInput",
+		"RegionRemoveResult":      "ApisRegionRemoveResult",
+		"RegionImportResult":      "ApisRegionImportResult",
+		"RegionLevelFieldMapping": "ApisRegionLevelFieldMapping",
+		"RegionFileMapping":       "ApisRegionFileMapping",
+		"RegionFileAnalyzeResult": "ApisRegionFileAnalyzeResult",
+		"RegionWebCandidate":      "ApisRegionWebCandidate",
+		"RegionWebSearchParams":   "ApisRegionWebSearchInput",
+		"RegionWebSearchResult":   "ApisRegionWebSearchResult",
+		"RegionWebFetchParams":    "ApisRegionWebFetchInput",
+		"RegionWebFetchResult":    "ApisRegionWebFetchResult",
+		"soft_delete.DeletedAt":   "int64",
 	}
 	// apisWalletRPCNames - 钱包组 SDK 方法名 → gRPC 方法名：平台级钱包升级后 SDK 方法名破坏性改名，
 	// 而 gRPC 传输层内部标识（服务名/方法名）按双协议纪律保持不变，两者仅这 8 条不再逐字一致
@@ -736,6 +752,25 @@ var apisShapeFiles = []apisShapeFile{
 	{sdkType: "ApisHolidayAiTextInput", serverType: "HolidayAiTextParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
 	{sdkType: "ApisHolidayAiYearInput", serverType: "HolidayAiYearParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
 	{sdkType: "ApisHolidayAiFetchInput", serverType: "HolidayAiFetchParams", serverFile: "backend/app/service/apis/holiday-ai.go"},
+
+	// 输出：行政区划代码数据（cn-region 数据源维护）
+	{sdkType: "ApisRegion", serverType: "ApisRegion", serverFile: "backend/app/models/basic/apis-region.go"},
+	{sdkType: "ApisRegionRemoveResult", serverType: "RegionRemoveResult", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionImportResult", serverType: "RegionImportResult", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionLevelFieldMapping", serverType: "RegionLevelFieldMapping", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionFileMapping", serverType: "RegionFileMapping", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionFileAnalyzeResult", serverType: "RegionFileAnalyzeResult", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionWebCandidate", serverType: "RegionWebCandidate", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionWebSearchResult", serverType: "RegionWebSearchResult", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionWebFetchResult", serverType: "RegionWebFetchResult", serverFile: "backend/app/service/apis/region-ai.go"},
+
+	// 输入：行政区划代码数据写路径与读路径筛选
+	{sdkType: "ApisRegionQuery", serverType: "RegionQuery", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionInput", serverType: "RegionSaveParams", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionEntry", serverType: "RegionEntryParams", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionImportInput", serverType: "RegionImportParams", serverFile: "backend/app/service/apis/region.go"},
+	{sdkType: "ApisRegionWebSearchInput", serverType: "RegionWebSearchParams", serverFile: "backend/app/service/apis/region-ai.go"},
+	{sdkType: "ApisRegionWebFetchInput", serverType: "RegionWebFetchParams", serverFile: "backend/app/service/apis/region-ai.go"},
 }
 
 // apisNormalizeType - 归一 Go 类型用于跨仓库比对：去指针/切片修饰前缀、去 `BasicModel.` 包限定、

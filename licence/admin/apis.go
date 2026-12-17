@@ -13,9 +13,10 @@ import (
 // ApisResource - API 商城资源（`/api/apis-market/*`、`/api/apis-products/*`（含能力上游管理
 // upstream*）、`/api/apis-plans/*`、`/api/apis-orders/*`、`/api/apis-subscriptions/*`、
 // `/api/wallet-accounts/*`、`/api/apis-bills/*`、`/api/apis-usage/*`、`/api/apis-monitor/*`、
-// `/api/apis-llm-channels/*`、`/api/apis-llm-logs/*`、`/api/apis-keys/*`、`/api/apis-holidays/*`）。
+// `/api/apis-llm-channels/*`、`/api/apis-llm-logs/*`、`/api/apis-keys/*`、`/api/apis-holidays/*`、
+// `/api/apis-regions/*`）。
 //
-// 覆盖范围：licen-hub 商城管理面 **84 条受控路由**（11 个 gRPC 服务），方法名与平台登记表
+// 覆盖范围：licen-hub 商城管理面 **94 条受控路由**（12 个 gRPC 服务），方法名与平台登记表
 // `backend/grpc/admin/v1/apis.go` 的 `ApisSpecs().Method` 逐字一致，便于协议矩阵式对账；
 // 三向一致性（SDK 方法 ↔ 传输层 case ↔ 平台登记表）由 `apis_reconcile_test.go` 强制守护。
 //
@@ -73,6 +74,8 @@ const (
 	apisKeyService = "licenhub.licence.v1.ApisKeyAdminService"
 	// apisHolidayService - 法定节假日数据维护（cn-holiday 数据源：条目 CRUD / AI 导入 / 数据设置）
 	apisHolidayService = "licenhub.licence.v1.ApisHolidayAdminService"
+	// apisRegionService - 行政区划代码数据维护（cn-region 数据源：条目 CRUD / 文件 AI 解析 / 联网获取）
+	apisRegionService = "licenhub.licence.v1.ApisRegionAdminService"
 )
 
 const (
@@ -183,6 +186,18 @@ const (
 	apisImportHolidaysFullMethod        = "/" + apisHolidayService + "/ImportHolidays"
 	apisGetHolidaySettingsFullMethod    = "/" + apisHolidayService + "/GetHolidaySettings"
 	apisUpdateHolidaySettingsFullMethod = "/" + apisHolidayService + "/UpdateHolidaySettings"
+
+	// ---------- ApisRegionAdminService ----------
+	apisFindRegionsFullMethod       = "/" + apisRegionService + "/FindRegions"
+	apisGetRegionFullMethod         = "/" + apisRegionService + "/GetRegion"
+	apisCreateRegionFullMethod      = "/" + apisRegionService + "/CreateRegion"
+	apisUpdateRegionFullMethod      = "/" + apisRegionService + "/UpdateRegion"
+	apisRemoveRegionsFullMethod     = "/" + apisRegionService + "/RemoveRegions"
+	apisAnalyzeRegionFileFullMethod = "/" + apisRegionService + "/AnalyzeRegionFile"
+	apisImportRegionFileFullMethod  = "/" + apisRegionService + "/ImportRegionFile"
+	apisSearchRegionWebFullMethod   = "/" + apisRegionService + "/SearchRegionWeb"
+	apisFetchRegionWebFullMethod    = "/" + apisRegionService + "/FetchRegionWeb"
+	apisImportRegionsFullMethod     = "/" + apisRegionService + "/ImportRegions"
 )
 
 // ============================= 商品浏览（apis-market，2） =============================
@@ -1164,6 +1179,127 @@ func (this *ApisResource) UpdateHolidaySettings(ctx context.Context, input ApisH
 
 	var result ApisHolidaySettings
 	if err := this.client.put(ctx, "/api/apis-holidays/settings", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ============================= 行政区划代码数据（apis-regions，10） =============================
+//
+// cn-region 能力的数据源管理面：节点按 12 位统计用区划代码归一（6~12 位输入右侧补零，层级与上级
+// 代码由代码非零段推导），支持手动录入、上传文件 AI 解析导入（xlsx/csv/json/文本）与 AI 联网搜索
+// 解析导入；导入一律按区划代码幂等 upsert（并集更新，不删除未出现的旧节点）。
+// 平台权限码：apis.region.read / apis.region.create / apis.region.update / apis.region.delete。
+
+// FindRegions - 行政区划条目分页（平台运营视图，挂 apis 域读范围）：GET /api/apis-regions/find
+// 权限码 apis.region.read。
+func (this *ApisResource) FindRegions(ctx context.Context, params *ApisRegionQuery) (*Page[ApisRegion], error) {
+
+	var result Page[ApisRegion]
+	if err := this.client.get(ctx, "/api/apis-regions/find", params, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetRegion - 行政区划条目详情：GET /api/apis-regions/take?id=N
+// 权限码 apis.region.read。
+func (this *ApisResource) GetRegion(ctx context.Context, id int) (*ApisRegion, error) {
+
+	var result ApisRegion
+	if err := this.client.getWithQuery(ctx, "/api/apis-regions/take", idQuery(id), &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// CreateRegion - 手动新增行政区划条目（代码归一推导层级与上级；重复代码/上级不存在返回业务错误）：
+// POST /api/apis-regions/create
+// 权限码 apis.region.create。
+func (this *ApisResource) CreateRegion(ctx context.Context, input ApisRegionInput) (*ApisRegion, error) {
+
+	var result ApisRegion
+	if err := this.client.post(ctx, "/api/apis-regions/create", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateRegion - 手动修改行政区划条目（区划代码/层级/上级不可变更，仅改名称、城乡分类与备注）：
+// PUT /api/apis-regions/update
+// 权限码 apis.region.update。
+func (this *ApisResource) UpdateRegion(ctx context.Context, input ApisRegionInput) (*ApisRegion, error) {
+
+	var result ApisRegion
+	if err := this.client.put(ctx, "/api/apis-regions/update", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// RemoveRegions - 批量删除行政区划条目（软删，全有或全无；存在下级区划时拒绝）：DELETE /api/apis-regions/remove
+// 权限码 apis.region.delete（风险级别 high，平台写审计）。
+func (this *ApisResource) RemoveRegions(ctx context.Context, ids []int) (*ApisRegionRemoveResult, error) {
+
+	var result ApisRegionRemoveResult
+	if err := this.client.del(ctx, "/api/apis-regions/remove", map[string]any{"ids": ids}, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// AnalyzeRegionFile - 上传文件 AI 解析预览（表格文件识别列映射，文本文件直接提取条目；不落库）：
+// POST /api/apis-regions/ai-file
+// 权限码 apis.region.update；HTTP 走 multipart（文件字段 file），gRPC 由传输层转 JSON base64。
+func (this *ApisResource) AnalyzeRegionFile(ctx context.Context, fileName string, content io.Reader) (*ApisRegionFileAnalyzeResult, error) {
+
+	var result ApisRegionFileAnalyzeResult
+	if err := this.client.postMultipart(ctx, "/api/apis-regions/ai-file", nil, "file", fileName, content, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ImportRegionFile - 确认导入表格文件（按 AI 列映射流式解析全量行并按代码幂等 upsert）：POST /api/apis-regions/import-file
+// 权限码 apis.region.update；HTTP 走 multipart（文件字段 file + 文本字段 mapping），gRPC 由传输层转 JSON base64。
+func (this *ApisResource) ImportRegionFile(ctx context.Context, fileName string, content io.Reader, mapping string) (*ApisRegionImportResult, error) {
+
+	var result ApisRegionImportResult
+	fields := map[string]string{"mapping": mapping}
+	if err := this.client.postMultipart(ctx, "/api/apis-regions/import-file", fields, "file", fileName, content, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// SearchRegionWeb - AI 联网搜索行政区划数据页面（候选链接，不落库）：POST /api/apis-regions/ai-search
+// 权限码 apis.region.update。
+func (this *ApisResource) SearchRegionWeb(ctx context.Context, input ApisRegionWebSearchInput) (*ApisRegionWebSearchResult, error) {
+
+	var result ApisRegionWebSearchResult
+	if err := this.client.post(ctx, "/api/apis-regions/ai-search", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// FetchRegionWeb - AI 抓取选定页面并解析行政区划条目（不落库）：POST /api/apis-regions/ai-fetch
+// 权限码 apis.region.update。
+func (this *ApisResource) FetchRegionWeb(ctx context.Context, input ApisRegionWebFetchInput) (*ApisRegionWebFetchResult, error) {
+
+	var result ApisRegionWebFetchResult
+	if err := this.client.post(ctx, "/api/apis-regions/ai-fetch", input, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// ImportRegions - 确认导入行政区划条目（按代码幂等 upsert）：POST /api/apis-regions/import
+// 权限码 apis.region.update；source 仅接受 file / web。
+func (this *ApisResource) ImportRegions(ctx context.Context, input ApisRegionImportInput) (*ApisRegionImportResult, error) {
+
+	var result ApisRegionImportResult
+	if err := this.client.post(ctx, "/api/apis-regions/import", input, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil

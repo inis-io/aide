@@ -593,6 +593,23 @@ func (this *grpcAdminTransport) RoundTrip(ctx context.Context, call adminCall) (
 		response, err = this.invokeApis(callCtx, apisGetHolidaySettingsFullMethod, request)
 	case http.MethodPut + " /api/apis-holidays/settings":
 		response, err = this.invokeApis(callCtx, apisUpdateHolidaySettingsFullMethod, request)
+
+	case http.MethodGet + " /api/apis-regions/find":
+		response, err = this.invokeApis(callCtx, apisFindRegionsFullMethod, request)
+	case http.MethodGet + " /api/apis-regions/take":
+		response, err = this.invokeApis(callCtx, apisGetRegionFullMethod, request)
+	case http.MethodPost + " /api/apis-regions/create":
+		response, err = this.invokeApis(callCtx, apisCreateRegionFullMethod, request)
+	case http.MethodPut + " /api/apis-regions/update":
+		response, err = this.invokeApis(callCtx, apisUpdateRegionFullMethod, request)
+	case http.MethodDelete + " /api/apis-regions/remove":
+		response, err = this.invokeApis(callCtx, apisRemoveRegionsFullMethod, request)
+	case http.MethodPost + " /api/apis-regions/ai-search":
+		response, err = this.invokeApis(callCtx, apisSearchRegionWebFullMethod, request)
+	case http.MethodPost + " /api/apis-regions/ai-fetch":
+		response, err = this.invokeApis(callCtx, apisFetchRegionWebFullMethod, request)
+	case http.MethodPost + " /api/apis-regions/import":
+		response, err = this.invokeApis(callCtx, apisImportRegionsFullMethod, request)
 	default:
 		return nil, errors.New("licence: gRPC 管理面未声明该操作：" + call.Method + " " + call.Path)
 	}
@@ -603,7 +620,7 @@ func (this *grpcAdminTransport) RoundTrip(ctx context.Context, call adminCall) (
 }
 
 // invokeApis - API 商城管理面（proto-less 服务）的统一调用出口：
-// 平台侧 11 个 ApisXxxAdminService 由 ApisSpecs 登记表装配 ServiceDesc，SDK 无生成 stub，
+// 平台侧 12 个 ApisXxxAdminService 由 ApisSpecs 登记表装配 ServiceDesc，SDK 无生成 stub，
 // 因此直接用 conn.Invoke(fullMethod) 调用并复用既有 licencev1.AdminRequest/AdminResponse 信封
 // （业务错误仍是 code != 200 的成功响应，由 adminData 还原为 *APIError；传输层失败由 adminGRPCError 映射）。
 func (this *grpcAdminTransport) invokeApis(ctx context.Context, fullMethod string, request *licencev1.AdminRequest) (*licencev1.AdminResponse, error) {
@@ -628,6 +645,20 @@ func (this *grpcAdminTransport) Upload(ctx context.Context, upload adminUpload) 
 	// 与 HTTP 的 multipart 表单互为协议适配）
 	if upload.Path == "/api/apis-products/upstream-data" {
 		response, err := this.uploadApis(callCtx, apisUploadUpstreamDataFullMethod, upload)
+		if err != nil {
+			return nil, adminGRPCError(err)
+		}
+		return adminData(response)
+	}
+	if upload.Path == "/api/apis-regions/ai-file" {
+		response, err := this.uploadApis(callCtx, apisAnalyzeRegionFileFullMethod, upload)
+		if err != nil {
+			return nil, adminGRPCError(err)
+		}
+		return adminData(response)
+	}
+	if upload.Path == "/api/apis-regions/import-file" {
+		response, err := this.uploadApis(callCtx, apisImportRegionFileFullMethod, upload)
 		if err != nil {
 			return nil, adminGRPCError(err)
 		}
@@ -689,11 +720,20 @@ func (this *grpcAdminTransport) uploadApis(ctx context.Context, fullMethod strin
 	if err != nil {
 		return nil, err
 	}
-	payload, err := json.Marshal(map[string]any{
-		"capability": upload.Fields["capability"],
-		"filename":   filepath.Base(upload.FileName),
-		"content":    base64.StdEncoding.EncodeToString(content),
-	})
+	payloadMap := map[string]any{
+		"content": base64.StdEncoding.EncodeToString(content),
+	}
+	switch upload.Path {
+	case "/api/apis-regions/ai-file":
+		payloadMap["fileName"] = filepath.Base(upload.FileName)
+	case "/api/apis-regions/import-file":
+		payloadMap["fileName"] = filepath.Base(upload.FileName)
+		payloadMap["mapping"] = upload.Fields["mapping"]
+	default:
+		payloadMap["capability"] = upload.Fields["capability"]
+		payloadMap["filename"] = filepath.Base(upload.FileName)
+	}
+	payload, err := json.Marshal(payloadMap)
 	if err != nil {
 		return nil, err
 	}

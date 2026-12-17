@@ -1656,3 +1656,196 @@ type ApisHolidaySettings struct {
 	// AutoFill - 未收录年份被调用时是否自动联网 AI 补齐（默认开启）
 	AutoFill bool `json:"autoFill"`
 }
+
+// ============================= 行政区划代码数据（cn-region 数据源维护，10） =============================
+//
+// 平台 capability cn-region 的数据源管理面（apis-regions）：节点按 12 位统计用区划代码归一，
+// 支持手动 CRUD、上传文件 AI 解析导入（xlsx/csv/json/文本）与 AI 联网搜索解析导入；
+// 导入一律按区划代码幂等 upsert（并集更新）。
+
+// ApisRegion - 行政区划条目（平台 models/basic.ApisRegion）。
+type ApisRegion struct {
+	// Id - 主键
+	Id int `json:"id"`
+	// Code - 12 位标准区划代码
+	Code string `json:"code"`
+	// Name - 区划名称
+	Name string `json:"name"`
+	// Level - 层级（1 省 / 2 市 / 3 县区 / 4 乡镇街道 / 5 村级）
+	Level int `json:"level"`
+	// ParentCode - 上级区划代码（省级为空）
+	ParentCode string `json:"parentCode"`
+	// UrbanRuralCode - 城乡分类代码（村级）
+	UrbanRuralCode string `json:"urbanRuralCode"`
+	// UrbanRuralName - 城乡分类名称
+	UrbanRuralName string `json:"urbanRuralName"`
+	// Source - 来源（manual 手动录入 / file 文件 AI 解析 / web 联网 AI 获取）
+	Source string `json:"source"`
+	// Remark - 备注
+	Remark string `json:"remark"`
+	// Uid - 操作人用户ID
+	Uid int `json:"uid"`
+	// CreateAt - 创建时间（毫秒）
+	CreateAt int64 `json:"createAt"`
+	// UpdateAt - 更新时间（毫秒）
+	UpdateAt int64 `json:"updateAt"`
+	// DeleteAt - 删除时间（毫秒，0=未删除）
+	DeleteAt int64 `json:"deleteAt"`
+}
+
+// ApisRegionQuery - 行政区划条目分页查询（平台 service/apis.RegionQuery）。
+type ApisRegionQuery struct {
+	// Page - 页码（默认 1）
+	Page int `json:"page,omitempty"`
+	// Limit - 每页数量（默认 10）
+	Limit int `json:"limit,omitempty"`
+	// Code - 区划代码模糊筛选
+	Code string `json:"code,omitempty"`
+	// Name - 名称模糊筛选
+	Name string `json:"name,omitempty"`
+	// Level - 层级筛选（0 = 不限）
+	Level int `json:"level,omitempty"`
+	// ParentCode - 上级代码模糊筛选
+	ParentCode string `json:"parentCode,omitempty"`
+	// UrbanRuralCode - 城乡分类代码精确筛选
+	UrbanRuralCode string `json:"urbanRuralCode,omitempty"`
+	// Source - 来源筛选（manual / file / web）
+	Source string `json:"source,omitempty"`
+	// Order - 排序（平台白名单）
+	Order string `json:"order,omitempty"`
+}
+
+// ApisRegionInput - 行政区划条目手动保存入参（平台 service/apis.RegionSaveParams；
+// 新增时由代码归一推导层级与上级，修改时区划代码/层级/上级不可变更）。
+type ApisRegionInput struct {
+	// Id - 条目 ID（修改时必填；新增传 0）
+	Id int `json:"id"`
+	// Code - 区划代码（6~12 位数字，右侧自动补零）
+	Code string `json:"code"`
+	// Name - 区划名称
+	Name string `json:"name"`
+	// UrbanRuralCode - 城乡分类代码（村级选填）
+	UrbanRuralCode string `json:"urbanRuralCode"`
+	// UrbanRuralName - 城乡分类名称（村级选填）
+	UrbanRuralName string `json:"urbanRuralName"`
+	// Remark - 备注
+	Remark string `json:"remark"`
+}
+
+// ApisRegionEntry - 行政区划条目写入参数（平台 service/apis.RegionEntryParams）。
+type ApisRegionEntry struct {
+	// Code - 区划代码（6~12 位数字）
+	Code string `json:"code"`
+	// Name - 区划名称
+	Name string `json:"name"`
+	// UrbanRuralCode - 城乡分类代码（可选）
+	UrbanRuralCode string `json:"urbanRuralCode,omitempty"`
+	// UrbanRuralName - 城乡分类名称（可选）
+	UrbanRuralName string `json:"urbanRuralName,omitempty"`
+}
+
+// ApisRegionImportInput - 条目导入入参（平台 service/apis.RegionImportParams；按代码幂等 upsert）。
+type ApisRegionImportInput struct {
+	// Source - 导入来源（file / web）
+	Source string `json:"source"`
+	// Entries - 待导入条目
+	Entries []ApisRegionEntry `json:"entries"`
+}
+
+// ApisRegionRemoveResult - 批量删除结果（平台 service/apis.RegionRemoveResult）。
+type ApisRegionRemoveResult struct {
+	// Ids - 已删除条目 ID 列表
+	Ids []int `json:"ids"`
+}
+
+// ApisRegionImportResult - 导入结果（平台 service/apis.RegionImportResult）。
+type ApisRegionImportResult struct {
+	// Total - 实际处理的唯一条目数
+	Total int `json:"total"`
+	// Skipped - 跳过的无效行/条目数
+	Skipped int `json:"skipped"`
+	// Warnings - 跳过原因摘要
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// ApisRegionLevelFieldMapping - 层级表模式下的单级列映射（平台 service/apis.RegionLevelFieldMapping）。
+type ApisRegionLevelFieldMapping struct {
+	// Level - 层级（1~5）
+	Level int `json:"level"`
+	// CodeField - 区划代码列名
+	CodeField string `json:"codeField"`
+	// NameField - 区划名称列名
+	NameField string `json:"nameField"`
+}
+
+// ApisRegionFileMapping - AI 识别出的表格列映射（平台 service/apis.RegionFileMapping）。
+type ApisRegionFileMapping struct {
+	// Mode - 表格形态：flat / hierarchy
+	Mode string `json:"mode"`
+	// CodeField - flat 模式的代码列
+	CodeField string `json:"codeField,omitempty"`
+	// NameField - flat 模式的名称列
+	NameField string `json:"nameField,omitempty"`
+	// Levels - hierarchy 模式的各级列映射
+	Levels []ApisRegionLevelFieldMapping `json:"levels,omitempty"`
+	// UrbanRuralCodeField - 城乡分类代码列
+	UrbanRuralCodeField string `json:"urbanRuralCodeField,omitempty"`
+	// UrbanRuralNameField - 城乡分类名称列
+	UrbanRuralNameField string `json:"urbanRuralNameField,omitempty"`
+}
+
+// ApisRegionFileAnalyzeResult - 上传文件 AI 解析预览结果（平台 service/apis.RegionFileAnalyzeResult）。
+type ApisRegionFileAnalyzeResult struct {
+	// FileName - 原始文件名
+	FileName string `json:"fileName"`
+	// Format - 识别出的格式：xlsx / csv / json / text
+	Format string `json:"format"`
+	// Size - 文件字节数
+	Size int64 `json:"size"`
+	// TotalRows - 表格数据行数（不含表头）
+	TotalRows int `json:"totalRows"`
+	// Mode - 解析模式：table / text
+	Mode string `json:"mode"`
+	// Headers - 表格表头
+	Headers []string `json:"headers,omitempty"`
+	// Mapping - AI 识别出的列映射
+	Mapping *ApisRegionFileMapping `json:"mapping,omitempty"`
+	// Entries - 归一化条目预览
+	Entries []ApisRegionEntry `json:"entries"`
+	// Warnings - 自动调整/跳过说明
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// ApisRegionWebCandidate - AI 联网搜索的候选页面链接（平台 service/apis.RegionWebCandidate）。
+type ApisRegionWebCandidate struct {
+	Title   string `json:"title"`
+	Url     string `json:"url"`
+	Snippet string `json:"snippet"`
+}
+
+// ApisRegionWebSearchInput - AI 联网搜索入参（平台 service/apis.RegionWebSearchParams）。
+type ApisRegionWebSearchInput struct {
+	// Keyword - 搜索关键词
+	Keyword string `json:"keyword"`
+}
+
+// ApisRegionWebSearchResult - AI 联网搜索候选结果（平台 service/apis.RegionWebSearchResult）。
+type ApisRegionWebSearchResult struct {
+	Keyword    string                   `json:"keyword"`
+	Candidates []ApisRegionWebCandidate `json:"candidates"`
+}
+
+// ApisRegionWebFetchInput - AI 抓取解析入参（平台 service/apis.RegionWebFetchParams）。
+type ApisRegionWebFetchInput struct {
+	// Url - 页面链接
+	Url string `json:"url"`
+}
+
+// ApisRegionWebFetchResult - AI 抓取解析预览结果（平台 service/apis.RegionWebFetchResult）。
+type ApisRegionWebFetchResult struct {
+	SourceUrl string            `json:"sourceUrl"`
+	Provider  string            `json:"provider,omitempty"`
+	Truncated bool              `json:"truncated,omitempty"`
+	Entries   []ApisRegionEntry `json:"entries"`
+	Warnings  []string          `json:"warnings,omitempty"`
+}

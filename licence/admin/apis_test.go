@@ -236,7 +236,45 @@ func apisHolidayParseData() map[string]any {
 	}
 }
 
-// apisRouteCases - 84 条路由用例（顺序与平台 ApisSpecs 登记顺序一致，便于逐行对读）
+// apisRegionRow - 行政区划条目行（ApisRegion 全量 json tag，平台 models/basic.ApisRegion）
+func apisRegionRow() map[string]any {
+	return map[string]any{
+		"id": 51, "code": "340100000000", "name": "合肥市", "level": 2,
+		"parentCode": "340000000000", "urbanRuralCode": "", "urbanRuralName": "",
+		"source": "manual", "remark": "安徽省会", "uid": 1,
+		"createAt": 1780000000000, "updateAt": 1780000000000, "deleteAt": 0,
+	}
+}
+
+// apisRegionEntryRow - 行政区划条目写入/预览行（ApisRegionEntry 全量 json tag）
+func apisRegionEntryRow() map[string]any {
+	return map[string]any{
+		"code": "340100000000", "name": "合肥市",
+		"urbanRuralCode": "111", "urbanRuralName": "主城区",
+	}
+}
+
+// apisRegionAnalyzeData - 文件 AI 解析预览 data（平台 service/apis.RegionFileAnalyzeResult）
+func apisRegionAnalyzeData() map[string]any {
+	return map[string]any{
+		"fileName": "region.xlsx", "format": "xlsx", "size": 12345, "totalRows": 620316,
+		"mode":    "table",
+		"headers": []any{"省级名称", "省级代码", "市级名称", "市级代码"},
+		"mapping": map[string]any{
+			"mode": "hierarchy",
+			"levels": []any{
+				map[string]any{"level": 1, "codeField": "省级代码", "nameField": "省级名称"},
+				map[string]any{"level": 2, "codeField": "市级代码", "nameField": "市级名称"},
+			},
+			"urbanRuralCodeField": "城乡分类代码",
+			"urbanRuralNameField": "城乡分类名称",
+		},
+		"entries":  []any{apisRegionEntryRow()},
+		"warnings": []any{"部分行缺少县级列，已按直筒子市处理"},
+	}
+}
+
+// apisRouteCases - 94 条路由用例（顺序与平台 ApisSpecs 登记顺序一致，便于逐行对读）
 func apisRouteCases() []apisRouteCase {
 	autoRenew := false
 	return []apisRouteCase{
@@ -1770,10 +1808,210 @@ func apisRouteCases() []apisRouteCase {
 			},
 			wantBody: []string{`"autoFill":false`},
 		},
+
+		// ---------- ApisRegionAdminService（10） ----------
+		{
+			name: "FindRegions", service: "ApisRegionAdminService",
+			method: http.MethodGet, path: "/api/apis-regions/find",
+			data: apisPageData([]any{apisRegionRow()}, 1, 1),
+			invoke: func(t *testing.T, client *AdminClient) {
+				page, err := client.Apis.FindRegions(context.Background(), &ApisRegionQuery{
+					Page: 1, Limit: 10, Code: "3401", Name: "合肥", Level: 2,
+					ParentCode: "3400", UrbanRuralCode: "111", Source: "manual", Order: "code desc",
+				})
+				if err != nil {
+					t.Fatalf("行政区划条目分页失败: %v", err)
+				}
+				if page.Count != 1 || page.Page != 1 || len(page.Data) != 1 {
+					t.Fatalf("分页结构解析不符: %+v", page)
+				}
+				row := page.Data[0]
+				if row.Id != 51 || row.Code != "340100000000" || row.Name != "合肥市" || row.Level != 2 ||
+					row.ParentCode != "340000000000" || row.Source != "manual" || row.Remark != "安徽省会" ||
+					row.Uid != 1 || row.DeleteAt != 0 {
+					t.Fatalf("行政区划条目解析不符: %+v", row)
+				}
+			},
+			wantQuery: map[string]string{
+				"page": "1", "limit": "10", "code": "3401", "name": "合肥", "level": "2",
+				"parentCode": "3400", "urbanRuralCode": "111", "source": "manual", "order": "code desc",
+			},
+		},
+		{
+			name: "GetRegion", service: "ApisRegionAdminService",
+			method: http.MethodGet, path: "/api/apis-regions/take",
+			data: apisRegionRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.GetRegion(context.Background(), 51)
+				if err != nil {
+					t.Fatalf("行政区划条目详情失败: %v", err)
+				}
+				if row.Id != 51 || row.Code != "340100000000" || row.Name != "合肥市" {
+					t.Fatalf("条目详情解析不符: %+v", row)
+				}
+			},
+			wantQuery: map[string]string{"id": "51"},
+		},
+		{
+			name: "CreateRegion", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/create",
+			data: apisRegionRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.CreateRegion(context.Background(), ApisRegionInput{
+					Code: "340100000000", Name: "合肥市", UrbanRuralCode: "111", UrbanRuralName: "主城区", Remark: "安徽省会",
+				})
+				if err != nil {
+					t.Fatalf("新增行政区划条目失败: %v", err)
+				}
+				if row.Id != 51 || row.Source != "manual" {
+					t.Fatalf("新增结果解析不符: %+v", row)
+				}
+			},
+			wantBody: []string{`"code":"340100000000"`, `"name":"合肥市"`, `"urbanRuralCode":"111"`, `"remark":"安徽省会"`},
+		},
+		{
+			name: "UpdateRegion", service: "ApisRegionAdminService",
+			method: http.MethodPut, path: "/api/apis-regions/update",
+			data: apisRegionRow(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				row, err := client.Apis.UpdateRegion(context.Background(), ApisRegionInput{
+					Id: 51, Code: "340100000000", Name: "合肥市", Remark: "安徽省会",
+				})
+				if err != nil {
+					t.Fatalf("修改行政区划条目失败: %v", err)
+				}
+				if row.Id != 51 || row.Name != "合肥市" {
+					t.Fatalf("修改结果解析不符: %+v", row)
+				}
+			},
+			wantBody: []string{`"id":51`, `"code":"340100000000"`, `"name":"合肥市"`},
+		},
+		{
+			name: "RemoveRegions", service: "ApisRegionAdminService",
+			method: http.MethodDelete, path: "/api/apis-regions/remove",
+			data: map[string]any{"ids": []any{51, 52}},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.RemoveRegions(context.Background(), []int{51, 52})
+				if err != nil {
+					t.Fatalf("删除行政区划条目失败: %v", err)
+				}
+				if !slices.Equal(result.Ids, []int{51, 52}) {
+					t.Fatalf("删除结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"ids":[51,52]`},
+		},
+		{
+			name: "AnalyzeRegionFile", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/ai-file",
+			data: apisRegionAnalyzeData(),
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.AnalyzeRegionFile(context.Background(), "region.xlsx", strings.NewReader("xlsx-bytes"))
+				if err != nil {
+					t.Fatalf("文件 AI 解析预览失败: %v", err)
+				}
+				if result.FileName != "region.xlsx" || result.Format != "xlsx" || result.TotalRows != 620316 ||
+					result.Mode != "table" || len(result.Headers) != 4 || result.Mapping == nil ||
+					result.Mapping.Mode != "hierarchy" || len(result.Mapping.Levels) != 2 ||
+					result.Mapping.Levels[0].CodeField != "省级代码" || result.Mapping.UrbanRuralCodeField != "城乡分类代码" ||
+					len(result.Entries) != 1 || result.Entries[0].Code != "340100000000" || len(result.Warnings) != 1 {
+					t.Fatalf("文件解析预览结果不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"fileName":"region.xlsx"`, `"content":"eGxzeC1ieXRlcw=="`},
+			wantFile: "xlsx-bytes",
+		},
+		{
+			name: "ImportRegionFile", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/import-file",
+			data: map[string]any{"total": 2, "skipped": 1, "warnings": []any{"第3行代码无效"}},
+			invoke: func(t *testing.T, client *AdminClient) {
+				mapping := `{"mode":"flat"}`
+				result, err := client.Apis.ImportRegionFile(context.Background(), "region.xlsx", strings.NewReader("xlsx-bytes"), mapping)
+				if err != nil {
+					t.Fatalf("文件确认导入失败: %v", err)
+				}
+				if result.Total != 2 || result.Skipped != 1 || len(result.Warnings) != 1 {
+					t.Fatalf("文件导入结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"fileName":"region.xlsx"`, `"content":"eGxzeC1ieXRlcw=="`, `"mapping":"{\"mode\":\"flat\"}"`},
+			wantForm: map[string]string{"mapping": `{"mode":"flat"}`},
+			wantFile: "xlsx-bytes",
+		},
+		{
+			name: "SearchRegionWeb", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/ai-search",
+			data: map[string]any{
+				"keyword": "国家统计局 统计用区划代码 城乡划分代码",
+				"candidates": []any{map[string]any{
+					"title":   "统计用区划代码和城乡划分代码",
+					"url":     "https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html",
+					"snippet": "统计用区划代码和城乡划分代码编制规则",
+				}},
+			},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.SearchRegionWeb(context.Background(), ApisRegionWebSearchInput{
+					Keyword: "国家统计局 统计用区划代码 城乡划分代码",
+				})
+				if err != nil {
+					t.Fatalf("AI 联网搜索行政区划失败: %v", err)
+				}
+				if result.Keyword == "" || len(result.Candidates) != 1 ||
+					result.Candidates[0].Url != "https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html" ||
+					result.Candidates[0].Title == "" || result.Candidates[0].Snippet == "" {
+					t.Fatalf("搜索结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"keyword":"国家统计局 统计用区划代码 城乡划分代码"`},
+		},
+		{
+			name: "FetchRegionWeb", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/ai-fetch",
+			data: map[string]any{
+				"sourceUrl": "https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html",
+				"provider":  "direct", "truncated": false,
+				"entries":  []any{apisRegionEntryRow()},
+				"warnings": []any{},
+			},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.FetchRegionWeb(context.Background(), ApisRegionWebFetchInput{
+					Url: "https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html",
+				})
+				if err != nil {
+					t.Fatalf("AI 抓取解析行政区划失败: %v", err)
+				}
+				if result.SourceUrl != "https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html" ||
+					result.Provider != "direct" || len(result.Entries) != 1 || result.Entries[0].Name != "合肥市" {
+					t.Fatalf("抓取解析结果不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"url":"https://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html"`},
+		},
+		{
+			name: "ImportRegions", service: "ApisRegionAdminService",
+			method: http.MethodPost, path: "/api/apis-regions/import",
+			data: map[string]any{"total": 1, "skipped": 0, "warnings": []any{}},
+			invoke: func(t *testing.T, client *AdminClient) {
+				result, err := client.Apis.ImportRegions(context.Background(), ApisRegionImportInput{
+					Source: "web",
+					Entries: []ApisRegionEntry{{
+						Code: "340100000000", Name: "合肥市",
+					}},
+				})
+				if err != nil {
+					t.Fatalf("确认导入行政区划条目失败: %v", err)
+				}
+				if result.Total != 1 || result.Skipped != 0 {
+					t.Fatalf("导入结果解析不符: %+v", result)
+				}
+			},
+			wantBody: []string{`"source":"web"`, `"entries":[{"code":"340100000000","name":"合肥市"}]`},
+		},
 	}
 }
 
-// TestApisRoutesHTTP - 84 条商城路由逐条经 HTTP 假平台校验：
+// TestApisRoutesHTTP - 94 条商城路由逐条经 HTTP 假平台校验：
 // ① 请求打到登记表登记的「动词 + 路径」（未登记即 404，用例直接失败）；
 // ② query 按平台约定序列化（标量直写、数组 key[]=v 重复）；
 // ③ 写路径请求体字段与平台入参结构逐字对齐（含显式 false / 负数等不可省略的取值）；
@@ -1782,8 +2020,8 @@ func apisRouteCases() []apisRouteCase {
 func TestApisRoutesHTTP(t *testing.T) {
 
 	cases := apisRouteCases()
-	if len(cases) != 84 {
-		t.Fatalf("商城路由用例应为 84 条，实际 %d 条", len(cases))
+	if len(cases) != 94 {
+		t.Fatalf("商城路由用例应为 94 条，实际 %d 条", len(cases))
 	}
 
 	for _, one := range cases {
