@@ -78,9 +78,10 @@ licence/
   gRPC 错误经 `errdetails.ErrorInfo.Reason` 合成失败信封，取不到 Reason 时按 status 反查业务码）；
   调用级幂等键由 typed 方法生成/透传，经 context 传到传输层后放 `X-Request-Id` 头 /
   metadata `x-request-id`（`LicenceProtocol.MetadataRequestID`），**不进任何签名 canonical**；
-  **自然过期商业恢复**：套餐五方法与事件订阅（`PullEvents`，续费/建议回执等事件通道不中断）
-  接受 `EXPIRED`；API 商城仅 Account、签到两方法与推广三方法
-  接受 `EXPIRED`，邮件代发、IP 定位、Invoke、Usage 与其他能力仍只接受授权放行态；
+  **自然过期与 API 商城解耦**：套餐五方法与事件订阅（`PullEvents`，续费/建议回执等事件通道不中断）
+  接受 `EXPIRED`；授权过期仅限制套餐功能权益，API 商城全部能力（含 Account、签到、推广、
+  邮件代发、IP 定位、Invoke、Usage 与全部 typed 能力）在自然过期 `EXPIRED` 时同样放行，
+  吊销/暂停/席位释放等非放行终态仍本地 fail-closed；
 - `proto/licence/v1` 被各包引用，自身不 import 模块内任何包。
 - **截至 2026-10-28，运行面与管理面现有全资源均已实现 HTTP + gRPC**（运行面含许可证、
   激活码入座（provision 激活码分支，`activation_code` 仅限未激活、未绑定的新实例匿名入座；

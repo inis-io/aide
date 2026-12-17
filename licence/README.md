@@ -998,8 +998,9 @@ fmt.Println(loginURL.AuthorizeUrl, profile.Provider, profile.OpenId, profile.Nic
 - **错误归一**：双协议统一为 `*apis.Error{Code, Message, Detail, HTTPStatus}`（`errors.As` 断言），
   业务码与平台 `ServiceError.Code` 逐字一致（`apis.ErrorCodeQuotaExceeded` /
   `apis.ErrorCodeInsufficientBalance` / `apis.ErrorCodeIPNotFound` / `apis.ErrorCodeNotFound` … 17 码常量）。
-  未激活或授权状态非放行态时本地返回 `apis.ErrNotActivated`（不发请求）。自然过期仅对
-  `Account`、签到两方法与推广三方法放行；邮件代发、IP 定位、Invoke、Usage 仍严格拒绝。
+  未激活或授权状态为吊销/暂停/席位释放等非放行终态时本地返回 `apis.ErrNotActivated`（不发请求）。
+  授权过期仅限制套餐功能权益，不影响 API 商城产品：自然过期 `EXPIRED` 对全部 API 能力
+  （账户增长、邮件代发、IP 定位、Invoke、Usage 与全部 typed 能力）均放行。
 - **新增能力的落点**：在 `licence/apis/` 下新增能力子包（Resource + 能力专属类型，共享件一律用
   `apis/core`），由根 `Client` 挂载为 `lic.Apis.<能力名>`；施工步骤见 licen-hub `docs/plan/apis/08` 能力接入指南。
 - **契约出处**：`proto/apis/v1/runtime.proto` + 同目录 `protocol-matrix.yaml`（协议矩阵）；

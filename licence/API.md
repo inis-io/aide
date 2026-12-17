@@ -498,8 +498,9 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
   自填时不得使用系统保留前缀 `renew:` / `sys:`；重试必须复用同一值。
 - **错误**：双协议统一 `*apis.Error`（HTTP 失败信封 `code/msg/detail` 与 gRPC `errdetails.ErrorInfo.Reason`
   在传输层合成为同一形态）；调用方取消/超时与传输层故障保持传输错误形态（不伪装业务码）。
-- **未激活闸门**：无 activation token 或授权状态非放行态时本地返回 `apis.ErrNotActivated`（不发请求）。
-  自然过期仅对 `Account`、签到两方法与推广三方法放行；邮件代发、IP 定位、Invoke、Usage 仍严格拒绝。
+- **未激活闸门**：无 activation token 或授权状态为吊销/暂停/席位释放等非放行终态时本地返回
+  `apis.ErrNotActivated`（不发请求）。授权过期仅限制套餐功能权益，不影响 API 商城产品：
+  自然过期 `EXPIRED` 对全部 API 能力（账户增长、邮件代发、IP 定位、Invoke、Usage 与全部 typed 能力）均放行。
 - **新增能力落点**：在 `licence/apis/` 下新增能力子包（Resource + 能力专属类型，共享件一律用 `apis/core`），
   由根 `Client` 挂载为 `lic.Apis.<能力名>`；施工步骤见 licen-hub `docs/plan/apis/08` 能力接入指南。
 

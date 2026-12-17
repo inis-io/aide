@@ -23,9 +23,8 @@ func TestApisMountedOnNew(t *testing.T) {
 	}
 }
 
-// TestApisDoerGateNotActivated - 未激活闸门：无 activation token 或授权状态非放行态
-// （LicenceProtocol.PassThrough 口径，与 TenantSync/PullEvents 的 fail-closed 惯例一致）直接返回
-// apis.ErrNotActivated，且不产生任何网络请求
+// TestApisDoerGateNotActivated - 未激活闸门：无 activation token 或授权状态为吊销/暂停/席位释放等
+// 非放行终态时直接返回 apis.ErrNotActivated，且不产生任何网络请求；自然过期与放行态放行。
 func TestApisDoerGateNotActivated(t *testing.T) {
 
 	platform := newFakePlatform(t)
@@ -37,8 +36,8 @@ func TestApisDoerGateNotActivated(t *testing.T) {
 		t.Fatalf("无 token 应返回 ErrNotActivated，实际 %v", err)
 	}
 
-	// 已持 token 但状态为非放行态同样闸住（不发请求）：
-	// 覆盖 EXPIRED/REVOKED/SUSPENDED 与 SEAT_RELEASED 等非自动恢复终态
+	// 已持 token 但状态为非放行终态同样闸住（不发请求）：
+	// 覆盖 REVOKED/SUSPENDED/SEAT_RELEASED 等非自动恢复终态
 	clientSeed, _, err := LicenceProtocol.GenerateKeyPair()
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +46,7 @@ func TestApisDoerGateNotActivated(t *testing.T) {
 	client.state.ActivationToken = "token"
 	client.state.ClientSeed = hex.EncodeToString(clientSeed)
 	client.mu.Unlock()
-	for _, status := range []string{LicenceProtocol.StatusExpired, LicenceProtocol.StatusRevoked, LicenceProtocol.StatusSuspended, LicenceProtocol.StatusSeatReleased, LicenceProtocol.StatusSeatLimitExceeded, LicenceProtocol.StatusInstanceMismatch} {
+	for _, status := range []string{LicenceProtocol.StatusRevoked, LicenceProtocol.StatusSuspended, LicenceProtocol.StatusSeatReleased, LicenceProtocol.StatusSeatLimitExceeded, LicenceProtocol.StatusInstanceMismatch} {
 		client.mu.Lock()
 		client.state.Status = status
 		client.mu.Unlock()
@@ -56,14 +55,15 @@ func TestApisDoerGateNotActivated(t *testing.T) {
 		}
 	}
 
-	// 放行状态（VALID/EXPIRING/GRACE/CLOCK_TAMPERED）不被闸门拦截：
-	// 请求越过闸门走完签名管线抵达假平台（未知路径回业务错误），绝不返回 ErrNotActivated
-	for _, status := range []string{LicenceProtocol.StatusValid, LicenceProtocol.StatusExpiring, LicenceProtocol.StatusGrace, LicenceProtocol.StatusClockTampered} {
+	// 放行状态（VALID/EXPIRING/GRACE/CLOCK_TAMPERED）与自然过期 EXPIRED（授权过期只限制套餐功能，
+	// 不影响 API 产品）不被闸门拦截：请求越过闸门走完签名管线抵达假平台（未知路径回业务错误），
+	// 绝不返回 ErrNotActivated
+	for _, status := range []string{LicenceProtocol.StatusValid, LicenceProtocol.StatusExpiring, LicenceProtocol.StatusGrace, LicenceProtocol.StatusClockTampered, LicenceProtocol.StatusExpired} {
 		client.mu.Lock()
 		client.state.Status = status
 		client.mu.Unlock()
-		if _, err = (apisDoer{client: client}).Do(t.Context(), "POST", "/api/v1/anything", nil, ""); errors.Is(err, apis.ErrNotActivated) {
-			t.Fatalf("放行状态 %s 不应返回 ErrNotActivated", status)
+		if _, err = (apisDoer{client: client}).Do(t.Context(), "POST", "/api/v1/apis/oauth-login/providers", nil, ""); errors.Is(err, apis.ErrNotActivated) {
+			t.Fatalf("状态 %s 不应返回 ErrNotActivated", status)
 		}
 	}
 }

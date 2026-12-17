@@ -44,32 +44,20 @@ type apisDoer struct {
 	client *Client
 }
 
-// apisCustomerExpiredPath - 客户账户增长域精确路径：自然过期后仍可查询资产、签到与推广。
-// 邮件代发、IP 定位、Invoke、Usage 与其他任何路径均不在商业恢复范围内。
-func apisCustomerExpiredPath(path string) bool {
-	switch path {
-	case "/api/v1/apis/account",
-		"/api/v1/apis/signin/status", "/api/v1/apis/signin/check-in",
-		"/api/v1/apis/referral/overview", "/api/v1/apis/referral/poster", "/api/v1/apis/referral/ensure-code":
-		return true
-	default:
-		return false
-	}
-}
-
 // Do - 实现 apis.Doer：未激活直接返回 apis.ErrNotActivated（不发请求）；
-// 账户增长六路径额外接受自然过期，其他路径仍只接受授权放行态。
+// 授权过期仅限制套餐功能权益、不影响 API 商城产品调用，故所有 API 路径在自然过期时同样放行，
+// 吊销/暂停/席位释放等非放行终态仍 fail-closed（服务端凭证校验仍是最终边界）。
 // requestId 经 context 传给传输层：HTTP 放 X-Request-Id 头、gRPC 挂 metadata x-request-id
 // （04 §2.2 头族映射；两者都不进签名 canonical）。
 func (this apisDoer) Do(ctx context.Context, method string, path string, body []byte, requestId string) ([]byte, error) {
 
-	// 未激活闸门：无 token 一律拒绝；自然过期仅放行账户增长精确路径。
+	// 未激活闸门：无 token 一律拒绝；授权放行态与自然过期放行，其余终态拒绝。
 	this.client.mu.RLock()
 	token := this.client.state.ActivationToken
 	status := this.client.state.Status
 	this.client.mu.RUnlock()
-	customerExpired := status == LicenceProtocol.StatusExpired && apisCustomerExpiredPath(path)
-	if token == "" || (!LicenceProtocol.PassThrough(status) && !customerExpired) {
+	allowed := LicenceProtocol.PassThrough(status) || status == LicenceProtocol.StatusExpired
+	if token == "" || !allowed {
 		return nil, apis.ErrNotActivated
 	}
 	_, raw, err := this.client.doRequest(withApisRequestID(ctx, requestId), method, path, body, true)

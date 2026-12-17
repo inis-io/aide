@@ -2033,8 +2033,8 @@ func apisNormalizeDetail(detail map[string]any) map[string]string {
 	return normalized
 }
 
-// TestApisDualGateNotActivated - 未激活闸门：无 token 或非放行状态在双协议下都本地闸住，
-// 假平台收不到任何请求（服务端凭证校验仍是最终边界）
+// TestApisDualGateNotActivated - 未激活闸门：无 token 或吊销/暂停/席位释放等非放行终态在双协议下
+// 都本地闸住，假平台收不到任何请求（服务端凭证校验仍是最终边界）
 func TestApisDualGateNotActivated(t *testing.T) {
 
 	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
@@ -2045,8 +2045,8 @@ func TestApisDualGateNotActivated(t *testing.T) {
 			t.Fatalf("无 token 应返回 ErrNotActivated，实际 %v", err)
 		}
 		for _, status := range []string{
-			LicenceProtocol.StatusExpired, LicenceProtocol.StatusRevoked,
-			LicenceProtocol.StatusSuspended, LicenceProtocol.StatusSeatReleased,
+			LicenceProtocol.StatusRevoked, LicenceProtocol.StatusSuspended,
+			LicenceProtocol.StatusSeatReleased,
 		} {
 			client.mu.Lock()
 			client.state.ActivationToken = "token"
@@ -2222,8 +2222,9 @@ func TestGRPCApisTransportFailurePassthrough(t *testing.T) {
 	}
 }
 
-// TestApisDualCustomerNaturalExpired - 账户增长六路径接受自然过期，邮件/IP 定位仍严格拒绝。
-func TestApisDualCustomerNaturalExpired(t *testing.T) {
+// TestApisDualNaturalExpiredAllowsProducts - 授权自然过期只限制套餐功能，API 商城全能力
+// （账户增长、邮件代发、IP 定位、Usage 等）在双协议下均放行。
+func TestApisDualNaturalExpiredAllowsProducts(t *testing.T) {
 
 	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
 		client.mu.Lock()
@@ -2248,18 +2249,17 @@ func TestApisDualCustomerNaturalExpired(t *testing.T) {
 		if _, err := client.Apis.Referral.EnsureCode(t.Context()); err != nil {
 			t.Fatalf("过期自助建码应放行: %v", err)
 		}
-		before := len(fake.requestsSnapshot())
-		if before != 6 {
-			t.Fatalf("账户增长六路径均应触达平台，实际请求 %d 次", before)
+		if _, _, err := client.Apis.IPLocate.Query(t.Context(), "203.0.113.10"); err != nil {
+			t.Fatalf("过期 IP 定位应放行: %v", err)
 		}
-		if _, _, err := client.Apis.IPLocate.Query(t.Context(), "203.0.113.10"); !errors.Is(err, apis.ErrNotActivated) {
-			t.Fatalf("过期 IP 定位仍应拒绝: %v", err)
+		if _, _, err := client.Apis.Email.Send(t.Context(), email.Input{To: []string{"a@example.com"}, Subject: "test", Content: "test"}); err != nil {
+			t.Fatalf("过期邮件代发应放行: %v", err)
 		}
-		if _, _, err := client.Apis.Email.Send(t.Context(), email.Input{To: []string{"a@example.com"}, Subject: "test", Content: "test"}); !errors.Is(err, apis.ErrNotActivated) {
-			t.Fatalf("过期邮件代发仍应拒绝: %v", err)
+		if _, err := client.Apis.Usage(t.Context(), apis.UsageQuery{}); err != nil {
+			t.Fatalf("过期 Usage 查询应放行: %v", err)
 		}
-		if after := len(fake.requestsSnapshot()); after != before {
-			t.Fatalf("严格能力过期不得发出请求，请求数 %d → %d", before, after)
+		if got := len(fake.requestsSnapshot()); got != 9 {
+			t.Fatalf("过期实例的 API 产品调用均应触达平台，实际请求 %d 次", got)
 		}
 	})
 }
