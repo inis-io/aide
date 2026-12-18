@@ -557,7 +557,7 @@ func (this *starFakeGRPCServer) ReportOutcome(ctx context.Context, request *star
 	this.fake.record(http.MethodPost, "/api/v1/star/arbitration/report-outcome", requestId, map[string]any{
 		"reportNo": request.GetReportNo(), "fromInstanceId": request.GetFromInstanceId(),
 		"targetInstanceId": request.GetTargetInstanceId(), "remoteNoteId": request.GetRemoteNoteId(),
-		"reason": request.GetReason(), "outcome": request.GetOutcome(), "outcomeAt": request.GetOutcomeAt(),
+		"contentType": request.GetContentType(), "reason": request.GetReason(), "outcome": request.GetOutcome(), "outcomeAt": request.GetOutcomeAt(),
 	})
 	this.fake.checkRequestIdMatch(requestId, request.GetReportNo(), "举报单号")
 	if err := this.failure(); err != nil {
@@ -905,7 +905,7 @@ func TestStarDualReportOutcome(t *testing.T) {
 	runStarDual(t, func(t *testing.T, fake *starFake, client *Client) {
 		reportNo, err := client.Star.ReportOutcome(t.Context(), StarReportOutcomeInput{
 			FromInstanceId: "INS-STAR-0001", TargetInstanceId: "INS-PEER-0001",
-			RemoteNoteId: "note-9", Reason: "spam", Outcome: StarOutcomeUpheld, OutcomeAt: 1700000003000,
+			RemoteNoteId: "moment-9", ContentType: StarContentTypeMoment, Reason: "spam", Outcome: StarOutcomeUpheld, OutcomeAt: 1700000003000,
 		})
 		if err != nil {
 			t.Fatalf("ReportOutcome 失败: %v", err)
@@ -916,7 +916,7 @@ func TestStarDualReportOutcome(t *testing.T) {
 		starRequestId(t, fake, reportNo)
 		body := fake.bodyOf(t, "/api/v1/star/arbitration/report-outcome")
 		if body["reportNo"] != reportNo || body["outcome"] != "upheld" ||
-			body["targetInstanceId"] != "INS-PEER-0001" || body["remoteNoteId"] != "note-9" {
+			body["targetInstanceId"] != "INS-PEER-0001" || body["remoteNoteId"] != "moment-9" || body["contentType"] != "moment" {
 			t.Fatalf("仲裁上报字段不符：%+v", body)
 		}
 	})

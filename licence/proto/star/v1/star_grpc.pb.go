@@ -321,6 +321,236 @@ var StarIndexService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	StarContentService_PushContents_FullMethodName       = "/licenhub.star.v1.StarContentService/PushContents"
+	StarContentService_PullGlobalContents_FullMethodName = "/licenhub.star.v1.StarContentService/PullGlobalContents"
+	StarContentService_FetchContent_FullMethodName       = "/licenhub.star.v1.StarContentService/FetchContent"
+	StarContentService_ReportContentStats_FullMethodName = "/licenhub.star.v1.StarContentService/ReportContentStats"
+)
+
+// StarContentServiceClient is the client API for StarContentService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// StarContentService - 区块内容互联：公开帖子/动态快照、全网候选与聚合反馈。
+// 正文与评论 JSON 均以 bytes 原样透传；快照按（实例、内容类型）整批替换。
+type StarContentServiceClient interface {
+	// PushContents - 上报某实例某类型的全量候选快照；空批 = 清空该类型。
+	PushContents(ctx context.Context, in *StarPushContentsRequest, opts ...grpc.CallOption) (*StarPushContentsResponse, error)
+	// PullGlobalContents - 拉取排除请求者后的全网候选，执行类型与多样性配额。
+	PullGlobalContents(ctx context.Context, in *StarPullGlobalContentsRequest, opts ...grpc.CallOption) (*StarPullGlobalContentsResponse, error)
+	// FetchContent - 读取单条正文与首屏评论快照。
+	FetchContent(ctx context.Context, in *StarFetchContentRequest, opts ...grpc.CallOption) (*StarFetchContentResponse, error)
+	// ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
+	ReportContentStats(ctx context.Context, in *StarReportContentStatsRequest, opts ...grpc.CallOption) (*StarReportContentStatsResponse, error)
+}
+
+type starContentServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewStarContentServiceClient(cc grpc.ClientConnInterface) StarContentServiceClient {
+	return &starContentServiceClient{cc}
+}
+
+func (c *starContentServiceClient) PushContents(ctx context.Context, in *StarPushContentsRequest, opts ...grpc.CallOption) (*StarPushContentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarPushContentsResponse)
+	err := c.cc.Invoke(ctx, StarContentService_PushContents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *starContentServiceClient) PullGlobalContents(ctx context.Context, in *StarPullGlobalContentsRequest, opts ...grpc.CallOption) (*StarPullGlobalContentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarPullGlobalContentsResponse)
+	err := c.cc.Invoke(ctx, StarContentService_PullGlobalContents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *starContentServiceClient) FetchContent(ctx context.Context, in *StarFetchContentRequest, opts ...grpc.CallOption) (*StarFetchContentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarFetchContentResponse)
+	err := c.cc.Invoke(ctx, StarContentService_FetchContent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *starContentServiceClient) ReportContentStats(ctx context.Context, in *StarReportContentStatsRequest, opts ...grpc.CallOption) (*StarReportContentStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarReportContentStatsResponse)
+	err := c.cc.Invoke(ctx, StarContentService_ReportContentStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// StarContentServiceServer is the server API for StarContentService service.
+// All implementations must embed UnimplementedStarContentServiceServer
+// for forward compatibility.
+//
+// StarContentService - 区块内容互联：公开帖子/动态快照、全网候选与聚合反馈。
+// 正文与评论 JSON 均以 bytes 原样透传；快照按（实例、内容类型）整批替换。
+type StarContentServiceServer interface {
+	// PushContents - 上报某实例某类型的全量候选快照；空批 = 清空该类型。
+	PushContents(context.Context, *StarPushContentsRequest) (*StarPushContentsResponse, error)
+	// PullGlobalContents - 拉取排除请求者后的全网候选，执行类型与多样性配额。
+	PullGlobalContents(context.Context, *StarPullGlobalContentsRequest) (*StarPullGlobalContentsResponse, error)
+	// FetchContent - 读取单条正文与首屏评论快照。
+	FetchContent(context.Context, *StarFetchContentRequest) (*StarFetchContentResponse, error)
+	// ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
+	ReportContentStats(context.Context, *StarReportContentStatsRequest) (*StarReportContentStatsResponse, error)
+	mustEmbedUnimplementedStarContentServiceServer()
+}
+
+// UnimplementedStarContentServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedStarContentServiceServer struct{}
+
+func (UnimplementedStarContentServiceServer) PushContents(context.Context, *StarPushContentsRequest) (*StarPushContentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushContents not implemented")
+}
+func (UnimplementedStarContentServiceServer) PullGlobalContents(context.Context, *StarPullGlobalContentsRequest) (*StarPullGlobalContentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PullGlobalContents not implemented")
+}
+func (UnimplementedStarContentServiceServer) FetchContent(context.Context, *StarFetchContentRequest) (*StarFetchContentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FetchContent not implemented")
+}
+func (UnimplementedStarContentServiceServer) ReportContentStats(context.Context, *StarReportContentStatsRequest) (*StarReportContentStatsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportContentStats not implemented")
+}
+func (UnimplementedStarContentServiceServer) mustEmbedUnimplementedStarContentServiceServer() {}
+func (UnimplementedStarContentServiceServer) testEmbeddedByValue()                            {}
+
+// UnsafeStarContentServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to StarContentServiceServer will
+// result in compilation errors.
+type UnsafeStarContentServiceServer interface {
+	mustEmbedUnimplementedStarContentServiceServer()
+}
+
+func RegisterStarContentServiceServer(s grpc.ServiceRegistrar, srv StarContentServiceServer) {
+	// If the following call panics, it indicates UnimplementedStarContentServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&StarContentService_ServiceDesc, srv)
+}
+
+func _StarContentService_PushContents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarPushContentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).PushContents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_PushContents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).PushContents(ctx, req.(*StarPushContentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StarContentService_PullGlobalContents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarPullGlobalContentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).PullGlobalContents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_PullGlobalContents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).PullGlobalContents(ctx, req.(*StarPullGlobalContentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StarContentService_FetchContent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarFetchContentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).FetchContent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_FetchContent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).FetchContent(ctx, req.(*StarFetchContentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StarContentService_ReportContentStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarReportContentStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).ReportContentStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_ReportContentStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).ReportContentStats(ctx, req.(*StarReportContentStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// StarContentService_ServiceDesc is the grpc.ServiceDesc for StarContentService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var StarContentService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "licenhub.star.v1.StarContentService",
+	HandlerType: (*StarContentServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "PushContents",
+			Handler:    _StarContentService_PushContents_Handler,
+		},
+		{
+			MethodName: "PullGlobalContents",
+			Handler:    _StarContentService_PullGlobalContents_Handler,
+		},
+		{
+			MethodName: "FetchContent",
+			Handler:    _StarContentService_FetchContent_Handler,
+		},
+		{
+			MethodName: "ReportContentStats",
+			Handler:    _StarContentService_ReportContentStats_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "star/v1/star.proto",
+}
+
+const (
 	StarBillingService_CreditPurchase_FullMethodName     = "/licenhub.star.v1.StarBillingService/CreditPurchase"
 	StarBillingService_CreditGrantOut_FullMethodName     = "/licenhub.star.v1.StarBillingService/CreditGrantOut"
 	StarBillingService_PromoteOrderCreate_FullMethodName = "/licenhub.star.v1.StarBillingService/PromoteOrderCreate"

@@ -10,8 +10,8 @@ import (
 )
 
 // 本文件承载星链中枢仲裁归集（StarArbitration）的 SDK 公开方法：ReportOutcome。
-// 举报路由本身舰际直达（im 侧已通），本接口是处置结果与统计的中枢归集
-// （源舰处置后主动上报 + 举报舰可申诉补录）；身份绑定由服务端强制
+// 本接口是举报处置结果与统计的中枢归集（源舰处置后主动上报 + 举报舰可申诉补录）；
+// 帖子/动态通过 content_type 区分，空值按 note 兼容旧调用。身份绑定由服务端强制
 // （调用舰必须是举报发起舰或源舰）。
 
 // StarReportOutcomeInput - 仲裁结果上报入参
@@ -22,8 +22,10 @@ type StarReportOutcomeInput struct {
 	FromInstanceId string
 	// TargetInstanceId - 被举报舰（= 源舰）实例标识
 	TargetInstanceId string
-	// RemoteNoteId - 源站笔记标识
+	// RemoteNoteId - 源站内容标识（历史字段名保留，帖子/动态共用）
 	RemoteNoteId string
+	// ContentType - 内容类型：note / moment；空值按 note 兼容旧调用
+	ContentType string
 	// Reason - 举报原因
 	Reason string
 	// Outcome - 处置结果：StarOutcomePending / StarOutcomeUpheld（成立）/ StarOutcomeRejected（驳回）
@@ -55,11 +57,17 @@ func (this *StarService) ReportOutcome(ctx context.Context, input StarReportOutc
 	default:
 		return "", errors.New("star: 处置结果必须为 pending / upheld / rejected")
 	}
+	if input.ContentType == "" {
+		input.ContentType = StarContentTypeNote
+	}
+	if err := validStarContentType(input.ContentType); err != nil {
+		return "", err
+	}
 	reportNo := core.ResolveRequestID(input.ReportNo)
 	body, err := json.Marshal(map[string]any{
 		"reportNo": reportNo, "fromInstanceId": input.FromInstanceId,
 		"targetInstanceId": input.TargetInstanceId, "remoteNoteId": input.RemoteNoteId,
-		"reason": input.Reason, "outcome": input.Outcome, "outcomeAt": input.OutcomeAt,
+		"contentType": input.ContentType, "reason": input.Reason, "outcome": input.Outcome, "outcomeAt": input.OutcomeAt,
 	})
 	if err != nil {
 		return "", err

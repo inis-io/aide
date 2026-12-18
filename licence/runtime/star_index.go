@@ -9,8 +9,8 @@ import (
 // 本文件承载星链中枢热度索引（StarIndex）的 SDK 公开方法：
 // PushHotIndex（站内热榜上报，上报即该舰全量快照、整批覆盖，快照幂等）与
 // PullGlobalHot（全网榜拉取，score_net 归一降序）。
-// 中枢只存索引不存正文；meta/embedding 为原始字节透传（meta 为 JSON 原文，
-// embedding 为 float16 压缩向量），客户端与服务端都不做重序列化解释。
+// 本文件保留旧热榜索引协议；新区块内容快照统一走 star_content.go。
+// meta/embedding 为原始字节透传（meta 为 JSON 原文，embedding 为 float16 压缩向量）。
 
 // StarHotIndexItem - 站内热榜条目
 type StarHotIndexItem struct {
