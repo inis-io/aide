@@ -819,6 +819,19 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisAccountData(response))
 
+	case http.MethodGet + " /api/v1/apis/products":
+		request := &apisv1.ProductsRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_Products_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.Products(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisProductsData(response))
+
 	case http.MethodPost + " /api/v1/apis/mail-send/send":
 		var input apisMailSendBody
 		if err := json.Unmarshal(body, &input); err != nil {
@@ -2138,6 +2151,24 @@ func apisAccountData(response *apisv1.AccountResponse) map[string]any {
 		"pointsBalance": response.GetPointsBalance(), "pointsFrozen": response.GetPointsFrozen(),
 		"status": response.GetStatus(), "avatar": response.GetAvatar(),
 	}
+}
+
+// apisProductsData - ProductsResponse → 信封 data（{products:[…]}，只读查询无 receipt；
+// 字段与 HTTP 侧信封 data 本体逐一对应，空列表返回空数组而非 null）。
+func apisProductsData(response *apisv1.ProductsResponse) map[string]any {
+
+	products := make([]map[string]any, 0, len(response.GetProducts()))
+	for _, item := range response.GetProducts() {
+		products = append(products, map[string]any{
+			"productId": item.GetProductId(), "productNo": item.GetProductNo(),
+			"capability": item.GetCapability(), "name": item.GetName(), "status": item.GetStatus(),
+			"meterUnit": item.GetMeterUnit(), "meteredPrice": item.GetMeteredPrice(),
+			"pointsDeduct": item.GetPointsDeduct(), "pointsPrice": item.GetPointsPrice(),
+			"freeDailyQuota": item.GetFreeDailyQuota(), "freeMonthlyQuota": item.GetFreeMonthlyQuota(),
+			"trialQuota": item.GetTrialQuota(), "cacheDiscount": int(item.GetCacheDiscount()),
+		})
+	}
+	return map[string]any{"products": products}
 }
 
 // apisSignInStatusData - SignInStatusResponse → 信封 data（{enabled, todaySigned, streak, cycleTotal,

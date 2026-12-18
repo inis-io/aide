@@ -72,14 +72,14 @@ licence/
   只依赖标准库、HTTP-only（SSE 不经 protobuf 信封，属 protocol-matrix.yaml 登记的
   双协议豁免行），设计依据 licen-hub `docs/plan/apis/10`；
   **API 商城全部能力已双协议 typed 落地（阶段 4；MailSend T23；Holiday/Region；2026-12 扩展 9 能力 20 动作；三方授权登录 OAuth 3 动作）**：typed 方法
-  `Client.Apis.{Invoke, Usage, Account, IPLocate.Query, Email.Send, Holiday.Check/Year, Region.Lookup/Children/Provinces/Search, Workday.Check/Next/Add/Diff, USCC.Validate/Parse, IDCard.Validate/Parse, Postcode.Lookup/Adcode/Search, Lunar.Convert/Day/Terms, Country.Lookup/Search/List, Phone.Lookup, SiteCheck.Check, UAParse.Parse, OAuth.Providers/Authorize/Exchange}`
+  `Client.Apis.{Invoke, Usage, Account, Products, IPLocate.Query, Email.Send, Holiday.Check/Year, Region.Lookup/Children/Provinces/Search, Workday.Check/Next/Add/Diff, USCC.Validate/Parse, IDCard.Validate/Parse, Postcode.Lookup/Adcode/Search, Lunar.Convert/Day/Terms, Country.Lookup/Search/List, Phone.Lookup, SiteCheck.Check, UAParse.Parse, OAuth.Providers/Authorize/Exchange}`
   （`apis/` 只处理 JSON 与业务码，信封解析是唯一错误归一入口），gRPC 侧绑定在
   `runtime-transport-grpc.go` 的 `RoundTrip` switch（proto 响应 → 与 HTTP 同形信封；
   gRPC 错误经 `errdetails.ErrorInfo.Reason` 合成失败信封，取不到 Reason 时按 status 反查业务码）；
   调用级幂等键由 typed 方法生成/透传，经 context 传到传输层后放 `X-Request-Id` 头 /
   metadata `x-request-id`（`LicenceProtocol.MetadataRequestID`），**不进任何签名 canonical**；
   **自然过期与 API 商城解耦**：套餐五方法与事件订阅（`PullEvents`，续费/建议回执等事件通道不中断）
-  接受 `EXPIRED`；授权过期仅限制套餐功能权益，API 商城全部能力（含 Account、签到、推广、
+  接受 `EXPIRED`；授权过期仅限制套餐功能权益，API 商城全部能力（含 Account、Products、签到、推广、
   邮件代发、IP 定位、Invoke、Usage 与全部 typed 能力）在自然过期 `EXPIRED` 时同样放行，
   吊销/暂停/席位释放等非放行终态仍本地 fail-closed；
 - `proto/licence/v1` 被各包引用，自身不 import 模块内任何包。
@@ -98,7 +98,7 @@ licence/
   EDIT_EXPIRED/STATUS_LOCKED/BLACKLISTED/RATE_LIMITED）、配置定义反推 `ConfigPushbackRuntimeService/PushDefinitions`（仅项目级，403 开关闸门 /
   400 errors 明细）与配置校验引擎 `config` 子包（全系统唯一实现，licen-hub backend import
   复用；`runtime` 包仅留 `Client` 方法薄壳））。**API 商城运行面 `ApisRuntimeService`（Invoke /
-  IPLocate / MailSend / Usage / HolidayCheck / HolidayYear / RegionLookup / RegionChildren / RegionSearch；
+  IPLocate / MailSend / Usage / Products（API 产品目录与定价，只读无回执） / HolidayCheck / HolidayYear / RegionLookup / RegionChildren / RegionSearch；
   扩展能力 WorkdayCheck/Next/Add/Diff、USCCValidate/Parse、IDCardValidate/Parse、PostcodeLookup/Adcode/Search、
   LunarConvert/Day/Terms、CountryLookup/Search/List、PhoneLookup、SiteCheck、UAParse、OAuthProviders/OAuthAuthorize/OAuthExchange）已双协议落地（T17 契约 / T18 服务端 / T19 SDK 传输绑定；
   `MailSend` 邮件代发的契约 → licen-hub 服务端 → SDK typed 与双协议用例全链路随 T23 补齐——

@@ -57,6 +57,7 @@ var (
 		"Usage":              ApisRuntimeService_Usage_FullMethodName,
 		"MailSend":           ApisRuntimeService_MailSend_FullMethodName,
 		"Account":            ApisRuntimeService_Account_FullMethodName,
+		"Products":           ApisRuntimeService_Products_FullMethodName,
 		"SignInStatus":       ApisRuntimeService_SignInStatus_FullMethodName,
 		"SignInCheckIn":      ApisRuntimeService_SignInCheckIn_FullMethodName,
 		"ReferralOverview":   ApisRuntimeService_ReferralOverview_FullMethodName,

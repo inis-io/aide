@@ -865,7 +865,7 @@ IP 定位在 `lic.Apis.IPLocate.Query`，邮件代发在 `lic.Apis.Email.Send`�
 `lic.Apis.Lunar`（`Convert/Day/Terms`）、`lic.Apis.Country`（`Lookup/Search/List`）、
 `lic.Apis.Phone`（`Lookup`）、`lic.Apis.SiteCheck`（`Check`）、`lic.Apis.UAParse`（`Parse`）、
 `lic.Apis.OAuth`（`Providers/Authorize/Exchange`，三方授权登录中转，渠道常量 `oauth.ProviderQQ` 等 10 家）。
-跨能力语义（`Invoke` 通用兜底 / `Usage` 只读对账）留在 `apis` 根包。共享核心件（`apis.Error` /
+跨能力语义（`Invoke` 通用兜底 / `Usage` 只读对账 / `Account` 账户总览 / `Products` API 产品目录与定价）留在 `apis` 根包。共享核心件（`apis.Error` /
 `apis.Receipt` / `apis.ErrNotActivated` / 业务码常量）由 `apis` 根包以类型别名 re-export
 （`apis/core` 为唯一实现），能力专属类型须 import 对应能力子包。
 typed 方法走与运行面完全相同的双协议传输与请求签名，切换 `Options.Transport` 不改业务调用。
@@ -930,6 +930,12 @@ fmt.Println(page.Count, page.Page, len(page.Records))
 view, err := lic.Apis.Account(ctx)
 fmt.Println(float64(view.Balance)/10000, float64(view.PointsBalance)/10000, view.Status) // 元 / 积分
 
+// 5.1) API 产品目录与定价（只读：不计量、不收费；返回全部产品及按量价/积分价/免费额度）
+catalog, err := lic.Apis.Products(ctx)
+for _, product := range catalog.Products {
+    fmt.Println(product.Capability, product.MeteredPrice, product.PointsDeduct, product.PointsPrice)
+}
+
 // 6) 扩展能力 typed 子包（参数直接由结构体字段/方法签名表达，IDE 可补全）
 countryInfo, receipt, err := lic.Apis.Country.Lookup(ctx, "CN")
 phoneInfo, receipt, err := lic.Apis.Phone.Lookup(ctx, "13800138000") // 响应只含脱敏号码
@@ -960,6 +966,7 @@ fmt.Println(loginURL.AuthorizeUrl, profile.Provider, profile.OpenId, profile.Nic
 | 三方授权登录（票据换资料） | `lic.Apis.OAuth.Exchange(ctx, ticket, requestId…)` | `POST /api/v1/apis/oauth-login/exchange` | `ApisRuntimeService.OAuthExchange` |
 | 流水查询 | `lic.Apis.Usage(ctx, apis.UsageQuery{…})` | `GET /api/v1/apis/usage` | `ApisRuntimeService.Usage` |
 | 账户总览 | `lic.Apis.Account(ctx)` | `GET /api/v1/apis/account` | `ApisRuntimeService.Account` |
+| API 产品目录与定价 | `lic.Apis.Products(ctx)` | `GET /api/v1/apis/products` | `ApisRuntimeService.Products` |
 
 **扩展能力 typed 方法参数速查**（下表方法末位均可选传 `requestId ...string` 幂等键；入出参类型由对应子包的导出结构体镜像，HTTP/gRPC 字段一致）：
 

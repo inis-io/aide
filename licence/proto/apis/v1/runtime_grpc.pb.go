@@ -24,6 +24,7 @@ const (
 	ApisRuntimeService_Usage_FullMethodName              = "/licenhub.apis.v1.ApisRuntimeService/Usage"
 	ApisRuntimeService_MailSend_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/MailSend"
 	ApisRuntimeService_Account_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/Account"
+	ApisRuntimeService_Products_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/Products"
 	ApisRuntimeService_SignInStatus_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/SignInStatus"
 	ApisRuntimeService_SignInCheckIn_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/SignInCheckIn"
 	ApisRuntimeService_ReferralOverview_FullMethodName   = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
@@ -110,6 +111,8 @@ type ApisRuntimeServiceClient interface {
 	MailSend(ctx context.Context, in *MailSendRequest, opts ...grpc.CallOption) (*MailSendResponse, error)
 	// Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
 	Account(ctx context.Context, in *AccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
+	// Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
+	Products(ctx context.Context, in *ProductsRequest, opts ...grpc.CallOption) (*ProductsResponse, error)
 	// SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
 	SignInStatus(ctx context.Context, in *SignInStatusRequest, opts ...grpc.CallOption) (*SignInStatusResponse, error)
 	// SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -236,6 +239,16 @@ func (c *apisRuntimeServiceClient) Account(ctx context.Context, in *AccountReque
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AccountResponse)
 	err := c.cc.Invoke(ctx, ApisRuntimeService_Account_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) Products(ctx context.Context, in *ProductsRequest, opts ...grpc.CallOption) (*ProductsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProductsResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_Products_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -623,6 +636,8 @@ type ApisRuntimeServiceServer interface {
 	MailSend(context.Context, *MailSendRequest) (*MailSendResponse, error)
 	// Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
 	Account(context.Context, *AccountRequest) (*AccountResponse, error)
+	// Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
+	Products(context.Context, *ProductsRequest) (*ProductsResponse, error)
 	// SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
 	SignInStatus(context.Context, *SignInStatusRequest) (*SignInStatusResponse, error)
 	// SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -719,6 +734,9 @@ func (UnimplementedApisRuntimeServiceServer) MailSend(context.Context, *MailSend
 }
 func (UnimplementedApisRuntimeServiceServer) Account(context.Context, *AccountRequest) (*AccountResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Account not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) Products(context.Context, *ProductsRequest) (*ProductsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Products not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) SignInStatus(context.Context, *SignInStatusRequest) (*SignInStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SignInStatus not implemented")
@@ -926,6 +944,24 @@ func _ApisRuntimeService_Account_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ApisRuntimeServiceServer).Account(ctx, req.(*AccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_Products_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProductsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).Products(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_Products_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).Products(ctx, req.(*ProductsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1550,6 +1586,10 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Account",
 			Handler:    _ApisRuntimeService_Account_Handler,
+		},
+		{
+			MethodName: "Products",
+			Handler:    _ApisRuntimeService_Products_Handler,
 		},
 		{
 			MethodName: "SignInStatus",

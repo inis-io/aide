@@ -742,6 +742,8 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.writeSuccessEnvelope(writer, apisCannedUsageData(filter))
 	case "/api/v1/apis/account":
 		this.writeSuccessEnvelope(writer, apisCannedAccountData())
+	case "/api/v1/apis/products":
+		this.writeSuccessEnvelope(writer, apisCannedProductsData())
 	case "/api/v1/apis/signin/status":
 		this.writeSuccessEnvelope(writer, apisCannedSignInStatusData())
 	case "/api/v1/apis/signin/check-in":
@@ -830,6 +832,49 @@ func apisExpectedAccountView() apis.AccountView {
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 		Avatar: "https://hub.example.com/storage/avatar/u1.png",
 	}
+}
+
+// apisCannedProductsData - 罐头 API 产品目录与定价（信封 data 本体；字段与 proto ProductsResponse /
+// 平台 RuntimeProductsResult 逐字对齐）
+func apisCannedProductsData() map[string]any {
+	return map[string]any{
+		"products": []map[string]any{
+			{
+				"productId": int64(15), "productNo": "APD-2026-000015",
+				"capability": "oauth-login", "name": "三方授权登录", "status": "on_sale",
+				"meterUnit": "call", "meteredPrice": int64(50),
+				"pointsDeduct": true, "pointsPrice": int64(5000),
+				"freeDailyQuota": int64(10), "freeMonthlyQuota": int64(0),
+				"trialQuota": int64(20), "cacheDiscount": int32(100),
+			},
+			{
+				"productId": int64(16), "productNo": "APD-2026-000016",
+				"capability": "llm-gateway", "name": "AI 大模型统一网关", "status": "draft",
+				"meterUnit": "token", "meteredPrice": int64(0),
+				"pointsDeduct": false, "pointsPrice": int64(0),
+				"freeDailyQuota": int64(0), "freeMonthlyQuota": int64(0),
+				"trialQuota": int64(0), "cacheDiscount": int32(100),
+			},
+		},
+	}
+}
+
+// apisExpectedProductsResult - 客户端应解析出的产品目录（与 apisCannedProductsData 同值）
+func apisExpectedProductsResult() apis.ProductsResult {
+	return apis.ProductsResult{Products: []apis.ProductPricing{
+		{
+			ProductId: 15, ProductNo: "APD-2026-000015", Capability: "oauth-login",
+			Name: "三方授权登录", Status: "on_sale", MeterUnit: "call", MeteredPrice: 50,
+			PointsDeduct: true, PointsPrice: 5000, FreeDailyQuota: 10, FreeMonthlyQuota: 0,
+			TrialQuota: 20, CacheDiscount: 100,
+		},
+		{
+			ProductId: 16, ProductNo: "APD-2026-000016", Capability: "llm-gateway",
+			Name: "AI 大模型统一网关", Status: "draft", MeterUnit: "token", MeteredPrice: 0,
+			PointsDeduct: false, PointsPrice: 0, FreeDailyQuota: 0, FreeMonthlyQuota: 0,
+			TrialQuota: 0, CacheDiscount: 100,
+		},
+	}}
 }
 
 // apisCannedSignInStatusData - 假平台签到状态（信封 data 本体；字段与 proto SignInStatusResponse /
@@ -1325,6 +1370,28 @@ func (this *apisFakeGRPCServer) Account(ctx context.Context, request *apisv1.Acc
 		Balance: 1234500, Frozen: 500, PointsBalance: 67890000, PointsFrozen: 0, Status: "normal",
 		Avatar: "https://hub.example.com/storage/avatar/u1.png",
 	}, nil
+}
+
+// Products - API 产品目录与定价自助查询：罐头目录原样返回（只读，无计量回执）
+func (this *apisFakeGRPCServer) Products(ctx context.Context, request *apisv1.ProductsRequest) (*apisv1.ProductsResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/products", apisv1.ApisRuntimeService_Products_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return &apisv1.ProductsResponse{Products: []*apisv1.ProductPricing{
+		{
+			ProductId: 15, ProductNo: "APD-2026-000015", Capability: "oauth-login",
+			Name: "三方授权登录", Status: "on_sale", MeterUnit: "call", MeteredPrice: 50,
+			PointsDeduct: true, PointsPrice: 5000, FreeDailyQuota: 10, FreeMonthlyQuota: 0,
+			TrialQuota: 20, CacheDiscount: 100,
+		},
+		{
+			ProductId: 16, ProductNo: "APD-2026-000016", Capability: "llm-gateway",
+			Name: "AI 大模型统一网关", Status: "draft", MeterUnit: "token", MeteredPrice: 0,
+			PointsDeduct: false, PointsPrice: 0, FreeDailyQuota: 0, FreeMonthlyQuota: 0,
+			TrialQuota: 0, CacheDiscount: 100,
+		},
+	}}, nil
 }
 
 // SignInStatus - 签到状态自助查询：罐头状态原样返回（只读，无计量回执）
@@ -1894,6 +1961,27 @@ func TestApisDualAccount(t *testing.T) {
 	})
 }
 
+// TestApisDualProducts - 双协议 Products：API 产品目录与定价字段跨协议一致 + 只读调用不下发调用级幂等键
+func TestApisDualProducts(t *testing.T) {
+
+	runApisDual(t, func(t *testing.T, fake *apisFake, client *Client) {
+		result, err := client.Apis.Products(t.Context())
+		if err != nil {
+			t.Fatalf("Products 失败: %v", err)
+		}
+		if want := apisExpectedProductsResult(); !reflect.DeepEqual(result, want) {
+			t.Fatalf("产品目录不符：%+v（期望 %+v）", result, want)
+		}
+		request := fake.lastRequest(t)
+		if request.method != http.MethodGet || request.path != "/api/v1/apis/products" {
+			t.Fatalf("请求路由不符：%+v", request)
+		}
+		if request.requestId != "" {
+			t.Fatalf("只读调用不应下发调用级幂等键：%+v", request)
+		}
+	})
+}
+
 // TestApisDualSignIn - 双协议每日签到：状态 GET 与签到 POST 都解析出与 HTTP 同形的 data
 // （不计量、无计量回执），且两者都不下发调用级幂等键——CheckIn 是刻意例外（服务端按
 // 自然日锚点强制幂等，SDK 不下发 X-Request-Id）
@@ -2234,6 +2322,9 @@ func TestApisDualNaturalExpiredAllowsProducts(t *testing.T) {
 		if _, err := client.Apis.Account(t.Context()); err != nil {
 			t.Fatalf("过期账户总览应放行: %v", err)
 		}
+		if _, err := client.Apis.Products(t.Context()); err != nil {
+			t.Fatalf("过期 API 产品目录应放行: %v", err)
+		}
 		if _, err := client.Apis.SignIn.Status(t.Context()); err != nil {
 			t.Fatalf("过期签到状态应放行: %v", err)
 		}
@@ -2258,7 +2349,7 @@ func TestApisDualNaturalExpiredAllowsProducts(t *testing.T) {
 		if _, err := client.Apis.Usage(t.Context(), apis.UsageQuery{}); err != nil {
 			t.Fatalf("过期 Usage 查询应放行: %v", err)
 		}
-		if got := len(fake.requestsSnapshot()); got != 9 {
+		if got := len(fake.requestsSnapshot()); got != 10 {
 			t.Fatalf("过期实例的 API 产品调用均应触达平台，实际请求 %d 次", got)
 		}
 	})

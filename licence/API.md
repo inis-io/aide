@@ -39,7 +39,7 @@ SDK 按职责拆为「根包 + 子包」，客户项目接入仍只需 import �
 | 回调接收与事件订阅 | `licence/callback` | `callback.NewCallbackHandler(CallbackOptions)`、`callback.NewEventSubscriber(client, CallbackOptions)` | 客户项目接收 webhook / 主动订阅平台事件 |
 | 配置定义校验引擎 | `licence/config` | `config.ValidateConfigDefinition` / `ValidateConfigValue` / `ParseConfigRuleSet` | SDK 本地预校验与 licen-hub backend 共享的唯一实现（纯引擎叶子包） |
 | 管理面客户端 | `licence/admin` | `admin.NewAdmin(AdminOptions)` → `*admin.AdminClient` | 商户运维系统 / CI 自动化（登录态接口，勿随交付项目分发） |
-| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage` 在根包，`IPLocate`/`Email`/`Holiday`/`Region`、9 个扩展能力与 `OAuth` 三方授权登录按子包挂载 `lic.Apis.<能力>.<方法>`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
+| API 商城 | `licence/apis` | 根包挂载 `client.Apis`（`*apis.Client`） | API 商城 typed 方法（`Invoke`/`Usage`/`Account`/`Products` 在根包，`IPLocate`/`Email`/`Holiday`/`Region`、9 个扩展能力与 `OAuth` 三方授权登录按子包挂载 `lic.Apis.<能力>.<方法>`，见 §7.4；面向 `core.Doer` 窄接口、不 import runtime，HTTP/gRPC 双协议随根 Client） |
 
 依赖方向（编译期保证无环）：根包为纯门面（doc.go + facade.go 别名镜像）→ `runtime` / `protocol`；`runtime` → `protocol` / `config` / `apis`；`admin` / `updater` / `callback` → `runtime` + `protocol`；`proto/licence/v1` 为共享契约包，`protocol` / `config` / `apis/core` 为叶子包。`apis` 根包 → `apis/core` + 能力子包（`apis/iplocate` / `apis/email`），能力子包 → `apis/core`，互不反向依赖。
 
@@ -407,6 +407,7 @@ licence/apis/
 ├── llm/       # LLM 网关独立轻客户端（不挂 lic.Apis：sk-key Bearer 认证，见 §7.5）
 ├── client.go  # 根 Client：挂载 IPLocate / Email / SignIn / Referral / Holiday / Region / OAuth 及 9 个扩展能力子资源 + 共享件 type alias re-export
 ├── invoke.go  # Invoke 通用兜底（跨能力，留根包）
+├── products.go # Products API 产品目录与定价（跨能力，留根包；只读无回执）
 └── usage.go   # Usage 用量对账（跨能力，留根包）
 ```
 
@@ -452,6 +453,7 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 | `Client.Invoke` | `func (this *Client) Invoke(ctx context.Context, input InvokeInput) (json.RawMessage, Receipt, error)` | 通用能力调用（`POST /api/v1/apis/invoke` / `ApisRuntimeService.Invoke`）；出参 JSON 返回（HTTP 原文直传 / gRPC 经 `google.protobuf.Struct` 重新序列化的等价 JSON，键序不保证一致），客户按 JSON 解析自解 |
 | `Client.Usage` | `func (this *Client) Usage(ctx context.Context, query UsageQuery) (UsagePage, error)` | 调用流水自助查询（`GET /api/v1/apis/usage` / `ApisRuntimeService.Usage`）；只读，不计量不收费，**无回执** |
 | `Client.Account` | `func (this *Client) Account(ctx context.Context) (AccountView, error)` | 账户总览自助查询（`GET /api/v1/apis/account` / `ApisRuntimeService.Account`）；只读，不计量不收费，**无回执**；身份由凭证推导（只能查自己），返回余额/积分与冻结、账户状态、账号头像 |
+| `Client.Products` | `func (this *Client) Products(ctx context.Context) (ProductsResult, error)` | API 产品目录与定价自助查询（`GET /api/v1/apis/products` / `ApisRuntimeService.Products`）；只读，不计量不收费，**无回执**；返回全部 API 产品的按量单价 `MeteredPrice`（万分/计量单位）、`PointsDeduct`、`PointsPrice`（万分之一积分/计量单位，开启积分抵扣时非 0）、免费额度与缓存折扣 |
 | `Client.IPLocate.Query` | `func (this *Resource) Query(ctx context.Context, ip string, requestId ...string) (iplocate.Result, Receipt, error)` | IP 归属地查询（`POST /api/v1/apis/ip-locate/query` / `ApisRuntimeService.IPLocate`）；能力/动作/计量数由服务端固定 |
 | `Client.Email.Send` | `func (this *Resource) Send(ctx context.Context, input email.Input, requestId ...string) (email.Result, Receipt, error)` | 邮件代发（`POST /api/v1/apis/mail-send/send` / `ApisRuntimeService.MailSend`）；按实际收件人数计量（每封计 1），全部成功才算交付 |
 | `Client.Holiday.Check` | `func (this *Resource) Check(ctx context.Context, date string, requestId ...string) (holiday.CheckResult, Receipt, error)` | 法定节假日单日判定（`POST /api/v1/apis/cn-holiday/check` / `ApisRuntimeService.HolidayCheck`）；每次计 1，缓存命中按产品折扣计费 |
@@ -488,7 +490,7 @@ type apis.Error struct {            // 业务拒绝（errors.As 断言；根包�
 `apis.Receipt = core.Receipt` 别名；`Asset` 为扣费资产 amount/points（空 = amount），`PointsAmount` 为积分轨实收积分、
 单位万分之一积分，amount 轨恒为 0——产品开启「允许积分抵扣」且积分充足时按量层优先扣积分，100 积分 = 1 元）、`iplocate.Result`（归属地 10 字段）、`email.Result`（sent/recipients/subject 3 字段）、
 `UsagePage{Records, Count, Page}` / `UsageRecord`（14 字段）、`AccountView{Balance, Frozen, PointsBalance, PointsFrozen, Status, Avatar}`
-（单位：Balance/Frozen 万分，PointsBalance/PointsFrozen 万分之一积分）、`Error` + `ErrNotActivated` + `ErrorCode*`（17 个业务码常量）
+（单位：Balance/Frozen 万分，PointsBalance/PointsFrozen 万分之一积分）、`ProductsResult{Products []ProductPricing}`（`ProductPricing` 含 `ProductId/ProductNo/Capability/Name/Status/MeterUnit/MeteredPrice/PointsDeduct/PointsPrice/FreeDailyQuota/FreeMonthlyQuota/TrialQuota/CacheDiscount`；MeteredPrice 万分/计量单位，PointsPrice 万分之一积分/计量单位）、`Error` + `ErrNotActivated` + `ErrorCode*`（17 个业务码常量）
 + `HTTPStatusByCode(code) int`（以上四者由 `apis` 根包 re-export，既有引用零改动）。
 
 语义要点：

@@ -53,6 +53,8 @@ service ApisRuntimeService {
   rpc MailSend(MailSendRequest) returns (MailSendResponse);
   // Account - 账户总览自助查询（只读；身份由凭证推导，只能查自己：余额/积分与冻结、账户状态）。
   rpc Account(AccountRequest) returns (AccountResponse);
+  // Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
+  rpc Products(ProductsRequest) returns (ProductsResponse);
   // SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
   rpc SignInStatus(SignInStatusRequest) returns (SignInStatusResponse);
   // SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -260,6 +262,31 @@ message AccountResponse {
   int64 points_frozen = 4;   // 积分预扣冻结（万分之一积分）
   string status = 5;         // 账户状态：normal / frozen（风控冻结，冻结后禁止消费）
   string avatar = 6;         // 账号头像完整 URL（空 = 未设置，客户端回落默认图标）
+}
+
+// ProductsRequest - API 产品目录与定价查询请求（消息体恒为空，身份由凭证推导）。
+message ProductsRequest {}
+
+// ProductPricing - 单个 API 产品的定价信息（与平台 apis_products 定价字段同源，白名单投影）。
+message ProductPricing {
+  int64 product_id = 1;          // 产品 ID
+  string product_no = 2;         // 产品编号
+  string capability = 3;         // 能力编码（如 ip-locate / oauth-login）
+  string name = 4;               // 产品名称
+  string status = 5;             // 产品状态：draft / on_sale / off_sale / archived
+  string meter_unit = 6;         // 计量单位：call / token
+  int64 metered_price = 7;       // 按量兜底单价（万分/计量单位；0 = 不提供按量计费）
+  bool points_deduct = 8;        // 是否允许积分抵扣（100 积分 = 1 元，优先扣积分，不足回落余额）
+  int64 points_price = 9;        // 按量积分单价（万分之一积分/计量单位；仅 points_deduct 且 metered_price>0 时非 0）
+  int64 free_daily_quota = 10;   // 每日免费额度（计量单位，0 = 无）
+  int64 free_monthly_quota = 11; // 每月免费额度（计量单位，0 = 无）
+  int64 trial_quota = 12;        // 一次性体验额度（计量单位，0 = 无）
+  int32 cache_discount = 13;     // 缓存命中折扣率（百分比，100 = 无折扣，0 = 缓存命中免费）
+}
+
+// ProductsResponse - API 产品目录与定价响应（只读查询无计量回执）。
+message ProductsResponse {
+  repeated ProductPricing products = 1; // API 产品定价列表（按 sort、id 升序）
 }
 
 // SignInStatusRequest - 签到状态入参（消息体恒为空，身份由凭证推导）。
