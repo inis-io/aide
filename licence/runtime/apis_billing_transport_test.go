@@ -45,11 +45,19 @@ func apisCannedUsageSummaryData(capability string) map[string]any {
 				"statDate": "2026-12-01", "quantity": int64(120), "amount": int64(3000),
 				"successCount": int64(115), "rejectCount": int64(4), "errorCount": int64(1),
 				"cacheHitQuantity": int64(70), "listAmount": int64(6000), "savedAmount": int64(3000),
+				"pointsAmount": int64(270000),
+				"capabilities": []map[string]any{
+					{"key": key, "quantity": int64(120), "amount": int64(3000), "pointsAmount": int64(270000)},
+				},
 			},
 			{
 				"statDate": "2026-12-02", "quantity": int64(80), "amount": int64(1500),
 				"successCount": int64(75), "rejectCount": int64(4), "errorCount": int64(1),
 				"cacheHitQuantity": int64(50), "listAmount": int64(4000), "savedAmount": int64(2500),
+				"pointsAmount": int64(180000),
+				"capabilities": []map[string]any{
+					{"key": key, "quantity": int64(80), "amount": int64(1500), "pointsAmount": int64(180000)},
+				},
 			},
 		},
 		"capabilities":  []map[string]any{{"key": key, "quantity": int64(200), "amount": int64(4500)}},
@@ -121,12 +129,14 @@ func apisCannedUsageSummaryProto(capability string) *apisv1.UsageSummaryResponse
 			{
 				StatDate: "2026-12-01", Quantity: 120, Amount: 3000,
 				SuccessCount: 115, RejectCount: 4, ErrorCount: 1,
-				CacheHitQuantity: 70, ListAmount: 6000, SavedAmount: 3000,
+				CacheHitQuantity: 70, ListAmount: 6000, SavedAmount: 3000, PointsAmount: 270000,
+				Capabilities: []*apisv1.UsageSummaryGroup{{Key: key, Quantity: 120, Amount: 3000, PointsAmount: 270000}},
 			},
 			{
 				StatDate: "2026-12-02", Quantity: 80, Amount: 1500,
 				SuccessCount: 75, RejectCount: 4, ErrorCount: 1,
-				CacheHitQuantity: 50, ListAmount: 4000, SavedAmount: 2500,
+				CacheHitQuantity: 50, ListAmount: 4000, SavedAmount: 2500, PointsAmount: 180000,
+				Capabilities: []*apisv1.UsageSummaryGroup{{Key: key, Quantity: 80, Amount: 1500, PointsAmount: 180000}},
 			},
 		},
 		Capabilities:  []*apisv1.UsageSummaryGroup{{Key: key, Quantity: 200, Amount: 4500}},
@@ -178,12 +188,14 @@ func apisExpectedUsageSummary(capability string) apis.UsageSummary {
 			{
 				StatDate: "2026-12-01", Quantity: 120, Amount: 3000,
 				SuccessCount: 115, RejectCount: 4, ErrorCount: 1,
-				CacheHitQuantity: 70, ListAmount: 6000, SavedAmount: 3000,
+				CacheHitQuantity: 70, ListAmount: 6000, SavedAmount: 3000, PointsAmount: 270000,
+				Capabilities: []apis.UsageSummaryGroup{{Key: key, Quantity: 120, Amount: 3000, PointsAmount: 270000}},
 			},
 			{
 				StatDate: "2026-12-02", Quantity: 80, Amount: 1500,
 				SuccessCount: 75, RejectCount: 4, ErrorCount: 1,
-				CacheHitQuantity: 50, ListAmount: 4000, SavedAmount: 2500,
+				CacheHitQuantity: 50, ListAmount: 4000, SavedAmount: 2500, PointsAmount: 180000,
+				Capabilities: []apis.UsageSummaryGroup{{Key: key, Quantity: 80, Amount: 1500, PointsAmount: 180000}},
 			},
 		},
 		Capabilities:  []apis.UsageSummaryGroup{{Key: key, Quantity: 200, Amount: 4500}},

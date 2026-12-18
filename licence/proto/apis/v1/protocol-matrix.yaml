@@ -52,7 +52,8 @@ runtime:
   # UsageSummary / Bills / BillTake（账单与用量汇总自助查询，2026-12）：只读路径（幂等列 read-only），
   # 不占闸门、不计量不收费；身份由凭证推导（只能查自己），客户端传入的 userId 由服务端覆盖。
   # UsageSummary 返回区间总量（含按量正价等值 listAmount、累计节省 savedAmount、积分实扣 pointsAmount）、
-  # 能力与计费模式分布、稠密日序列与今日实时条带；BillTake 查非本人账单统一模糊 NotFound（防编号爆破）。
+  # 能力与计费模式分布、稠密日序列（日行含当日积分实扣 pointsAmount 与当日按能力分布 capabilities）
+  # 与今日实时条带；BillTake 查非本人账单统一模糊 NotFound（防编号爆破）。
   - [Client.Apis.UsageSummary, GET, /api/v1/apis/usage/summary, licenhub.apis.v1.ApisRuntimeService/UsageSummary, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
   - [Client.Apis.Bills, GET, /api/v1/apis/bills, licenhub.apis.v1.ApisRuntimeService/Bills, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]
   - [Client.Apis.BillTake, GET, /api/v1/apis/bills/take, licenhub.apis.v1.ApisRuntimeService/BillTake, activation-sign-v1, "", apis, read, normal, read-only, "UNAUTHORIZED NOT_FOUND INVALID_ARGUMENT INTERNAL_ERROR", landed]

@@ -784,6 +784,8 @@ type ApisUsageRecord struct {
 	Asset string `json:"asset"`
 	// PointsAmount - 积分轨实收积分（积分记账单位；amount 轨为 0）
 	PointsAmount int64 `json:"pointsAmount"`
+	// ListAmount - 按量正价等值（万分，quantity × 产品按量正价，不折不免；0 = 无快照的旧数据）
+	ListAmount int64 `json:"listAmount"`
 	// Result - 结果（success/provider_error/rejected/settle_error）
 	Result string `json:"result"`
 	// UpstreamMs - 上游耗时（毫秒）
@@ -843,6 +845,10 @@ type ApisUsageDaily struct {
 	TotalQuantity int64 `json:"totalQuantity"`
 	// TotalAmount - 日总扣费（万分）
 	TotalAmount int64 `json:"totalAmount"`
+	// TotalListAmount - 日按量正价等值（万分，不折不免；0 = 无快照的旧数据）
+	TotalListAmount int64 `json:"totalListAmount"`
+	// TotalPointsAmount - 日积分实扣（积分记账单位；amount 轨为 0）
+	TotalPointsAmount int64 `json:"totalPointsAmount"`
 	// SuccessCount - 成功次数
 	SuccessCount int64 `json:"successCount"`
 	// RejectCount - 被拒次数（未过闸门）
@@ -895,6 +901,12 @@ type ApisUsageDailySummaryTotals struct {
 	Quantity int64 `json:"quantity"`
 	// Amount - 区间总金额（万分）
 	Amount int64 `json:"amount"`
+	// ListAmount - 区间按量正价等值（万分；旧数据无快照按 0 计）
+	ListAmount int64 `json:"listAmount"`
+	// SavedAmount - 累计节省（万分；max(0, ListAmount − Amount)，含缓存折扣与免费/订阅/体验额度抵扣价值）
+	SavedAmount int64 `json:"savedAmount"`
+	// PointsAmount - 区间积分实扣（积分记账单位）
+	PointsAmount int64 `json:"pointsAmount"`
 	// SuccessCount - 成功次数
 	SuccessCount int64 `json:"successCount"`
 	// RejectCount - 被拒次数
@@ -916,6 +928,12 @@ type ApisUsageDailySummaryDay struct {
 	Quantity int64 `json:"quantity"`
 	// Amount - 当日金额（万分）
 	Amount int64 `json:"amount"`
+	// ListAmount - 当日按量正价等值（万分）
+	ListAmount int64 `json:"listAmount"`
+	// SavedAmount - 当日节省（万分；max(0, ListAmount − Amount)）
+	SavedAmount int64 `json:"savedAmount"`
+	// PointsAmount - 当日积分实扣（积分记账单位；余额轨恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
 	// SuccessCount - 当日成功次数
 	SuccessCount int64 `json:"successCount"`
 	// RejectCount - 当日被拒次数
@@ -924,6 +942,8 @@ type ApisUsageDailySummaryDay struct {
 	ErrorCount int64 `json:"errorCount"`
 	// CacheHitQuantity - 当日缓存命中计量数（未命中 = Quantity − 本值）
 	CacheHitQuantity int64 `json:"cacheHitQuantity"`
+	// Capabilities - 当日按能力分布（排序口径同区间能力分布；零值日为 null）
+	Capabilities []ApisUsageDailySummaryGroup `json:"capabilities"`
 }
 
 // ApisUsageDailySummaryGroup - 看板分组分布（平台 service/apis.UsageDailySummaryGroup）
@@ -935,6 +955,8 @@ type ApisUsageDailySummaryGroup struct {
 	Quantity int64 `json:"quantity"`
 	// Amount - 分组金额（万分）
 	Amount int64 `json:"amount"`
+	// PointsAmount - 分组积分实扣（积分记账单位；余额轨与实时条带恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
 }
 
 // ApisUsageDailySummary - 用量看板汇总（平台 service/apis.UsageDailySummary）

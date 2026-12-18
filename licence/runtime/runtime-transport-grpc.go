@@ -2252,11 +2252,17 @@ func apisUsageSummaryData(response *apisv1.UsageSummaryResponse) map[string]any 
 	}
 	days := make([]map[string]any, 0, len(response.GetDays()))
 	for _, day := range response.GetDays() {
+		// 当日能力分布保持 nil 语义（HTTP 侧零值日为 JSON null，解码后同为 nil，跨协议逐字段一致）
+		var dayCaps []map[string]any
+		if day.GetCapabilities() != nil {
+			dayCaps = apisUsageSummaryGroupsData(day.GetCapabilities())
+		}
 		days = append(days, map[string]any{
 			"statDate": day.GetStatDate(), "quantity": day.GetQuantity(), "amount": day.GetAmount(),
 			"successCount": day.GetSuccessCount(), "rejectCount": day.GetRejectCount(),
 			"errorCount": day.GetErrorCount(), "cacheHitQuantity": day.GetCacheHitQuantity(),
 			"listAmount": day.GetListAmount(), "savedAmount": day.GetSavedAmount(),
+			"pointsAmount": day.GetPointsAmount(), "capabilities": dayCaps,
 		})
 	}
 	return map[string]any{

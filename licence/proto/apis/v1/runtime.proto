@@ -265,6 +265,8 @@ message UsageSummaryDay {
   int64 cache_hit_quantity = 7;   // 当日缓存命中计量数（未命中 = quantity − 本值）
   int64 list_amount = 8;          // 当日按量正价等值（万分）
   int64 saved_amount = 9;         // 当日节省（万分；max(0, list_amount - amount)）
+  int64 points_amount = 10;       // 当日积分实扣（积分记账单位，10000 = 1 积分；余额轨恒为 0）
+  repeated UsageSummaryGroup capabilities = 11;  // 当日按能力分布（排序口径同区间能力分布；零值日为空）
 }
 
 // UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。

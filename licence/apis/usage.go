@@ -212,6 +212,10 @@ type UsageSummaryDay struct {
 	ListAmount int64 `json:"listAmount"`
 	// SavedAmount - 当日节省（万分；max(0, ListAmount − Amount)）
 	SavedAmount int64 `json:"savedAmount"`
+	// PointsAmount - 当日积分实扣（积分记账单位，10000 = 1 积分；余额轨恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
+	// Capabilities - 当日按能力分布（排序口径同区间能力分布；零值日为空）
+	Capabilities []UsageSummaryGroup `json:"capabilities"`
 }
 
 // UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。

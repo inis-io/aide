@@ -1019,6 +1019,8 @@ type UsageSummaryDay struct {
 	CacheHitQuantity int64                  `protobuf:"varint,7,opt,name=cache_hit_quantity,json=cacheHitQuantity,proto3" json:"cache_hit_quantity,omitempty"` // 当日缓存命中计量数（未命中 = quantity − 本值）
 	ListAmount       int64                  `protobuf:"varint,8,opt,name=list_amount,json=listAmount,proto3" json:"list_amount,omitempty"`                     // 当日按量正价等值（万分）
 	SavedAmount      int64                  `protobuf:"varint,9,opt,name=saved_amount,json=savedAmount,proto3" json:"saved_amount,omitempty"`                  // 当日节省（万分；max(0, list_amount - amount)）
+	PointsAmount     int64                  `protobuf:"varint,10,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`              // 当日积分实扣（积分记账单位，10000 = 1 积分；余额轨恒为 0）
+	Capabilities     []*UsageSummaryGroup   `protobuf:"bytes,11,rep,name=capabilities,proto3" json:"capabilities,omitempty"`                                   // 当日按能力分布（排序口径同区间能力分布；零值日为空）
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1114,6 +1116,20 @@ func (x *UsageSummaryDay) GetSavedAmount() int64 {
 		return x.SavedAmount
 	}
 	return 0
+}
+
+func (x *UsageSummaryDay) GetPointsAmount() int64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetCapabilities() []*UsageSummaryGroup {
+	if x != nil {
+		return x.Capabilities
+	}
+	return nil
 }
 
 // UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。
@@ -9540,7 +9556,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"listAmount\x12!\n" +
 	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\x12#\n" +
 	"\rpoints_amount\x18\n" +
-	" \x01(\x03R\fpointsAmount\"\xbd\x02\n" +
+	" \x01(\x03R\fpointsAmount\"\xab\x03\n" +
 	"\x0fUsageSummaryDay\x12\x1b\n" +
 	"\tstat_date\x18\x01 \x01(\tR\bstatDate\x12\x1a\n" +
 	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x16\n" +
@@ -9552,7 +9568,10 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x12cache_hit_quantity\x18\a \x01(\x03R\x10cacheHitQuantity\x12\x1f\n" +
 	"\vlist_amount\x18\b \x01(\x03R\n" +
 	"listAmount\x12!\n" +
-	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\"~\n" +
+	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\x12#\n" +
+	"\rpoints_amount\x18\n" +
+	" \x01(\x03R\fpointsAmount\x12G\n" +
+	"\fcapabilities\x18\v \x03(\v2#.licenhub.apis.v1.UsageSummaryGroupR\fcapabilities\"~\n" +
 	"\x11UsageSummaryGroup\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
 	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x16\n" +
@@ -10394,201 +10413,202 @@ var file_apis_v1_runtime_proto_depIdxs = []int32{
 	3,   // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,   // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	8,   // 5: licenhub.apis.v1.UsageResponse.records:type_name -> licenhub.apis.v1.UsageRecord
-	10,  // 6: licenhub.apis.v1.UsageSummaryResponse.totals:type_name -> licenhub.apis.v1.UsageSummaryTotals
-	11,  // 7: licenhub.apis.v1.UsageSummaryResponse.days:type_name -> licenhub.apis.v1.UsageSummaryDay
-	12,  // 8: licenhub.apis.v1.UsageSummaryResponse.capabilities:type_name -> licenhub.apis.v1.UsageSummaryGroup
-	12,  // 9: licenhub.apis.v1.UsageSummaryResponse.charge_modes:type_name -> licenhub.apis.v1.UsageSummaryGroup
-	12,  // 10: licenhub.apis.v1.UsageSummaryResponse.today_realtime:type_name -> licenhub.apis.v1.UsageSummaryGroup
-	15,  // 11: licenhub.apis.v1.BillsResponse.records:type_name -> licenhub.apis.v1.Bill
-	15,  // 12: licenhub.apis.v1.BillTakeResponse.bill:type_name -> licenhub.apis.v1.Bill
-	20,  // 13: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
-	5,   // 14: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	25,  // 15: licenhub.apis.v1.ProductsResponse.products:type_name -> licenhub.apis.v1.ProductPricing
-	28,  // 16: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
-	39,  // 17: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
-	36,  // 18: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
-	37,  // 19: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
-	38,  // 20: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
-	45,  // 21: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
-	46,  // 22: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	40,  // 23: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
-	43,  // 24: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
-	45,  // 25: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
-	47,  // 26: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
-	41,  // 27: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
-	42,  // 28: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
-	42,  // 29: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
-	42,  // 30: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
-	44,  // 31: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	44,  // 32: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	44,  // 33: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	46,  // 34: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	51,  // 35: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
-	5,   // 36: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	54,  // 37: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
-	54,  // 38: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
-	55,  // 39: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
-	5,   // 40: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	58,  // 41: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
-	58,  // 42: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
-	59,  // 43: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
-	5,   // 44: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	58,  // 45: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
-	58,  // 46: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
-	62,  // 47: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
-	5,   // 48: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	58,  // 49: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
-	65,  // 50: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
-	5,   // 51: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	68,  // 52: licenhub.apis.v1.WorkdayCheckResponse.result:type_name -> licenhub.apis.v1.WorkdayCheckResult
-	5,   // 53: licenhub.apis.v1.WorkdayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	71,  // 54: licenhub.apis.v1.WorkdayNextResponse.result:type_name -> licenhub.apis.v1.WorkdayNextResult
-	5,   // 55: licenhub.apis.v1.WorkdayNextResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	74,  // 56: licenhub.apis.v1.WorkdayAddResponse.result:type_name -> licenhub.apis.v1.WorkdayAddResult
-	5,   // 57: licenhub.apis.v1.WorkdayAddResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	77,  // 58: licenhub.apis.v1.WorkdayDiffResponse.result:type_name -> licenhub.apis.v1.WorkdayDiffResult
-	5,   // 59: licenhub.apis.v1.WorkdayDiffResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	80,  // 60: licenhub.apis.v1.USCCValidateResponse.result:type_name -> licenhub.apis.v1.USCCValidateResult
-	5,   // 61: licenhub.apis.v1.USCCValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	83,  // 62: licenhub.apis.v1.USCCParseResponse.result:type_name -> licenhub.apis.v1.USCCParseResult
-	5,   // 63: licenhub.apis.v1.USCCParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	86,  // 64: licenhub.apis.v1.IDCardValidateResponse.result:type_name -> licenhub.apis.v1.IDCardValidateResult
-	5,   // 65: licenhub.apis.v1.IDCardValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	89,  // 66: licenhub.apis.v1.IDCardParseResponse.result:type_name -> licenhub.apis.v1.IDCardParseResult
-	5,   // 67: licenhub.apis.v1.IDCardParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	92,  // 68: licenhub.apis.v1.PostcodeLookupResult.regions:type_name -> licenhub.apis.v1.PostcodeEntry
-	93,  // 69: licenhub.apis.v1.PostcodeLookupResponse.result:type_name -> licenhub.apis.v1.PostcodeLookupResult
-	5,   // 70: licenhub.apis.v1.PostcodeLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	92,  // 71: licenhub.apis.v1.PostcodeAdcodeResponse.result:type_name -> licenhub.apis.v1.PostcodeEntry
-	5,   // 72: licenhub.apis.v1.PostcodeAdcodeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	92,  // 73: licenhub.apis.v1.PostcodeSearchResult.entries:type_name -> licenhub.apis.v1.PostcodeEntry
-	98,  // 74: licenhub.apis.v1.PostcodeSearchResponse.result:type_name -> licenhub.apis.v1.PostcodeSearchResult
-	5,   // 75: licenhub.apis.v1.PostcodeSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	101, // 76: licenhub.apis.v1.LunarConvertResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
-	102, // 77: licenhub.apis.v1.LunarConvertResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
-	103, // 78: licenhub.apis.v1.LunarConvertResponse.result:type_name -> licenhub.apis.v1.LunarConvertResult
-	5,   // 79: licenhub.apis.v1.LunarConvertResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	101, // 80: licenhub.apis.v1.LunarDayResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
-	102, // 81: licenhub.apis.v1.LunarDayResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
-	106, // 82: licenhub.apis.v1.LunarDayResponse.result:type_name -> licenhub.apis.v1.LunarDayResult
-	5,   // 83: licenhub.apis.v1.LunarDayResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	109, // 84: licenhub.apis.v1.LunarTermsResult.terms:type_name -> licenhub.apis.v1.LunarSolarTerm
-	110, // 85: licenhub.apis.v1.LunarTermsResponse.result:type_name -> licenhub.apis.v1.LunarTermsResult
-	5,   // 86: licenhub.apis.v1.LunarTermsResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	113, // 87: licenhub.apis.v1.CountryLookupResponse.result:type_name -> licenhub.apis.v1.CountryInfo
-	5,   // 88: licenhub.apis.v1.CountryLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	113, // 89: licenhub.apis.v1.CountrySearchResult.countries:type_name -> licenhub.apis.v1.CountryInfo
-	116, // 90: licenhub.apis.v1.CountrySearchResponse.result:type_name -> licenhub.apis.v1.CountrySearchResult
-	5,   // 91: licenhub.apis.v1.CountrySearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	113, // 92: licenhub.apis.v1.CountryListResult.countries:type_name -> licenhub.apis.v1.CountryInfo
-	119, // 93: licenhub.apis.v1.CountryListResponse.result:type_name -> licenhub.apis.v1.CountryListResult
-	5,   // 94: licenhub.apis.v1.CountryListResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	122, // 95: licenhub.apis.v1.PhoneLookupResponse.result:type_name -> licenhub.apis.v1.PhoneLookupResult
-	5,   // 96: licenhub.apis.v1.PhoneLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	125, // 97: licenhub.apis.v1.SiteCheckResult.tls:type_name -> licenhub.apis.v1.SiteTLSInfo
-	126, // 98: licenhub.apis.v1.SiteCheckResponse.result:type_name -> licenhub.apis.v1.SiteCheckResult
-	5,   // 99: licenhub.apis.v1.SiteCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	129, // 100: licenhub.apis.v1.UAParseResult.browser:type_name -> licenhub.apis.v1.UABrowserInfo
-	130, // 101: licenhub.apis.v1.UAParseResult.os:type_name -> licenhub.apis.v1.UAOSInfo
-	131, // 102: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
-	132, // 103: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
-	5,   // 104: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	135, // 105: licenhub.apis.v1.OAuthProvidersResult.providers:type_name -> licenhub.apis.v1.OAuthProviderInfo
-	136, // 106: licenhub.apis.v1.OAuthProvidersResponse.result:type_name -> licenhub.apis.v1.OAuthProvidersResult
-	5,   // 107: licenhub.apis.v1.OAuthProvidersResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	139, // 108: licenhub.apis.v1.OAuthAuthorizeResponse.result:type_name -> licenhub.apis.v1.OAuthAuthorizeResult
-	5,   // 109: licenhub.apis.v1.OAuthAuthorizeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	142, // 110: licenhub.apis.v1.OAuthExchangeResponse.result:type_name -> licenhub.apis.v1.OAuthProfile
-	5,   // 111: licenhub.apis.v1.OAuthExchangeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	0,   // 112: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,   // 113: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,   // 114: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	19,  // 115: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	22,  // 116: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	24,  // 117: licenhub.apis.v1.ApisRuntimeService.Products:input_type -> licenhub.apis.v1.ProductsRequest
-	9,   // 118: licenhub.apis.v1.ApisRuntimeService.UsageSummary:input_type -> licenhub.apis.v1.UsageSummaryRequest
-	14,  // 119: licenhub.apis.v1.ApisRuntimeService.Bills:input_type -> licenhub.apis.v1.BillsRequest
-	17,  // 120: licenhub.apis.v1.ApisRuntimeService.BillTake:input_type -> licenhub.apis.v1.BillTakeRequest
-	27,  // 121: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	30,  // 122: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	32,  // 123: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	34,  // 124: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	48,  // 125: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	50,  // 126: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
-	53,  // 127: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
-	57,  // 128: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
-	61,  // 129: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
-	64,  // 130: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
-	67,  // 131: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
-	70,  // 132: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
-	73,  // 133: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
-	76,  // 134: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
-	79,  // 135: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
-	82,  // 136: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
-	85,  // 137: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
-	88,  // 138: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
-	91,  // 139: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
-	95,  // 140: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
-	97,  // 141: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
-	100, // 142: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
-	105, // 143: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
-	108, // 144: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
-	112, // 145: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
-	115, // 146: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
-	118, // 147: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
-	121, // 148: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
-	124, // 149: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
-	128, // 150: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
-	134, // 151: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:input_type -> licenhub.apis.v1.OAuthProvidersRequest
-	138, // 152: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:input_type -> licenhub.apis.v1.OAuthAuthorizeRequest
-	141, // 153: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:input_type -> licenhub.apis.v1.OAuthExchangeRequest
-	1,   // 154: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,   // 155: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,   // 156: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	21,  // 157: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	23,  // 158: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	26,  // 159: licenhub.apis.v1.ApisRuntimeService.Products:output_type -> licenhub.apis.v1.ProductsResponse
-	13,  // 160: licenhub.apis.v1.ApisRuntimeService.UsageSummary:output_type -> licenhub.apis.v1.UsageSummaryResponse
-	16,  // 161: licenhub.apis.v1.ApisRuntimeService.Bills:output_type -> licenhub.apis.v1.BillsResponse
-	18,  // 162: licenhub.apis.v1.ApisRuntimeService.BillTake:output_type -> licenhub.apis.v1.BillTakeResponse
-	29,  // 163: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	31,  // 164: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	33,  // 165: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	35,  // 166: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	49,  // 167: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	52,  // 168: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
-	56,  // 169: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
-	60,  // 170: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
-	63,  // 171: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
-	66,  // 172: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
-	69,  // 173: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
-	72,  // 174: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
-	75,  // 175: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
-	78,  // 176: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
-	81,  // 177: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
-	84,  // 178: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
-	87,  // 179: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
-	90,  // 180: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
-	94,  // 181: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
-	96,  // 182: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
-	99,  // 183: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
-	104, // 184: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
-	107, // 185: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
-	111, // 186: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
-	114, // 187: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
-	117, // 188: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
-	120, // 189: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
-	123, // 190: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
-	127, // 191: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
-	133, // 192: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
-	137, // 193: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:output_type -> licenhub.apis.v1.OAuthProvidersResponse
-	140, // 194: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:output_type -> licenhub.apis.v1.OAuthAuthorizeResponse
-	143, // 195: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:output_type -> licenhub.apis.v1.OAuthExchangeResponse
-	154, // [154:196] is the sub-list for method output_type
-	112, // [112:154] is the sub-list for method input_type
-	112, // [112:112] is the sub-list for extension type_name
-	112, // [112:112] is the sub-list for extension extendee
-	0,   // [0:112] is the sub-list for field type_name
+	12,  // 6: licenhub.apis.v1.UsageSummaryDay.capabilities:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	10,  // 7: licenhub.apis.v1.UsageSummaryResponse.totals:type_name -> licenhub.apis.v1.UsageSummaryTotals
+	11,  // 8: licenhub.apis.v1.UsageSummaryResponse.days:type_name -> licenhub.apis.v1.UsageSummaryDay
+	12,  // 9: licenhub.apis.v1.UsageSummaryResponse.capabilities:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	12,  // 10: licenhub.apis.v1.UsageSummaryResponse.charge_modes:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	12,  // 11: licenhub.apis.v1.UsageSummaryResponse.today_realtime:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	15,  // 12: licenhub.apis.v1.BillsResponse.records:type_name -> licenhub.apis.v1.Bill
+	15,  // 13: licenhub.apis.v1.BillTakeResponse.bill:type_name -> licenhub.apis.v1.Bill
+	20,  // 14: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
+	5,   // 15: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	25,  // 16: licenhub.apis.v1.ProductsResponse.products:type_name -> licenhub.apis.v1.ProductPricing
+	28,  // 17: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
+	39,  // 18: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
+	36,  // 19: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
+	37,  // 20: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
+	38,  // 21: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
+	45,  // 22: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
+	46,  // 23: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	40,  // 24: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
+	43,  // 25: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
+	45,  // 26: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
+	47,  // 27: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
+	41,  // 28: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
+	42,  // 29: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
+	42,  // 30: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
+	42,  // 31: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
+	44,  // 32: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	44,  // 33: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	44,  // 34: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	46,  // 35: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	51,  // 36: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
+	5,   // 37: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	54,  // 38: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
+	54,  // 39: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
+	55,  // 40: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
+	5,   // 41: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 42: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
+	58,  // 43: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
+	59,  // 44: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
+	5,   // 45: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 46: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
+	58,  // 47: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
+	62,  // 48: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
+	5,   // 49: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 50: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
+	65,  // 51: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
+	5,   // 52: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	68,  // 53: licenhub.apis.v1.WorkdayCheckResponse.result:type_name -> licenhub.apis.v1.WorkdayCheckResult
+	5,   // 54: licenhub.apis.v1.WorkdayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	71,  // 55: licenhub.apis.v1.WorkdayNextResponse.result:type_name -> licenhub.apis.v1.WorkdayNextResult
+	5,   // 56: licenhub.apis.v1.WorkdayNextResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	74,  // 57: licenhub.apis.v1.WorkdayAddResponse.result:type_name -> licenhub.apis.v1.WorkdayAddResult
+	5,   // 58: licenhub.apis.v1.WorkdayAddResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	77,  // 59: licenhub.apis.v1.WorkdayDiffResponse.result:type_name -> licenhub.apis.v1.WorkdayDiffResult
+	5,   // 60: licenhub.apis.v1.WorkdayDiffResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	80,  // 61: licenhub.apis.v1.USCCValidateResponse.result:type_name -> licenhub.apis.v1.USCCValidateResult
+	5,   // 62: licenhub.apis.v1.USCCValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	83,  // 63: licenhub.apis.v1.USCCParseResponse.result:type_name -> licenhub.apis.v1.USCCParseResult
+	5,   // 64: licenhub.apis.v1.USCCParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	86,  // 65: licenhub.apis.v1.IDCardValidateResponse.result:type_name -> licenhub.apis.v1.IDCardValidateResult
+	5,   // 66: licenhub.apis.v1.IDCardValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	89,  // 67: licenhub.apis.v1.IDCardParseResponse.result:type_name -> licenhub.apis.v1.IDCardParseResult
+	5,   // 68: licenhub.apis.v1.IDCardParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 69: licenhub.apis.v1.PostcodeLookupResult.regions:type_name -> licenhub.apis.v1.PostcodeEntry
+	93,  // 70: licenhub.apis.v1.PostcodeLookupResponse.result:type_name -> licenhub.apis.v1.PostcodeLookupResult
+	5,   // 71: licenhub.apis.v1.PostcodeLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 72: licenhub.apis.v1.PostcodeAdcodeResponse.result:type_name -> licenhub.apis.v1.PostcodeEntry
+	5,   // 73: licenhub.apis.v1.PostcodeAdcodeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 74: licenhub.apis.v1.PostcodeSearchResult.entries:type_name -> licenhub.apis.v1.PostcodeEntry
+	98,  // 75: licenhub.apis.v1.PostcodeSearchResponse.result:type_name -> licenhub.apis.v1.PostcodeSearchResult
+	5,   // 76: licenhub.apis.v1.PostcodeSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	101, // 77: licenhub.apis.v1.LunarConvertResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	102, // 78: licenhub.apis.v1.LunarConvertResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	103, // 79: licenhub.apis.v1.LunarConvertResponse.result:type_name -> licenhub.apis.v1.LunarConvertResult
+	5,   // 80: licenhub.apis.v1.LunarConvertResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	101, // 81: licenhub.apis.v1.LunarDayResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	102, // 82: licenhub.apis.v1.LunarDayResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	106, // 83: licenhub.apis.v1.LunarDayResponse.result:type_name -> licenhub.apis.v1.LunarDayResult
+	5,   // 84: licenhub.apis.v1.LunarDayResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	109, // 85: licenhub.apis.v1.LunarTermsResult.terms:type_name -> licenhub.apis.v1.LunarSolarTerm
+	110, // 86: licenhub.apis.v1.LunarTermsResponse.result:type_name -> licenhub.apis.v1.LunarTermsResult
+	5,   // 87: licenhub.apis.v1.LunarTermsResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 88: licenhub.apis.v1.CountryLookupResponse.result:type_name -> licenhub.apis.v1.CountryInfo
+	5,   // 89: licenhub.apis.v1.CountryLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 90: licenhub.apis.v1.CountrySearchResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	116, // 91: licenhub.apis.v1.CountrySearchResponse.result:type_name -> licenhub.apis.v1.CountrySearchResult
+	5,   // 92: licenhub.apis.v1.CountrySearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 93: licenhub.apis.v1.CountryListResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	119, // 94: licenhub.apis.v1.CountryListResponse.result:type_name -> licenhub.apis.v1.CountryListResult
+	5,   // 95: licenhub.apis.v1.CountryListResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	122, // 96: licenhub.apis.v1.PhoneLookupResponse.result:type_name -> licenhub.apis.v1.PhoneLookupResult
+	5,   // 97: licenhub.apis.v1.PhoneLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	125, // 98: licenhub.apis.v1.SiteCheckResult.tls:type_name -> licenhub.apis.v1.SiteTLSInfo
+	126, // 99: licenhub.apis.v1.SiteCheckResponse.result:type_name -> licenhub.apis.v1.SiteCheckResult
+	5,   // 100: licenhub.apis.v1.SiteCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	129, // 101: licenhub.apis.v1.UAParseResult.browser:type_name -> licenhub.apis.v1.UABrowserInfo
+	130, // 102: licenhub.apis.v1.UAParseResult.os:type_name -> licenhub.apis.v1.UAOSInfo
+	131, // 103: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
+	132, // 104: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
+	5,   // 105: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	135, // 106: licenhub.apis.v1.OAuthProvidersResult.providers:type_name -> licenhub.apis.v1.OAuthProviderInfo
+	136, // 107: licenhub.apis.v1.OAuthProvidersResponse.result:type_name -> licenhub.apis.v1.OAuthProvidersResult
+	5,   // 108: licenhub.apis.v1.OAuthProvidersResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	139, // 109: licenhub.apis.v1.OAuthAuthorizeResponse.result:type_name -> licenhub.apis.v1.OAuthAuthorizeResult
+	5,   // 110: licenhub.apis.v1.OAuthAuthorizeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	142, // 111: licenhub.apis.v1.OAuthExchangeResponse.result:type_name -> licenhub.apis.v1.OAuthProfile
+	5,   // 112: licenhub.apis.v1.OAuthExchangeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,   // 113: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,   // 114: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,   // 115: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	19,  // 116: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	22,  // 117: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	24,  // 118: licenhub.apis.v1.ApisRuntimeService.Products:input_type -> licenhub.apis.v1.ProductsRequest
+	9,   // 119: licenhub.apis.v1.ApisRuntimeService.UsageSummary:input_type -> licenhub.apis.v1.UsageSummaryRequest
+	14,  // 120: licenhub.apis.v1.ApisRuntimeService.Bills:input_type -> licenhub.apis.v1.BillsRequest
+	17,  // 121: licenhub.apis.v1.ApisRuntimeService.BillTake:input_type -> licenhub.apis.v1.BillTakeRequest
+	27,  // 122: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	30,  // 123: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	32,  // 124: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	34,  // 125: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	48,  // 126: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	50,  // 127: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	53,  // 128: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	57,  // 129: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
+	61,  // 130: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
+	64,  // 131: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
+	67,  // 132: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
+	70,  // 133: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
+	73,  // 134: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
+	76,  // 135: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
+	79,  // 136: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
+	82,  // 137: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
+	85,  // 138: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
+	88,  // 139: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
+	91,  // 140: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
+	95,  // 141: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
+	97,  // 142: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
+	100, // 143: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
+	105, // 144: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
+	108, // 145: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
+	112, // 146: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
+	115, // 147: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
+	118, // 148: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
+	121, // 149: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
+	124, // 150: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
+	128, // 151: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
+	134, // 152: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:input_type -> licenhub.apis.v1.OAuthProvidersRequest
+	138, // 153: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:input_type -> licenhub.apis.v1.OAuthAuthorizeRequest
+	141, // 154: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:input_type -> licenhub.apis.v1.OAuthExchangeRequest
+	1,   // 155: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,   // 156: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,   // 157: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	21,  // 158: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	23,  // 159: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	26,  // 160: licenhub.apis.v1.ApisRuntimeService.Products:output_type -> licenhub.apis.v1.ProductsResponse
+	13,  // 161: licenhub.apis.v1.ApisRuntimeService.UsageSummary:output_type -> licenhub.apis.v1.UsageSummaryResponse
+	16,  // 162: licenhub.apis.v1.ApisRuntimeService.Bills:output_type -> licenhub.apis.v1.BillsResponse
+	18,  // 163: licenhub.apis.v1.ApisRuntimeService.BillTake:output_type -> licenhub.apis.v1.BillTakeResponse
+	29,  // 164: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	31,  // 165: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	33,  // 166: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	35,  // 167: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	49,  // 168: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	52,  // 169: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	56,  // 170: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	60,  // 171: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
+	63,  // 172: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
+	66,  // 173: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
+	69,  // 174: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
+	72,  // 175: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
+	75,  // 176: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
+	78,  // 177: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
+	81,  // 178: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
+	84,  // 179: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
+	87,  // 180: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
+	90,  // 181: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
+	94,  // 182: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
+	96,  // 183: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
+	99,  // 184: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
+	104, // 185: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
+	107, // 186: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
+	111, // 187: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
+	114, // 188: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
+	117, // 189: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
+	120, // 190: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
+	123, // 191: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
+	127, // 192: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
+	133, // 193: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
+	137, // 194: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:output_type -> licenhub.apis.v1.OAuthProvidersResponse
+	140, // 195: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:output_type -> licenhub.apis.v1.OAuthAuthorizeResponse
+	143, // 196: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:output_type -> licenhub.apis.v1.OAuthExchangeResponse
+	155, // [155:197] is the sub-list for method output_type
+	113, // [113:155] is the sub-list for method input_type
+	113, // [113:113] is the sub-list for extension type_name
+	113, // [113:113] is the sub-list for extension extendee
+	0,   // [0:113] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
