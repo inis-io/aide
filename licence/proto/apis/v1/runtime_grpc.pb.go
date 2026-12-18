@@ -25,6 +25,9 @@ const (
 	ApisRuntimeService_MailSend_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/MailSend"
 	ApisRuntimeService_Account_FullMethodName            = "/licenhub.apis.v1.ApisRuntimeService/Account"
 	ApisRuntimeService_Products_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/Products"
+	ApisRuntimeService_UsageSummary_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/UsageSummary"
+	ApisRuntimeService_Bills_FullMethodName              = "/licenhub.apis.v1.ApisRuntimeService/Bills"
+	ApisRuntimeService_BillTake_FullMethodName           = "/licenhub.apis.v1.ApisRuntimeService/BillTake"
 	ApisRuntimeService_SignInStatus_FullMethodName       = "/licenhub.apis.v1.ApisRuntimeService/SignInStatus"
 	ApisRuntimeService_SignInCheckIn_FullMethodName      = "/licenhub.apis.v1.ApisRuntimeService/SignInCheckIn"
 	ApisRuntimeService_ReferralOverview_FullMethodName   = "/licenhub.apis.v1.ApisRuntimeService/ReferralOverview"
@@ -113,6 +116,13 @@ type ApisRuntimeServiceClient interface {
 	Account(ctx context.Context, in *AccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
 	// Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
 	Products(ctx context.Context, in *ProductsRequest, opts ...grpc.CallOption) (*ProductsResponse, error)
+	// UsageSummary - 用量汇总自助查询（只读；身份由凭证推导只能查自己）。
+	// 返回区间总量（次数/计量/缓存命中/原价/实收/节省/积分实扣）、能力与计费模式分布、稠密日序列与今日实时条带。
+	UsageSummary(ctx context.Context, in *UsageSummaryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error)
+	// Bills - 账单分页自助查询（只读；身份由凭证推导只能查自己）。
+	Bills(ctx context.Context, in *BillsRequest, opts ...grpc.CallOption) (*BillsResponse, error)
+	// BillTake - 账单详情自助查询（只读；按 id 取本人账单，非本人统一模糊 NotFound）。
+	BillTake(ctx context.Context, in *BillTakeRequest, opts ...grpc.CallOption) (*BillTakeResponse, error)
 	// SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
 	SignInStatus(ctx context.Context, in *SignInStatusRequest, opts ...grpc.CallOption) (*SignInStatusResponse, error)
 	// SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -249,6 +259,36 @@ func (c *apisRuntimeServiceClient) Products(ctx context.Context, in *ProductsReq
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ProductsResponse)
 	err := c.cc.Invoke(ctx, ApisRuntimeService_Products_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) UsageSummary(ctx context.Context, in *UsageSummaryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UsageSummaryResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_UsageSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) Bills(ctx context.Context, in *BillsRequest, opts ...grpc.CallOption) (*BillsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BillsResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_Bills_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *apisRuntimeServiceClient) BillTake(ctx context.Context, in *BillTakeRequest, opts ...grpc.CallOption) (*BillTakeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BillTakeResponse)
+	err := c.cc.Invoke(ctx, ApisRuntimeService_BillTake_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -638,6 +678,13 @@ type ApisRuntimeServiceServer interface {
 	Account(context.Context, *AccountRequest) (*AccountResponse, error)
 	// Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
 	Products(context.Context, *ProductsRequest) (*ProductsResponse, error)
+	// UsageSummary - 用量汇总自助查询（只读；身份由凭证推导只能查自己）。
+	// 返回区间总量（次数/计量/缓存命中/原价/实收/节省/积分实扣）、能力与计费模式分布、稠密日序列与今日实时条带。
+	UsageSummary(context.Context, *UsageSummaryRequest) (*UsageSummaryResponse, error)
+	// Bills - 账单分页自助查询（只读；身份由凭证推导只能查自己）。
+	Bills(context.Context, *BillsRequest) (*BillsResponse, error)
+	// BillTake - 账单详情自助查询（只读；按 id 取本人账单，非本人统一模糊 NotFound）。
+	BillTake(context.Context, *BillTakeRequest) (*BillTakeResponse, error)
 	// SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
 	SignInStatus(context.Context, *SignInStatusRequest) (*SignInStatusResponse, error)
 	// SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -737,6 +784,15 @@ func (UnimplementedApisRuntimeServiceServer) Account(context.Context, *AccountRe
 }
 func (UnimplementedApisRuntimeServiceServer) Products(context.Context, *ProductsRequest) (*ProductsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Products not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) UsageSummary(context.Context, *UsageSummaryRequest) (*UsageSummaryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UsageSummary not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) Bills(context.Context, *BillsRequest) (*BillsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Bills not implemented")
+}
+func (UnimplementedApisRuntimeServiceServer) BillTake(context.Context, *BillTakeRequest) (*BillTakeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BillTake not implemented")
 }
 func (UnimplementedApisRuntimeServiceServer) SignInStatus(context.Context, *SignInStatusRequest) (*SignInStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SignInStatus not implemented")
@@ -962,6 +1018,60 @@ func _ApisRuntimeService_Products_Handler(srv interface{}, ctx context.Context, 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ApisRuntimeServiceServer).Products(ctx, req.(*ProductsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_UsageSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UsageSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).UsageSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_UsageSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).UsageSummary(ctx, req.(*UsageSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_Bills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BillsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).Bills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_Bills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).Bills(ctx, req.(*BillsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApisRuntimeService_BillTake_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BillTakeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApisRuntimeServiceServer).BillTake(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApisRuntimeService_BillTake_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApisRuntimeServiceServer).BillTake(ctx, req.(*BillTakeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1590,6 +1700,18 @@ var ApisRuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Products",
 			Handler:    _ApisRuntimeService_Products_Handler,
+		},
+		{
+			MethodName: "UsageSummary",
+			Handler:    _ApisRuntimeService_UsageSummary_Handler,
+		},
+		{
+			MethodName: "Bills",
+			Handler:    _ApisRuntimeService_Bills_Handler,
+		},
+		{
+			MethodName: "BillTake",
+			Handler:    _ApisRuntimeService_BillTake_Handler,
 		},
 		{
 			MethodName: "SignInStatus",

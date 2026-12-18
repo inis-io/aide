@@ -832,6 +832,66 @@ func (this *grpcRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		}
 		return apisEnvelope(apisProductsData(response))
 
+	case http.MethodGet + " /api/v1/apis/usage/summary":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		query := parsed.Query()
+		request := &apisv1.UsageSummaryRequest{
+			Capability: query.Get("capability"), StatDate: query["statDate[]"],
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_UsageSummary_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.UsageSummary(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisUsageSummaryData(response))
+
+	case http.MethodGet + " /api/v1/apis/bills":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		query := parsed.Query()
+		request := &apisv1.BillsRequest{
+			Page: int32(cast.ToInt(query.Get("page"))), Limit: int32(cast.ToInt(query.Get("limit"))),
+			Order: query.Get("order"), BillType: query.Get("billType"),
+			Status: query.Get("status"), No: query.Get("no"),
+			CreateAt: apisCreateAtQuery(query),
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_Bills_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.Bills(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisBillsData(response))
+
+	case http.MethodGet + " /api/v1/apis/bills/take":
+		parsed, err := url.ParseRequestURI(requestURI)
+		if err != nil {
+			return 0, nil, err
+		}
+		request := &apisv1.BillTakeRequest{Id: cast.ToInt64(parsed.Query().Get("id"))}
+		callCtx, cancel, err := this.invokeContext(ctx, apisv1.ApisRuntimeService_BillTake_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.apis.BillTake(callCtx, request)
+		if err != nil {
+			return apisFailureEnvelope(err)
+		}
+		return apisEnvelope(apisBillTakeData(response))
+
 	case http.MethodPost + " /api/v1/apis/mail-send/send":
 		var input apisMailSendBody
 		if err := json.Unmarshal(body, &input); err != nil {
@@ -2133,6 +2193,8 @@ func apisUsageData(response *apisv1.UsageResponse) map[string]any {
 				"quantity": record.GetQuantity(), "chargeMode": record.GetChargeMode(),
 				"cacheHit": record.GetCacheHit(), "amount": record.GetAmount(), "result": record.GetResult(),
 				"upstreamMs": record.GetUpstreamMs(), "createAt": record.GetCreateAt(),
+				"asset": record.GetAsset(), "pointsAmount": record.GetPointsAmount(),
+				"listAmount": record.GetListAmount(),
 			})
 		}
 		data["records"] = items
@@ -2169,6 +2231,84 @@ func apisProductsData(response *apisv1.ProductsResponse) map[string]any {
 		})
 	}
 	return map[string]any{"products": products}
+}
+
+// apisUsageSummaryData - UsageSummaryResponse → 信封 data 本体（{range, totals, days, capabilities,
+// chargeModes, todayRealtime}，只读查询无 receipt；字段与 HTTP 侧信封 data 本体逐一对应，
+// 空列表返回空数组而非 null）。
+func apisUsageSummaryData(response *apisv1.UsageSummaryResponse) map[string]any {
+
+	totals := response.GetTotals()
+	summaryTotals := map[string]any{}
+	if totals != nil {
+		summaryTotals = map[string]any{
+			"quantity": totals.GetQuantity(), "amount": totals.GetAmount(),
+			"successCount": totals.GetSuccessCount(), "rejectCount": totals.GetRejectCount(),
+			"errorCount": totals.GetErrorCount(),
+			"cacheHitQuantity": totals.GetCacheHitQuantity(), "cacheMissQuantity": totals.GetCacheMissQuantity(),
+			"listAmount": totals.GetListAmount(), "savedAmount": totals.GetSavedAmount(),
+			"pointsAmount": totals.GetPointsAmount(),
+		}
+	}
+	days := make([]map[string]any, 0, len(response.GetDays()))
+	for _, day := range response.GetDays() {
+		days = append(days, map[string]any{
+			"statDate": day.GetStatDate(), "quantity": day.GetQuantity(), "amount": day.GetAmount(),
+			"successCount": day.GetSuccessCount(), "rejectCount": day.GetRejectCount(),
+			"errorCount": day.GetErrorCount(), "cacheHitQuantity": day.GetCacheHitQuantity(),
+			"listAmount": day.GetListAmount(), "savedAmount": day.GetSavedAmount(),
+		})
+	}
+	return map[string]any{
+		"range":         response.GetRange(),
+		"totals":        summaryTotals,
+		"days":          days,
+		"capabilities":  apisUsageSummaryGroupsData(response.GetCapabilities()),
+		"chargeModes":   apisUsageSummaryGroupsData(response.GetChargeModes()),
+		"todayRealtime": apisUsageSummaryGroupsData(response.GetTodayRealtime()),
+	}
+}
+
+// apisUsageSummaryGroupsData - repeated UsageSummaryGroup → JSON 数组（空列表返回空数组而非 null）。
+func apisUsageSummaryGroupsData(groups []*apisv1.UsageSummaryGroup) []map[string]any {
+
+	items := make([]map[string]any, 0, len(groups))
+	for _, group := range groups {
+		items = append(items, map[string]any{
+			"key": group.GetKey(), "quantity": group.GetQuantity(), "amount": group.GetAmount(),
+		})
+	}
+	return items
+}
+
+// apisBillData - Bill → 信封 records 元素 / take 的 data 本体（字段与 HTTP 侧 ApisBill JSON 逐一对应）。
+func apisBillData(bill *apisv1.Bill) map[string]any {
+	if bill == nil {
+		return map[string]any{}
+	}
+	return map[string]any{
+		"id": bill.GetId(), "billNo": bill.GetBillNo(), "userId": bill.GetUserId(),
+		"billType": bill.GetBillType(), "periodStart": bill.GetPeriodStart(), "periodEnd": bill.GetPeriodEnd(),
+		"subId": bill.GetSubId(), "orderNo": bill.GetOrderNo(),
+		"totalQuantity": bill.GetTotalQuantity(), "totalAmount": bill.GetTotalAmount(),
+		"detail": bill.GetDetail(), "status": bill.GetStatus(), "createAt": bill.GetCreateAt(),
+	}
+}
+
+// apisBillsData - BillsResponse → 信封 data（{records, count, page}，04 §2.3 只读分页信封；
+// records 为空时保持空数组而非 null——账单分页空结果与「有数据」语义区分明确）。
+func apisBillsData(response *apisv1.BillsResponse) map[string]any {
+
+	records := make([]map[string]any, 0, len(response.GetRecords()))
+	for _, bill := range response.GetRecords() {
+		records = append(records, apisBillData(bill))
+	}
+	return map[string]any{"records": records, "count": response.GetCount(), "page": response.GetPage()}
+}
+
+// apisBillTakeData - BillTakeResponse → 信封 data 本体（账单行字段与 HTTP 侧逐一对应）。
+func apisBillTakeData(response *apisv1.BillTakeResponse) map[string]any {
+	return apisBillData(response.GetBill())
 }
 
 // apisSignInStatusData - SignInStatusResponse → 信封 data（{enabled, todaySigned, streak, cycleTotal,

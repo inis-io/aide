@@ -224,13 +224,14 @@ func TestUsageEmptyQuery(t *testing.T) {
 	}
 }
 
-// TestUsageRecordFieldAlignment - 流水行 14 个字段与 proto UsageRecord / 平台 ApisUsageRecord JSON 一一对应
+// TestUsageRecordFieldAlignment - 流水行 17 个字段与 proto UsageRecord / 平台 ApisUsageRecord JSON 一一对应
 func TestUsageRecordFieldAlignment(t *testing.T) {
 
 	doer := &fakeDoer{response: []byte(`{"code":0,"msg":"ok","data":{"records":[{
 		"id":7,"requestId":"req_row_1","userId":9,"capability":"ip-locate","productId":3,
-		"activationNo":"ACT-2026-000001","subId":5,"quantity":1,"chargeMode":"subscription_quota",
-		"cacheHit":true,"amount":0,"result":"success","upstreamMs":12,"createAt":1786000000123}],"count":1,"page":1}}`)}
+		"activationNo":"ACT-2026-000001","subId":5,"quantity":1,"chargeMode":"metered_balance",
+		"cacheHit":true,"amount":40,"asset":"points","pointsAmount":4000,"listAmount":100,
+		"result":"success","upstreamMs":12,"createAt":1786000000123}],"count":1,"page":1}}`)}
 	client := New(doer)
 	page, err := client.Usage(context.Background(), UsageQuery{})
 	if err != nil {
@@ -238,13 +239,14 @@ func TestUsageRecordFieldAlignment(t *testing.T) {
 	}
 	want := UsageRecord{
 		Id: 7, RequestId: "req_row_1", UserId: 9, Capability: "ip-locate", ProductId: 3,
-		ActivationNo: "ACT-2026-000001", SubId: 5, Quantity: 1, ChargeMode: "subscription_quota",
-		CacheHit: true, Amount: 0, Result: "success", UpstreamMs: 12, CreateAt: 1786000000123,
+		ActivationNo: "ACT-2026-000001", SubId: 5, Quantity: 1, ChargeMode: "metered_balance",
+		CacheHit: true, Amount: 40, Asset: "points", PointsAmount: 4000, ListAmount: 100,
+		Result: "success", UpstreamMs: 12, CreateAt: 1786000000123,
 	}
 	if len(page.Records) != 1 || !reflect.DeepEqual(page.Records[0], want) {
 		t.Fatalf("流水行字段不符：%+v", page.Records)
 	}
-	// 字段数护栏：新增/删改字段必须同步 proto UsageRecord（14 列）
+	// 字段数护栏：新增/删改字段必须同步 proto UsageRecord（17 列）
 	encoded, err := json.Marshal(want)
 	if err != nil {
 		t.Fatal(err)
@@ -253,8 +255,8 @@ func TestUsageRecordFieldAlignment(t *testing.T) {
 	if err = json.Unmarshal(encoded, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 14 {
-		t.Fatalf("UsageRecord 应为 14 字段，实际 %d：%s", len(fields), string(encoded))
+	if len(fields) != 17 {
+		t.Fatalf("UsageRecord 应为 17 字段，实际 %d：%s", len(fields), string(encoded))
 	}
 }
 

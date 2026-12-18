@@ -79,6 +79,12 @@ type UsageRecord struct {
 	UpstreamMs int64 `json:"upstreamMs"`
 	// CreateAt - 创建时间（毫秒戳）
 	CreateAt int64 `json:"createAt"`
+	// Asset - 扣费资产：amount（余额，空 = amount）/ points（积分）
+	Asset string `json:"asset"`
+	// PointsAmount - 积分实扣数（积分记账单位，10000 = 1 积分；非积分轨恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
+	// ListAmount - 按量正价等值（万分，quantity × 产品按量正价，不折不免；0 = 无快照的旧数据）
+	ListAmount int64 `json:"listAmount"`
 }
 
 // Usage - 调用流水自助查询（只读：不占闸门、不计量、不收费，故无计量回执，
@@ -148,4 +154,125 @@ func usageQuery(query UsageQuery) url.Values {
 		values.Add("createAt[]", strconv.FormatInt(at, 10))
 	}
 	return values
+}
+
+// usageSummaryPath - 用量汇总自助查询路径（protocol-matrix.yaml 的 UsageSummary 行；只读，
+// HTTP ↔ gRPC UsageSummary 一一对应）
+const usageSummaryPath = "/api/v1/apis/usage/summary"
+
+// UsageSummaryQuery - 用量汇总查询入参：proto UsageSummaryRequest 的客户端可用子集
+// （身份由许可证凭证推导，只能查自己，客户端不可指定归属）。全零值 = 服务端默认
+// （全部能力 + 最近 30 天含今天，跨度上限 92 天）。
+type UsageSummaryQuery struct {
+	// Capability - 能力编码筛选（空 = 全部能力）
+	Capability string
+	// StatDate - 统计日期区间 [起, 止]（YYYY-MM-DD；缺省或单侧为空时按默认区间补齐）
+	StatDate []string
+}
+
+// UsageSummaryTotals - 区间合计（由同一批分组行推导，恒等于日序列求和）。
+type UsageSummaryTotals struct {
+	// Quantity - 总计量数
+	Quantity int64 `json:"quantity"`
+	// Amount - 实收总额（万分；积分轨同落金额等值）
+	Amount int64 `json:"amount"`
+	// SuccessCount - 成功次数
+	SuccessCount int64 `json:"successCount"`
+	// RejectCount - 被拒次数（未过闸门）
+	RejectCount int64 `json:"rejectCount"`
+	// ErrorCount - 错误次数（上游失败 + 结算失败）
+	ErrorCount int64 `json:"errorCount"`
+	// CacheHitQuantity - 缓存命中计量数
+	CacheHitQuantity int64 `json:"cacheHitQuantity"`
+	// CacheMissQuantity - 缓存未命中计量数
+	CacheMissQuantity int64 `json:"cacheMissQuantity"`
+	// ListAmount - 按量正价等值总额（万分；旧数据无快照按 0 计）
+	ListAmount int64 `json:"listAmount"`
+	// SavedAmount - 累计节省（万分；max(0, ListAmount − Amount)，含缓存折扣与免费/订阅/体验额度抵扣价值）
+	SavedAmount int64 `json:"savedAmount"`
+	// PointsAmount - 积分实扣总额（积分记账单位，10000 = 1 积分）
+	PointsAmount int64 `json:"pointsAmount"`
+}
+
+// UsageSummaryDay - 稠密日序列的一行（区间内每天一行，缺日补零）。
+type UsageSummaryDay struct {
+	// StatDate - 统计日期（YYYY-MM-DD）
+	StatDate string `json:"statDate"`
+	// Quantity - 当日计量数
+	Quantity int64 `json:"quantity"`
+	// Amount - 当日实收（万分）
+	Amount int64 `json:"amount"`
+	// SuccessCount / RejectCount / ErrorCount - 当日结果分布
+	SuccessCount int64 `json:"successCount"`
+	RejectCount  int64 `json:"rejectCount"`
+	ErrorCount   int64 `json:"errorCount"`
+	// CacheHitQuantity - 当日缓存命中计量数（未命中 = Quantity − 本值）
+	CacheHitQuantity int64 `json:"cacheHitQuantity"`
+	// ListAmount - 当日按量正价等值（万分）
+	ListAmount int64 `json:"listAmount"`
+	// SavedAmount - 当日节省（万分；max(0, ListAmount − Amount)）
+	SavedAmount int64 `json:"savedAmount"`
+}
+
+// UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。
+type UsageSummaryGroup struct {
+	// Key - 分组键（能力编码 / 计费模式编码）
+	Key string `json:"key"`
+	// Quantity - 分组计量数
+	Quantity int64 `json:"quantity"`
+	// Amount - 分组实收（万分；今日实时条带恒为 0，实时镜像只记量）
+	Amount int64 `json:"amount"`
+}
+
+// UsageSummary - 用量汇总（一次响应供全部卡片与图表使用）。
+type UsageSummary struct {
+	// Range - 生效区间 [起, 止]（经默认补齐与 92 天钳制后的实际区间）
+	Range []string `json:"range"`
+	// Totals - 区间合计
+	Totals UsageSummaryTotals `json:"totals"`
+	// Days - 稠密日序列（升序，含零值日）
+	Days []UsageSummaryDay `json:"days"`
+	// Capabilities - 能力分布（按计量数降序、同量按编码升序）
+	Capabilities []UsageSummaryGroup `json:"capabilities"`
+	// ChargeModes - 计费模式分布（排序口径同上）
+	ChargeModes []UsageSummaryGroup `json:"chargeModes"`
+	// TodayRealtime - 今日实时调用量（>0 的能力才入列，Amount 恒为 0）
+	TodayRealtime []UsageSummaryGroup `json:"todayRealtime"`
+}
+
+// UsageSummary - 用量汇总自助查询（只读：不占闸门、不计量、不收费，故无计量回执；
+// 身份由许可证凭证推导，只能查自己）。
+/**
+ * @param ctx context.Context - 调用上下文
+ * @param query UsageSummaryQuery - 能力筛选与统计日期区间
+ * @return UsageSummary - 区间总量（含原价/节省/积分实扣）+ 分布 + 稠密日序列 + 今日实时
+ * @return error - 业务拒绝为 *apis.Error，传输/网络错误原样返回
+ * @example：
+ * 	summary, err := lic.Apis.UsageSummary(ctx, apis.UsageSummaryQuery{
+ * 		Capability: "ip-locate", StatDate: []string{"2026-12-01", "2026-12-31"},
+ * 	})
+ */
+func (this *Client) UsageSummary(ctx context.Context, query UsageSummaryQuery) (UsageSummary, error) {
+
+	path := usageSummaryPath
+	values := url.Values{}
+	if query.Capability != "" {
+		values.Set("capability", query.Capability)
+	}
+	for _, date := range query.StatDate {
+		values.Add("statDate[]", date)
+	}
+	if len(values) > 0 {
+		path += "?" + values.Encode()
+	}
+	// 只读调用：不下发调用级幂等键（requestId 传空）
+	data, err := this.do(ctx, http.MethodGet, path, nil, "")
+	if err != nil {
+		return UsageSummary{}, err
+	}
+	var summary UsageSummary
+	if err = json.Unmarshal(data, &summary); err != nil {
+		return UsageSummary{}, fmt.Errorf("apis: 用量汇总响应解析失败：%w", err)
+	}
+	return summary, nil
 }

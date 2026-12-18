@@ -677,10 +677,13 @@ type UsageRecord struct {
 	Quantity      int64                  `protobuf:"varint,8,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	ChargeMode    string                 `protobuf:"bytes,9,opt,name=charge_mode,json=chargeMode,proto3" json:"charge_mode,omitempty"`
 	CacheHit      bool                   `protobuf:"varint,10,opt,name=cache_hit,json=cacheHit,proto3" json:"cache_hit,omitempty"`
-	Amount        int64                  `protobuf:"varint,11,opt,name=amount,proto3" json:"amount,omitempty"`                           // 本次扣费（万分；免费、体验与订阅额度内为 0）
-	Result        string                 `protobuf:"bytes,12,opt,name=result,proto3" json:"result,omitempty"`                            // 调用结果：success / provider_error / rejected / settle_error
-	UpstreamMs    int64                  `protobuf:"varint,13,opt,name=upstream_ms,json=upstreamMs,proto3" json:"upstream_ms,omitempty"` // 上游耗时（毫秒，监控用）
-	CreateAt      int64                  `protobuf:"varint,14,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`       // 创建时间（毫秒戳）
+	Amount        int64                  `protobuf:"varint,11,opt,name=amount,proto3" json:"amount,omitempty"`                                 // 本次扣费（万分；免费、体验与订阅额度内为 0）
+	Result        string                 `protobuf:"bytes,12,opt,name=result,proto3" json:"result,omitempty"`                                  // 调用结果：success / provider_error / rejected / settle_error
+	UpstreamMs    int64                  `protobuf:"varint,13,opt,name=upstream_ms,json=upstreamMs,proto3" json:"upstream_ms,omitempty"`       // 上游耗时（毫秒，监控用）
+	CreateAt      int64                  `protobuf:"varint,14,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`             // 创建时间（毫秒戳）
+	Asset         string                 `protobuf:"bytes,15,opt,name=asset,proto3" json:"asset,omitempty"`                                    // 扣费资产：amount（余额，空 = amount）/ points（积分）
+	PointsAmount  int64                  `protobuf:"varint,16,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"` // 积分实扣数（积分记账单位，10000 = 1 积分；非积分轨恒为 0）
+	ListAmount    int64                  `protobuf:"varint,17,opt,name=list_amount,json=listAmount,proto3" json:"list_amount,omitempty"`       // 按量正价等值（万分，quantity × 产品按量正价，不折不免；0 = 无快照的旧数据）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -813,6 +816,837 @@ func (x *UsageRecord) GetCreateAt() int64 {
 	return 0
 }
 
+func (x *UsageRecord) GetAsset() string {
+	if x != nil {
+		return x.Asset
+	}
+	return ""
+}
+
+func (x *UsageRecord) GetPointsAmount() int64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+func (x *UsageRecord) GetListAmount() int64 {
+	if x != nil {
+		return x.ListAmount
+	}
+	return 0
+}
+
+// UsageSummaryRequest - 用量汇总自助查询请求：身份由凭证推导（只能查自己），客户端不可指定归属。
+type UsageSummaryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Capability    string                 `protobuf:"bytes,1,opt,name=capability,proto3" json:"capability,omitempty"`             // 能力编码筛选（空 = 全部能力）
+	StatDate      []string               `protobuf:"bytes,2,rep,name=stat_date,json=statDate,proto3" json:"stat_date,omitempty"` // 统计日期区间 [起, 止]（YYYY-MM-DD；缺省最近 30 天含今天，跨度上限 92 天）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsageSummaryRequest) Reset() {
+	*x = UsageSummaryRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageSummaryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageSummaryRequest) ProtoMessage() {}
+
+func (x *UsageSummaryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageSummaryRequest.ProtoReflect.Descriptor instead.
+func (*UsageSummaryRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UsageSummaryRequest) GetCapability() string {
+	if x != nil {
+		return x.Capability
+	}
+	return ""
+}
+
+func (x *UsageSummaryRequest) GetStatDate() []string {
+	if x != nil {
+		return x.StatDate
+	}
+	return nil
+}
+
+// UsageSummaryTotals - 区间合计（由同一批分组行推导，恒等于日序列求和）。
+type UsageSummaryTotals struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Quantity          int64                  `protobuf:"varint,1,opt,name=quantity,proto3" json:"quantity,omitempty"`                                              // 总计量数
+	Amount            int64                  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"`                                                  // 实收总额（万分；积分轨同落金额等值）
+	SuccessCount      int64                  `protobuf:"varint,3,opt,name=success_count,json=successCount,proto3" json:"success_count,omitempty"`                  // 成功次数
+	RejectCount       int64                  `protobuf:"varint,4,opt,name=reject_count,json=rejectCount,proto3" json:"reject_count,omitempty"`                     // 被拒次数（未过闸门）
+	ErrorCount        int64                  `protobuf:"varint,5,opt,name=error_count,json=errorCount,proto3" json:"error_count,omitempty"`                        // 错误次数（上游失败 + 结算失败）
+	CacheHitQuantity  int64                  `protobuf:"varint,6,opt,name=cache_hit_quantity,json=cacheHitQuantity,proto3" json:"cache_hit_quantity,omitempty"`    // 缓存命中计量数
+	CacheMissQuantity int64                  `protobuf:"varint,7,opt,name=cache_miss_quantity,json=cacheMissQuantity,proto3" json:"cache_miss_quantity,omitempty"` // 缓存未命中计量数
+	ListAmount        int64                  `protobuf:"varint,8,opt,name=list_amount,json=listAmount,proto3" json:"list_amount,omitempty"`                        // 按量正价等值总额（万分；旧数据无快照按 0 计）
+	SavedAmount       int64                  `protobuf:"varint,9,opt,name=saved_amount,json=savedAmount,proto3" json:"saved_amount,omitempty"`                     // 累计节省（万分；max(0, list_amount - amount)，含缓存折扣与免费/订阅/体验额度抵扣价值）
+	PointsAmount      int64                  `protobuf:"varint,10,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`                 // 积分实扣总额（积分记账单位，10000 = 1 积分）
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UsageSummaryTotals) Reset() {
+	*x = UsageSummaryTotals{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageSummaryTotals) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageSummaryTotals) ProtoMessage() {}
+
+func (x *UsageSummaryTotals) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageSummaryTotals.ProtoReflect.Descriptor instead.
+func (*UsageSummaryTotals) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UsageSummaryTotals) GetQuantity() int64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetSuccessCount() int64 {
+	if x != nil {
+		return x.SuccessCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetRejectCount() int64 {
+	if x != nil {
+		return x.RejectCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetErrorCount() int64 {
+	if x != nil {
+		return x.ErrorCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetCacheHitQuantity() int64 {
+	if x != nil {
+		return x.CacheHitQuantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetCacheMissQuantity() int64 {
+	if x != nil {
+		return x.CacheMissQuantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetListAmount() int64 {
+	if x != nil {
+		return x.ListAmount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetSavedAmount() int64 {
+	if x != nil {
+		return x.SavedAmount
+	}
+	return 0
+}
+
+func (x *UsageSummaryTotals) GetPointsAmount() int64 {
+	if x != nil {
+		return x.PointsAmount
+	}
+	return 0
+}
+
+// UsageSummaryDay - 稠密日序列的一行（区间内每天一行，缺日补零）。
+type UsageSummaryDay struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	StatDate         string                 `protobuf:"bytes,1,opt,name=stat_date,json=statDate,proto3" json:"stat_date,omitempty"` // 统计日期（YYYY-MM-DD）
+	Quantity         int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Amount           int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"` // 当日实收（万分）
+	SuccessCount     int64                  `protobuf:"varint,4,opt,name=success_count,json=successCount,proto3" json:"success_count,omitempty"`
+	RejectCount      int64                  `protobuf:"varint,5,opt,name=reject_count,json=rejectCount,proto3" json:"reject_count,omitempty"`
+	ErrorCount       int64                  `protobuf:"varint,6,opt,name=error_count,json=errorCount,proto3" json:"error_count,omitempty"`
+	CacheHitQuantity int64                  `protobuf:"varint,7,opt,name=cache_hit_quantity,json=cacheHitQuantity,proto3" json:"cache_hit_quantity,omitempty"` // 当日缓存命中计量数（未命中 = quantity − 本值）
+	ListAmount       int64                  `protobuf:"varint,8,opt,name=list_amount,json=listAmount,proto3" json:"list_amount,omitempty"`                     // 当日按量正价等值（万分）
+	SavedAmount      int64                  `protobuf:"varint,9,opt,name=saved_amount,json=savedAmount,proto3" json:"saved_amount,omitempty"`                  // 当日节省（万分；max(0, list_amount - amount)）
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UsageSummaryDay) Reset() {
+	*x = UsageSummaryDay{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageSummaryDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageSummaryDay) ProtoMessage() {}
+
+func (x *UsageSummaryDay) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageSummaryDay.ProtoReflect.Descriptor instead.
+func (*UsageSummaryDay) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UsageSummaryDay) GetStatDate() string {
+	if x != nil {
+		return x.StatDate
+	}
+	return ""
+}
+
+func (x *UsageSummaryDay) GetQuantity() int64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetSuccessCount() int64 {
+	if x != nil {
+		return x.SuccessCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetRejectCount() int64 {
+	if x != nil {
+		return x.RejectCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetErrorCount() int64 {
+	if x != nil {
+		return x.ErrorCount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetCacheHitQuantity() int64 {
+	if x != nil {
+		return x.CacheHitQuantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetListAmount() int64 {
+	if x != nil {
+		return x.ListAmount
+	}
+	return 0
+}
+
+func (x *UsageSummaryDay) GetSavedAmount() int64 {
+	if x != nil {
+		return x.SavedAmount
+	}
+	return 0
+}
+
+// UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。
+type UsageSummaryGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`            // 分组键（能力编码 / 计费模式编码）
+	Quantity      int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"` // 分组计量数
+	Amount        int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`     // 分组实收（万分；今日实时条带恒为 0，L1 镜像只记量）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsageSummaryGroup) Reset() {
+	*x = UsageSummaryGroup{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageSummaryGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageSummaryGroup) ProtoMessage() {}
+
+func (x *UsageSummaryGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageSummaryGroup.ProtoReflect.Descriptor instead.
+func (*UsageSummaryGroup) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UsageSummaryGroup) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *UsageSummaryGroup) GetQuantity() int64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *UsageSummaryGroup) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+// UsageSummaryResponse - 用量汇总响应（对应 HTTP 信封 data 本体；只读查询无计量回执）。
+type UsageSummaryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Range         []string               `protobuf:"bytes,1,rep,name=range,proto3" json:"range,omitempty"`                                      // 生效区间 [起, 止]（经默认补齐与 92 天钳制后的实际区间，恒为 2 个元素）
+	Totals        *UsageSummaryTotals    `protobuf:"bytes,2,opt,name=totals,proto3" json:"totals,omitempty"`                                    // 区间合计
+	Days          []*UsageSummaryDay     `protobuf:"bytes,3,rep,name=days,proto3" json:"days,omitempty"`                                        // 稠密日序列（升序，含零值日）
+	Capabilities  []*UsageSummaryGroup   `protobuf:"bytes,4,rep,name=capabilities,proto3" json:"capabilities,omitempty"`                        // 能力分布（按计量数降序、同量按编码升序）
+	ChargeModes   []*UsageSummaryGroup   `protobuf:"bytes,5,rep,name=charge_modes,json=chargeModes,proto3" json:"charge_modes,omitempty"`       // 计费模式分布（排序口径同上）
+	TodayRealtime []*UsageSummaryGroup   `protobuf:"bytes,6,rep,name=today_realtime,json=todayRealtime,proto3" json:"today_realtime,omitempty"` // 今日实时调用量（L1 镜像条带，>0 的能力才入列）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsageSummaryResponse) Reset() {
+	*x = UsageSummaryResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageSummaryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageSummaryResponse) ProtoMessage() {}
+
+func (x *UsageSummaryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageSummaryResponse.ProtoReflect.Descriptor instead.
+func (*UsageSummaryResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UsageSummaryResponse) GetRange() []string {
+	if x != nil {
+		return x.Range
+	}
+	return nil
+}
+
+func (x *UsageSummaryResponse) GetTotals() *UsageSummaryTotals {
+	if x != nil {
+		return x.Totals
+	}
+	return nil
+}
+
+func (x *UsageSummaryResponse) GetDays() []*UsageSummaryDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *UsageSummaryResponse) GetCapabilities() []*UsageSummaryGroup {
+	if x != nil {
+		return x.Capabilities
+	}
+	return nil
+}
+
+func (x *UsageSummaryResponse) GetChargeModes() []*UsageSummaryGroup {
+	if x != nil {
+		return x.ChargeModes
+	}
+	return nil
+}
+
+func (x *UsageSummaryResponse) GetTodayRealtime() []*UsageSummaryGroup {
+	if x != nil {
+		return x.TodayRealtime
+	}
+	return nil
+}
+
+// BillsRequest - 账单分页自助查询请求：身份由凭证推导（只能查自己），客户端不可指定归属。
+type BillsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`                                // 页码（从 1 起；0 = 服务端默认 1）
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`                              // 每页条数（0 = 服务端默认 10；上限 1000）
+	Order         string                 `protobuf:"bytes,3,opt,name=order,proto3" json:"order,omitempty"`                               // 排序（空 = 服务端默认 id desc；白名单裁决）
+	BillType      string                 `protobuf:"bytes,4,opt,name=bill_type,json=billType,proto3" json:"bill_type,omitempty"`         // 账单类型筛选：subscription / metered（空 = 不限）
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`                             // 状态筛选：settled / pending / overdue（空 = 不限）
+	No            string                 `protobuf:"bytes,6,opt,name=no,proto3" json:"no,omitempty"`                                     // 账单编号精确筛选（空 = 不限）
+	CreateAt      []int64                `protobuf:"varint,7,rep,packed,name=create_at,json=createAt,proto3" json:"create_at,omitempty"` // 出账时间区间 [起, 止]（毫秒戳；0 或省略 = 不限，最多 2 个元素）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BillsRequest) Reset() {
+	*x = BillsRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BillsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BillsRequest) ProtoMessage() {}
+
+func (x *BillsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BillsRequest.ProtoReflect.Descriptor instead.
+func (*BillsRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *BillsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *BillsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *BillsRequest) GetOrder() string {
+	if x != nil {
+		return x.Order
+	}
+	return ""
+}
+
+func (x *BillsRequest) GetBillType() string {
+	if x != nil {
+		return x.BillType
+	}
+	return ""
+}
+
+func (x *BillsRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *BillsRequest) GetNo() string {
+	if x != nil {
+		return x.No
+	}
+	return ""
+}
+
+func (x *BillsRequest) GetCreateAt() []int64 {
+	if x != nil {
+		return x.CreateAt
+	}
+	return nil
+}
+
+// Bill - 账单行（只追加；字段与 licen-hub ApisBill 的 JSON 一一对应）。
+type Bill struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	BillNo        string                 `protobuf:"bytes,2,opt,name=bill_no,json=billNo,proto3" json:"bill_no,omitempty"`                       // 账单编号（BILL-{年}-%06d）
+	UserId        int64                  `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                      // 归属用户（运行面恒为凭证推导的本人）
+	BillType      string                 `protobuf:"bytes,4,opt,name=bill_type,json=billType,proto3" json:"bill_type,omitempty"`                 // 账单类型：subscription 订阅周期账单 / metered 按量结算账单
+	PeriodStart   int64                  `protobuf:"varint,5,opt,name=period_start,json=periodStart,proto3" json:"period_start,omitempty"`       // 账期开始（毫秒戳）
+	PeriodEnd     int64                  `protobuf:"varint,6,opt,name=period_end,json=periodEnd,proto3" json:"period_end,omitempty"`             // 账期结束（毫秒戳）
+	SubId         int64                  `protobuf:"varint,7,opt,name=sub_id,json=subId,proto3" json:"sub_id,omitempty"`                         // 关联订阅 ID（按量月账单为 0）
+	OrderNo       string                 `protobuf:"bytes,8,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`                    // 关联订单号（按量月账单为空）
+	TotalQuantity int64                  `protobuf:"varint,9,opt,name=total_quantity,json=totalQuantity,proto3" json:"total_quantity,omitempty"` // 账期总调用量
+	TotalAmount   int64                  `protobuf:"varint,10,opt,name=total_amount,json=totalAmount,proto3" json:"total_amount,omitempty"`      // 账期总金额（万分）
+	Detail        string                 `protobuf:"bytes,11,opt,name=detail,proto3" json:"detail,omitempty"`                                    // 明细快照（JSON 原文：[{capability,charge_mode,cache_hit,quantity,unit_price,amount}]，生成后不可变）
+	Status        string                 `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`                                    // 状态：settled 已结清 / pending 待支付 / overdue 逾期未付
+	CreateAt      int64                  `protobuf:"varint,13,opt,name=create_at,json=createAt,proto3" json:"create_at,omitempty"`               // 出账时间（毫秒戳）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Bill) Reset() {
+	*x = Bill{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Bill) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Bill) ProtoMessage() {}
+
+func (x *Bill) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Bill.ProtoReflect.Descriptor instead.
+func (*Bill) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *Bill) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Bill) GetBillNo() string {
+	if x != nil {
+		return x.BillNo
+	}
+	return ""
+}
+
+func (x *Bill) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *Bill) GetBillType() string {
+	if x != nil {
+		return x.BillType
+	}
+	return ""
+}
+
+func (x *Bill) GetPeriodStart() int64 {
+	if x != nil {
+		return x.PeriodStart
+	}
+	return 0
+}
+
+func (x *Bill) GetPeriodEnd() int64 {
+	if x != nil {
+		return x.PeriodEnd
+	}
+	return 0
+}
+
+func (x *Bill) GetSubId() int64 {
+	if x != nil {
+		return x.SubId
+	}
+	return 0
+}
+
+func (x *Bill) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *Bill) GetTotalQuantity() int64 {
+	if x != nil {
+		return x.TotalQuantity
+	}
+	return 0
+}
+
+func (x *Bill) GetTotalAmount() int64 {
+	if x != nil {
+		return x.TotalAmount
+	}
+	return 0
+}
+
+func (x *Bill) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+func (x *Bill) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Bill) GetCreateAt() int64 {
+	if x != nil {
+		return x.CreateAt
+	}
+	return 0
+}
+
+// BillsResponse - 账单分页响应（对应 HTTP 信封 data.{records,count,page}）。
+type BillsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Records       []*Bill                `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
+	Count         int64                  `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"` // 满足条件的总条数
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`   // 当前页码（服务端归一后的实际值）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BillsResponse) Reset() {
+	*x = BillsResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BillsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BillsResponse) ProtoMessage() {}
+
+func (x *BillsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BillsResponse.ProtoReflect.Descriptor instead.
+func (*BillsResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *BillsResponse) GetRecords() []*Bill {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+func (x *BillsResponse) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *BillsResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// BillTakeRequest - 账单详情请求：按 id 取本人账单（非本人统一模糊 NotFound，防编号爆破）。
+type BillTakeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"` // 账单 ID（>0）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BillTakeRequest) Reset() {
+	*x = BillTakeRequest{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BillTakeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BillTakeRequest) ProtoMessage() {}
+
+func (x *BillTakeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BillTakeRequest.ProtoReflect.Descriptor instead.
+func (*BillTakeRequest) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *BillTakeRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+// BillTakeResponse - 账单详情响应（对应 HTTP 信封 data 本体）。
+type BillTakeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bill          *Bill                  `protobuf:"bytes,1,opt,name=bill,proto3" json:"bill,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BillTakeResponse) Reset() {
+	*x = BillTakeResponse{}
+	mi := &file_apis_v1_runtime_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BillTakeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BillTakeResponse) ProtoMessage() {}
+
+func (x *BillTakeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apis_v1_runtime_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BillTakeResponse.ProtoReflect.Descriptor instead.
+func (*BillTakeResponse) Descriptor() ([]byte, []int) {
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *BillTakeResponse) GetBill() *Bill {
+	if x != nil {
+		return x.Bill
+	}
+	return nil
+}
+
 // MailSendRequest - 邮件代发请求（typed 便捷方法；能力与动作由服务端固定，凭证族与
 // 调用级幂等键走 metadata）。业务参数默认不入应用日志（05 §脱敏红线）。
 type MailSendRequest struct {
@@ -827,7 +1661,7 @@ type MailSendRequest struct {
 
 func (x *MailSendRequest) Reset() {
 	*x = MailSendRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[9]
+	mi := &file_apis_v1_runtime_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -839,7 +1673,7 @@ func (x *MailSendRequest) String() string {
 func (*MailSendRequest) ProtoMessage() {}
 
 func (x *MailSendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[9]
+	mi := &file_apis_v1_runtime_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -852,7 +1686,7 @@ func (x *MailSendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MailSendRequest.ProtoReflect.Descriptor instead.
 func (*MailSendRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{9}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *MailSendRequest) GetTo() []string {
@@ -895,7 +1729,7 @@ type MailSendResult struct {
 
 func (x *MailSendResult) Reset() {
 	*x = MailSendResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[10]
+	mi := &file_apis_v1_runtime_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -907,7 +1741,7 @@ func (x *MailSendResult) String() string {
 func (*MailSendResult) ProtoMessage() {}
 
 func (x *MailSendResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[10]
+	mi := &file_apis_v1_runtime_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -920,7 +1754,7 @@ func (x *MailSendResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MailSendResult.ProtoReflect.Descriptor instead.
 func (*MailSendResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{10}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *MailSendResult) GetSent() int32 {
@@ -955,7 +1789,7 @@ type MailSendResponse struct {
 
 func (x *MailSendResponse) Reset() {
 	*x = MailSendResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[11]
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -967,7 +1801,7 @@ func (x *MailSendResponse) String() string {
 func (*MailSendResponse) ProtoMessage() {}
 
 func (x *MailSendResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[11]
+	mi := &file_apis_v1_runtime_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -980,7 +1814,7 @@ func (x *MailSendResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MailSendResponse.ProtoReflect.Descriptor instead.
 func (*MailSendResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{11}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *MailSendResponse) GetResult() *MailSendResult {
@@ -1008,7 +1842,7 @@ type AccountRequest struct {
 
 func (x *AccountRequest) Reset() {
 	*x = AccountRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1020,7 +1854,7 @@ func (x *AccountRequest) String() string {
 func (*AccountRequest) ProtoMessage() {}
 
 func (x *AccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[12]
+	mi := &file_apis_v1_runtime_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1033,7 +1867,7 @@ func (x *AccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRequest.ProtoReflect.Descriptor instead.
 func (*AccountRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{12}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{22}
 }
 
 // AccountResponse - 账户总览响应（对应 HTTP 运行面信封 data 本体；只读查询无计量回执）。
@@ -1053,7 +1887,7 @@ type AccountResponse struct {
 
 func (x *AccountResponse) Reset() {
 	*x = AccountResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	mi := &file_apis_v1_runtime_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1899,7 @@ func (x *AccountResponse) String() string {
 func (*AccountResponse) ProtoMessage() {}
 
 func (x *AccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[13]
+	mi := &file_apis_v1_runtime_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1912,7 @@ func (x *AccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountResponse.ProtoReflect.Descriptor instead.
 func (*AccountResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{13}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AccountResponse) GetBalance() int64 {
@@ -1132,7 +1966,7 @@ type ProductsRequest struct {
 
 func (x *ProductsRequest) Reset() {
 	*x = ProductsRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[14]
+	mi := &file_apis_v1_runtime_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1144,7 +1978,7 @@ func (x *ProductsRequest) String() string {
 func (*ProductsRequest) ProtoMessage() {}
 
 func (x *ProductsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[14]
+	mi := &file_apis_v1_runtime_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1157,7 +1991,7 @@ func (x *ProductsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProductsRequest.ProtoReflect.Descriptor instead.
 func (*ProductsRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{14}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{24}
 }
 
 // ProductPricing - 单个 API 产品的定价信息（与平台 apis_products 定价字段同源，白名单投影）。
@@ -1182,7 +2016,7 @@ type ProductPricing struct {
 
 func (x *ProductPricing) Reset() {
 	*x = ProductPricing{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[15]
+	mi := &file_apis_v1_runtime_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +2028,7 @@ func (x *ProductPricing) String() string {
 func (*ProductPricing) ProtoMessage() {}
 
 func (x *ProductPricing) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[15]
+	mi := &file_apis_v1_runtime_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +2041,7 @@ func (x *ProductPricing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProductPricing.ProtoReflect.Descriptor instead.
 func (*ProductPricing) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{15}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ProductPricing) GetProductId() int64 {
@@ -1311,7 +2145,7 @@ type ProductsResponse struct {
 
 func (x *ProductsResponse) Reset() {
 	*x = ProductsResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[16]
+	mi := &file_apis_v1_runtime_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1323,7 +2157,7 @@ func (x *ProductsResponse) String() string {
 func (*ProductsResponse) ProtoMessage() {}
 
 func (x *ProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[16]
+	mi := &file_apis_v1_runtime_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1336,7 +2170,7 @@ func (x *ProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProductsResponse.ProtoReflect.Descriptor instead.
 func (*ProductsResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{16}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ProductsResponse) GetProducts() []*ProductPricing {
@@ -1355,7 +2189,7 @@ type SignInStatusRequest struct {
 
 func (x *SignInStatusRequest) Reset() {
 	*x = SignInStatusRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[17]
+	mi := &file_apis_v1_runtime_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1367,7 +2201,7 @@ func (x *SignInStatusRequest) String() string {
 func (*SignInStatusRequest) ProtoMessage() {}
 
 func (x *SignInStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[17]
+	mi := &file_apis_v1_runtime_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1380,7 +2214,7 @@ func (x *SignInStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInStatusRequest.ProtoReflect.Descriptor instead.
 func (*SignInStatusRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{17}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{27}
 }
 
 // WeekDaySign - 自然周单日签到明细（积分均为万分之一积分记账单位）。
@@ -1396,7 +2230,7 @@ type WeekDaySign struct {
 
 func (x *WeekDaySign) Reset() {
 	*x = WeekDaySign{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[18]
+	mi := &file_apis_v1_runtime_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1408,7 +2242,7 @@ func (x *WeekDaySign) String() string {
 func (*WeekDaySign) ProtoMessage() {}
 
 func (x *WeekDaySign) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[18]
+	mi := &file_apis_v1_runtime_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +2255,7 @@ func (x *WeekDaySign) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekDaySign.ProtoReflect.Descriptor instead.
 func (*WeekDaySign) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{18}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *WeekDaySign) GetDay() int32 {
@@ -1475,7 +2309,7 @@ type SignInStatusResponse struct {
 
 func (x *SignInStatusResponse) Reset() {
 	*x = SignInStatusResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[19]
+	mi := &file_apis_v1_runtime_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +2321,7 @@ func (x *SignInStatusResponse) String() string {
 func (*SignInStatusResponse) ProtoMessage() {}
 
 func (x *SignInStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[19]
+	mi := &file_apis_v1_runtime_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +2334,7 @@ func (x *SignInStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInStatusResponse.ProtoReflect.Descriptor instead.
 func (*SignInStatusResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{19}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SignInStatusResponse) GetEnabled() bool {
@@ -1596,7 +2430,7 @@ type SignInCheckInRequest struct {
 
 func (x *SignInCheckInRequest) Reset() {
 	*x = SignInCheckInRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[20]
+	mi := &file_apis_v1_runtime_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1608,7 +2442,7 @@ func (x *SignInCheckInRequest) String() string {
 func (*SignInCheckInRequest) ProtoMessage() {}
 
 func (x *SignInCheckInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[20]
+	mi := &file_apis_v1_runtime_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1621,7 +2455,7 @@ func (x *SignInCheckInRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInCheckInRequest.ProtoReflect.Descriptor instead.
 func (*SignInCheckInRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{20}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{30}
 }
 
 // SignInCheckInResponse - 签到回执（无计量 receipt）。
@@ -1638,7 +2472,7 @@ type SignInCheckInResponse struct {
 
 func (x *SignInCheckInResponse) Reset() {
 	*x = SignInCheckInResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	mi := &file_apis_v1_runtime_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1650,7 +2484,7 @@ func (x *SignInCheckInResponse) String() string {
 func (*SignInCheckInResponse) ProtoMessage() {}
 
 func (x *SignInCheckInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[21]
+	mi := &file_apis_v1_runtime_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1663,7 +2497,7 @@ func (x *SignInCheckInResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInCheckInResponse.ProtoReflect.Descriptor instead.
 func (*SignInCheckInResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{21}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SignInCheckInResponse) GetSigned() bool {
@@ -1710,7 +2544,7 @@ type ReferralOverviewRequest struct {
 
 func (x *ReferralOverviewRequest) Reset() {
 	*x = ReferralOverviewRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	mi := &file_apis_v1_runtime_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1722,7 +2556,7 @@ func (x *ReferralOverviewRequest) String() string {
 func (*ReferralOverviewRequest) ProtoMessage() {}
 
 func (x *ReferralOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[22]
+	mi := &file_apis_v1_runtime_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1735,7 +2569,7 @@ func (x *ReferralOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralOverviewRequest.ProtoReflect.Descriptor instead.
 func (*ReferralOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{22}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{32}
 }
 
 // ReferralOverviewResponse - 推广总览（金额/积分均为万分口径，人数为注册口径）。
@@ -1754,7 +2588,7 @@ type ReferralOverviewResponse struct {
 
 func (x *ReferralOverviewResponse) Reset() {
 	*x = ReferralOverviewResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[23]
+	mi := &file_apis_v1_runtime_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1766,7 +2600,7 @@ func (x *ReferralOverviewResponse) String() string {
 func (*ReferralOverviewResponse) ProtoMessage() {}
 
 func (x *ReferralOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[23]
+	mi := &file_apis_v1_runtime_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1779,7 +2613,7 @@ func (x *ReferralOverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralOverviewResponse.ProtoReflect.Descriptor instead.
 func (*ReferralOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{23}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ReferralOverviewResponse) GetInviteCode() string {
@@ -1833,7 +2667,7 @@ type ReferralPosterRequest struct {
 
 func (x *ReferralPosterRequest) Reset() {
 	*x = ReferralPosterRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[24]
+	mi := &file_apis_v1_runtime_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1845,7 +2679,7 @@ func (x *ReferralPosterRequest) String() string {
 func (*ReferralPosterRequest) ProtoMessage() {}
 
 func (x *ReferralPosterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[24]
+	mi := &file_apis_v1_runtime_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1858,7 +2692,7 @@ func (x *ReferralPosterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralPosterRequest.ProtoReflect.Descriptor instead.
 func (*ReferralPosterRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{24}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{34}
 }
 
 // ReferralPosterResponse - 推广海报数据（只含海报展示所需的项目品牌与被邀请人侧权益，不含 URL）。
@@ -1874,7 +2708,7 @@ type ReferralPosterResponse struct {
 
 func (x *ReferralPosterResponse) Reset() {
 	*x = ReferralPosterResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[25]
+	mi := &file_apis_v1_runtime_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1886,7 +2720,7 @@ func (x *ReferralPosterResponse) String() string {
 func (*ReferralPosterResponse) ProtoMessage() {}
 
 func (x *ReferralPosterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[25]
+	mi := &file_apis_v1_runtime_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1899,7 +2733,7 @@ func (x *ReferralPosterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralPosterResponse.ProtoReflect.Descriptor instead.
 func (*ReferralPosterResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{25}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ReferralPosterResponse) GetInviteCode() string {
@@ -1935,7 +2769,7 @@ type ReferralProject struct {
 
 func (x *ReferralProject) Reset() {
 	*x = ReferralProject{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[26]
+	mi := &file_apis_v1_runtime_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1947,7 +2781,7 @@ func (x *ReferralProject) String() string {
 func (*ReferralProject) ProtoMessage() {}
 
 func (x *ReferralProject) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[26]
+	mi := &file_apis_v1_runtime_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1960,7 +2794,7 @@ func (x *ReferralProject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralProject.ProtoReflect.Descriptor instead.
 func (*ReferralProject) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{26}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ReferralProject) GetProjectId() int32 {
@@ -1997,7 +2831,7 @@ type ReferralBenefits struct {
 
 func (x *ReferralBenefits) Reset() {
 	*x = ReferralBenefits{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[27]
+	mi := &file_apis_v1_runtime_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2009,7 +2843,7 @@ func (x *ReferralBenefits) String() string {
 func (*ReferralBenefits) ProtoMessage() {}
 
 func (x *ReferralBenefits) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[27]
+	mi := &file_apis_v1_runtime_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2022,7 +2856,7 @@ func (x *ReferralBenefits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralBenefits.ProtoReflect.Descriptor instead.
 func (*ReferralBenefits) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{27}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ReferralBenefits) GetEndAt() int64 {
@@ -2064,7 +2898,7 @@ type ReferralGift struct {
 
 func (x *ReferralGift) Reset() {
 	*x = ReferralGift{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[28]
+	mi := &file_apis_v1_runtime_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2076,7 +2910,7 @@ func (x *ReferralGift) String() string {
 func (*ReferralGift) ProtoMessage() {}
 
 func (x *ReferralGift) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[28]
+	mi := &file_apis_v1_runtime_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2089,7 +2923,7 @@ func (x *ReferralGift) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralGift.ProtoReflect.Descriptor instead.
 func (*ReferralGift) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{28}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ReferralGift) GetAsset() string {
@@ -2122,7 +2956,7 @@ type MarketingSummary struct {
 
 func (x *MarketingSummary) Reset() {
 	*x = MarketingSummary{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[29]
+	mi := &file_apis_v1_runtime_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2134,7 +2968,7 @@ func (x *MarketingSummary) String() string {
 func (*MarketingSummary) ProtoMessage() {}
 
 func (x *MarketingSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[29]
+	mi := &file_apis_v1_runtime_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2147,7 +2981,7 @@ func (x *MarketingSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingSummary.ProtoReflect.Descriptor instead.
 func (*MarketingSummary) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{29}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *MarketingSummary) GetPlanName() string {
@@ -2206,7 +3040,7 @@ type MarketingFirstInvite struct {
 
 func (x *MarketingFirstInvite) Reset() {
 	*x = MarketingFirstInvite{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[30]
+	mi := &file_apis_v1_runtime_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2218,7 +3052,7 @@ func (x *MarketingFirstInvite) String() string {
 func (*MarketingFirstInvite) ProtoMessage() {}
 
 func (x *MarketingFirstInvite) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[30]
+	mi := &file_apis_v1_runtime_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2231,7 +3065,7 @@ func (x *MarketingFirstInvite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingFirstInvite.ProtoReflect.Descriptor instead.
 func (*MarketingFirstInvite) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{30}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *MarketingFirstInvite) GetInviterRewardType() string {
@@ -2280,7 +3114,7 @@ type MarketingLevelRate struct {
 
 func (x *MarketingLevelRate) Reset() {
 	*x = MarketingLevelRate{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[31]
+	mi := &file_apis_v1_runtime_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2292,7 +3126,7 @@ func (x *MarketingLevelRate) String() string {
 func (*MarketingLevelRate) ProtoMessage() {}
 
 func (x *MarketingLevelRate) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[31]
+	mi := &file_apis_v1_runtime_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2305,7 +3139,7 @@ func (x *MarketingLevelRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingLevelRate.ProtoReflect.Descriptor instead.
 func (*MarketingLevelRate) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{31}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *MarketingLevelRate) GetLevel() int32 {
@@ -2333,7 +3167,7 @@ type MarketingReferralScene struct {
 
 func (x *MarketingReferralScene) Reset() {
 	*x = MarketingReferralScene{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[32]
+	mi := &file_apis_v1_runtime_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2345,7 +3179,7 @@ func (x *MarketingReferralScene) String() string {
 func (*MarketingReferralScene) ProtoMessage() {}
 
 func (x *MarketingReferralScene) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[32]
+	mi := &file_apis_v1_runtime_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2358,7 +3192,7 @@ func (x *MarketingReferralScene) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingReferralScene.ProtoReflect.Descriptor instead.
 func (*MarketingReferralScene) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{32}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *MarketingReferralScene) GetMaxLevel() int32 {
@@ -2388,7 +3222,7 @@ type MarketingReferral struct {
 
 func (x *MarketingReferral) Reset() {
 	*x = MarketingReferral{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[33]
+	mi := &file_apis_v1_runtime_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2400,7 +3234,7 @@ func (x *MarketingReferral) String() string {
 func (*MarketingReferral) ProtoMessage() {}
 
 func (x *MarketingReferral) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[33]
+	mi := &file_apis_v1_runtime_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2413,7 +3247,7 @@ func (x *MarketingReferral) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingReferral.ProtoReflect.Descriptor instead.
 func (*MarketingReferral) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{33}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MarketingReferral) GetRewardType() string {
@@ -2456,7 +3290,7 @@ type MarketingBuyerScene struct {
 
 func (x *MarketingBuyerScene) Reset() {
 	*x = MarketingBuyerScene{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[34]
+	mi := &file_apis_v1_runtime_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2468,7 +3302,7 @@ func (x *MarketingBuyerScene) String() string {
 func (*MarketingBuyerScene) ProtoMessage() {}
 
 func (x *MarketingBuyerScene) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[34]
+	mi := &file_apis_v1_runtime_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2481,7 +3315,7 @@ func (x *MarketingBuyerScene) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingBuyerScene.ProtoReflect.Descriptor instead.
 func (*MarketingBuyerScene) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{34}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *MarketingBuyerScene) GetMode() string {
@@ -2518,7 +3352,7 @@ type MarketingBuyer struct {
 
 func (x *MarketingBuyer) Reset() {
 	*x = MarketingBuyer{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[35]
+	mi := &file_apis_v1_runtime_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2530,7 +3364,7 @@ func (x *MarketingBuyer) String() string {
 func (*MarketingBuyer) ProtoMessage() {}
 
 func (x *MarketingBuyer) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[35]
+	mi := &file_apis_v1_runtime_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2543,7 +3377,7 @@ func (x *MarketingBuyer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingBuyer.ProtoReflect.Descriptor instead.
 func (*MarketingBuyer) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{35}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *MarketingBuyer) GetRewardType() string {
@@ -2585,7 +3419,7 @@ type MarketingGiftTier struct {
 
 func (x *MarketingGiftTier) Reset() {
 	*x = MarketingGiftTier{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[36]
+	mi := &file_apis_v1_runtime_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2597,7 +3431,7 @@ func (x *MarketingGiftTier) String() string {
 func (*MarketingGiftTier) ProtoMessage() {}
 
 func (x *MarketingGiftTier) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[36]
+	mi := &file_apis_v1_runtime_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2610,7 +3444,7 @@ func (x *MarketingGiftTier) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingGiftTier.ProtoReflect.Descriptor instead.
 func (*MarketingGiftTier) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{36}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *MarketingGiftTier) GetThreshold() int64 {
@@ -2637,7 +3471,7 @@ type MarketingGift struct {
 
 func (x *MarketingGift) Reset() {
 	*x = MarketingGift{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[37]
+	mi := &file_apis_v1_runtime_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +3483,7 @@ func (x *MarketingGift) String() string {
 func (*MarketingGift) ProtoMessage() {}
 
 func (x *MarketingGift) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[37]
+	mi := &file_apis_v1_runtime_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +3496,7 @@ func (x *MarketingGift) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketingGift.ProtoReflect.Descriptor instead.
 func (*MarketingGift) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{37}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *MarketingGift) GetTiers() []*MarketingGiftTier {
@@ -2681,7 +3515,7 @@ type ReferralEnsureCodeRequest struct {
 
 func (x *ReferralEnsureCodeRequest) Reset() {
 	*x = ReferralEnsureCodeRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[38]
+	mi := &file_apis_v1_runtime_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2693,7 +3527,7 @@ func (x *ReferralEnsureCodeRequest) String() string {
 func (*ReferralEnsureCodeRequest) ProtoMessage() {}
 
 func (x *ReferralEnsureCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[38]
+	mi := &file_apis_v1_runtime_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2706,7 +3540,7 @@ func (x *ReferralEnsureCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralEnsureCodeRequest.ProtoReflect.Descriptor instead.
 func (*ReferralEnsureCodeRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{38}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{48}
 }
 
 // ReferralEnsureCodeResponse - 自助建码结果（幂等：已有 active 码返回该码且 created=false）。
@@ -2720,7 +3554,7 @@ type ReferralEnsureCodeResponse struct {
 
 func (x *ReferralEnsureCodeResponse) Reset() {
 	*x = ReferralEnsureCodeResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[39]
+	mi := &file_apis_v1_runtime_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2732,7 +3566,7 @@ func (x *ReferralEnsureCodeResponse) String() string {
 func (*ReferralEnsureCodeResponse) ProtoMessage() {}
 
 func (x *ReferralEnsureCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[39]
+	mi := &file_apis_v1_runtime_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2745,7 +3579,7 @@ func (x *ReferralEnsureCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferralEnsureCodeResponse.ProtoReflect.Descriptor instead.
 func (*ReferralEnsureCodeResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{39}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ReferralEnsureCodeResponse) GetCode() string {
@@ -2772,7 +3606,7 @@ type HolidayCheckRequest struct {
 
 func (x *HolidayCheckRequest) Reset() {
 	*x = HolidayCheckRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[40]
+	mi := &file_apis_v1_runtime_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2784,7 +3618,7 @@ func (x *HolidayCheckRequest) String() string {
 func (*HolidayCheckRequest) ProtoMessage() {}
 
 func (x *HolidayCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[40]
+	mi := &file_apis_v1_runtime_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2797,7 +3631,7 @@ func (x *HolidayCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayCheckRequest.ProtoReflect.Descriptor instead.
 func (*HolidayCheckRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{40}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *HolidayCheckRequest) GetDate() string {
@@ -2823,7 +3657,7 @@ type HolidayCheckResult struct {
 
 func (x *HolidayCheckResult) Reset() {
 	*x = HolidayCheckResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[41]
+	mi := &file_apis_v1_runtime_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2835,7 +3669,7 @@ func (x *HolidayCheckResult) String() string {
 func (*HolidayCheckResult) ProtoMessage() {}
 
 func (x *HolidayCheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[41]
+	mi := &file_apis_v1_runtime_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2848,7 +3682,7 @@ func (x *HolidayCheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayCheckResult.ProtoReflect.Descriptor instead.
 func (*HolidayCheckResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{41}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *HolidayCheckResult) GetDate() string {
@@ -2911,7 +3745,7 @@ type HolidayCheckResponse struct {
 
 func (x *HolidayCheckResponse) Reset() {
 	*x = HolidayCheckResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[42]
+	mi := &file_apis_v1_runtime_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2923,7 +3757,7 @@ func (x *HolidayCheckResponse) String() string {
 func (*HolidayCheckResponse) ProtoMessage() {}
 
 func (x *HolidayCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[42]
+	mi := &file_apis_v1_runtime_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2936,7 +3770,7 @@ func (x *HolidayCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayCheckResponse.ProtoReflect.Descriptor instead.
 func (*HolidayCheckResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{42}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *HolidayCheckResponse) GetResult() *HolidayCheckResult {
@@ -2963,7 +3797,7 @@ type HolidayYearRequest struct {
 
 func (x *HolidayYearRequest) Reset() {
 	*x = HolidayYearRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[43]
+	mi := &file_apis_v1_runtime_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2975,7 +3809,7 @@ func (x *HolidayYearRequest) String() string {
 func (*HolidayYearRequest) ProtoMessage() {}
 
 func (x *HolidayYearRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[43]
+	mi := &file_apis_v1_runtime_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2988,7 +3822,7 @@ func (x *HolidayYearRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayYearRequest.ProtoReflect.Descriptor instead.
 func (*HolidayYearRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{43}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *HolidayYearRequest) GetYear() int32 {
@@ -3011,7 +3845,7 @@ type HolidayPeriod struct {
 
 func (x *HolidayPeriod) Reset() {
 	*x = HolidayPeriod{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[44]
+	mi := &file_apis_v1_runtime_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3023,7 +3857,7 @@ func (x *HolidayPeriod) String() string {
 func (*HolidayPeriod) ProtoMessage() {}
 
 func (x *HolidayPeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[44]
+	mi := &file_apis_v1_runtime_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3036,7 +3870,7 @@ func (x *HolidayPeriod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayPeriod.ProtoReflect.Descriptor instead.
 func (*HolidayPeriod) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{44}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *HolidayPeriod) GetName() string {
@@ -3080,7 +3914,7 @@ type HolidayYearResult struct {
 
 func (x *HolidayYearResult) Reset() {
 	*x = HolidayYearResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[45]
+	mi := &file_apis_v1_runtime_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3092,7 +3926,7 @@ func (x *HolidayYearResult) String() string {
 func (*HolidayYearResult) ProtoMessage() {}
 
 func (x *HolidayYearResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[45]
+	mi := &file_apis_v1_runtime_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3105,7 +3939,7 @@ func (x *HolidayYearResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayYearResult.ProtoReflect.Descriptor instead.
 func (*HolidayYearResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{45}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *HolidayYearResult) GetYear() int32 {
@@ -3147,7 +3981,7 @@ type HolidayYearResponse struct {
 
 func (x *HolidayYearResponse) Reset() {
 	*x = HolidayYearResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[46]
+	mi := &file_apis_v1_runtime_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3159,7 +3993,7 @@ func (x *HolidayYearResponse) String() string {
 func (*HolidayYearResponse) ProtoMessage() {}
 
 func (x *HolidayYearResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[46]
+	mi := &file_apis_v1_runtime_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3172,7 +4006,7 @@ func (x *HolidayYearResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayYearResponse.ProtoReflect.Descriptor instead.
 func (*HolidayYearResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{46}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *HolidayYearResponse) GetResult() *HolidayYearResult {
@@ -3199,7 +4033,7 @@ type RegionLookupRequest struct {
 
 func (x *RegionLookupRequest) Reset() {
 	*x = RegionLookupRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[47]
+	mi := &file_apis_v1_runtime_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3211,7 +4045,7 @@ func (x *RegionLookupRequest) String() string {
 func (*RegionLookupRequest) ProtoMessage() {}
 
 func (x *RegionLookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[47]
+	mi := &file_apis_v1_runtime_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3224,7 +4058,7 @@ func (x *RegionLookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionLookupRequest.ProtoReflect.Descriptor instead.
 func (*RegionLookupRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{47}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *RegionLookupRequest) GetCode() string {
@@ -3250,7 +4084,7 @@ type RegionView struct {
 
 func (x *RegionView) Reset() {
 	*x = RegionView{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[48]
+	mi := &file_apis_v1_runtime_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3262,7 +4096,7 @@ func (x *RegionView) String() string {
 func (*RegionView) ProtoMessage() {}
 
 func (x *RegionView) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[48]
+	mi := &file_apis_v1_runtime_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3275,7 +4109,7 @@ func (x *RegionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionView.ProtoReflect.Descriptor instead.
 func (*RegionView) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{48}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *RegionView) GetCode() string {
@@ -3338,7 +4172,7 @@ type RegionLookupResult struct {
 
 func (x *RegionLookupResult) Reset() {
 	*x = RegionLookupResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[49]
+	mi := &file_apis_v1_runtime_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3350,7 +4184,7 @@ func (x *RegionLookupResult) String() string {
 func (*RegionLookupResult) ProtoMessage() {}
 
 func (x *RegionLookupResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[49]
+	mi := &file_apis_v1_runtime_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3363,7 +4197,7 @@ func (x *RegionLookupResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionLookupResult.ProtoReflect.Descriptor instead.
 func (*RegionLookupResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{49}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *RegionLookupResult) GetRegion() *RegionView {
@@ -3391,7 +4225,7 @@ type RegionLookupResponse struct {
 
 func (x *RegionLookupResponse) Reset() {
 	*x = RegionLookupResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[50]
+	mi := &file_apis_v1_runtime_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3403,7 +4237,7 @@ func (x *RegionLookupResponse) String() string {
 func (*RegionLookupResponse) ProtoMessage() {}
 
 func (x *RegionLookupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[50]
+	mi := &file_apis_v1_runtime_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3416,7 +4250,7 @@ func (x *RegionLookupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionLookupResponse.ProtoReflect.Descriptor instead.
 func (*RegionLookupResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{50}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *RegionLookupResponse) GetResult() *RegionLookupResult {
@@ -3443,7 +4277,7 @@ type RegionChildrenRequest struct {
 
 func (x *RegionChildrenRequest) Reset() {
 	*x = RegionChildrenRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[51]
+	mi := &file_apis_v1_runtime_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3455,7 +4289,7 @@ func (x *RegionChildrenRequest) String() string {
 func (*RegionChildrenRequest) ProtoMessage() {}
 
 func (x *RegionChildrenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[51]
+	mi := &file_apis_v1_runtime_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3468,7 +4302,7 @@ func (x *RegionChildrenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionChildrenRequest.ProtoReflect.Descriptor instead.
 func (*RegionChildrenRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{51}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *RegionChildrenRequest) GetParentCode() string {
@@ -3490,7 +4324,7 @@ type RegionChildrenResult struct {
 
 func (x *RegionChildrenResult) Reset() {
 	*x = RegionChildrenResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[52]
+	mi := &file_apis_v1_runtime_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3502,7 +4336,7 @@ func (x *RegionChildrenResult) String() string {
 func (*RegionChildrenResult) ProtoMessage() {}
 
 func (x *RegionChildrenResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[52]
+	mi := &file_apis_v1_runtime_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3515,7 +4349,7 @@ func (x *RegionChildrenResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionChildrenResult.ProtoReflect.Descriptor instead.
 func (*RegionChildrenResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{52}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *RegionChildrenResult) GetParent() *RegionView {
@@ -3550,7 +4384,7 @@ type RegionChildrenResponse struct {
 
 func (x *RegionChildrenResponse) Reset() {
 	*x = RegionChildrenResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[53]
+	mi := &file_apis_v1_runtime_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3562,7 +4396,7 @@ func (x *RegionChildrenResponse) String() string {
 func (*RegionChildrenResponse) ProtoMessage() {}
 
 func (x *RegionChildrenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[53]
+	mi := &file_apis_v1_runtime_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3575,7 +4409,7 @@ func (x *RegionChildrenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionChildrenResponse.ProtoReflect.Descriptor instead.
 func (*RegionChildrenResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{53}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RegionChildrenResponse) GetResult() *RegionChildrenResult {
@@ -3604,7 +4438,7 @@ type RegionSearchRequest struct {
 
 func (x *RegionSearchRequest) Reset() {
 	*x = RegionSearchRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[54]
+	mi := &file_apis_v1_runtime_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3616,7 +4450,7 @@ func (x *RegionSearchRequest) String() string {
 func (*RegionSearchRequest) ProtoMessage() {}
 
 func (x *RegionSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[54]
+	mi := &file_apis_v1_runtime_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3629,7 +4463,7 @@ func (x *RegionSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionSearchRequest.ProtoReflect.Descriptor instead.
 func (*RegionSearchRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{54}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *RegionSearchRequest) GetKeyword() string {
@@ -3666,7 +4500,7 @@ type RegionSearchResult struct {
 
 func (x *RegionSearchResult) Reset() {
 	*x = RegionSearchResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[55]
+	mi := &file_apis_v1_runtime_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3678,7 +4512,7 @@ func (x *RegionSearchResult) String() string {
 func (*RegionSearchResult) ProtoMessage() {}
 
 func (x *RegionSearchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[55]
+	mi := &file_apis_v1_runtime_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3691,7 +4525,7 @@ func (x *RegionSearchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionSearchResult.ProtoReflect.Descriptor instead.
 func (*RegionSearchResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{55}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *RegionSearchResult) GetKeyword() string {
@@ -3733,7 +4567,7 @@ type RegionSearchResponse struct {
 
 func (x *RegionSearchResponse) Reset() {
 	*x = RegionSearchResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[56]
+	mi := &file_apis_v1_runtime_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3745,7 +4579,7 @@ func (x *RegionSearchResponse) String() string {
 func (*RegionSearchResponse) ProtoMessage() {}
 
 func (x *RegionSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[56]
+	mi := &file_apis_v1_runtime_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3758,7 +4592,7 @@ func (x *RegionSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegionSearchResponse.ProtoReflect.Descriptor instead.
 func (*RegionSearchResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{56}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *RegionSearchResponse) GetResult() *RegionSearchResult {
@@ -3785,7 +4619,7 @@ type WorkdayCheckRequest struct {
 
 func (x *WorkdayCheckRequest) Reset() {
 	*x = WorkdayCheckRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[57]
+	mi := &file_apis_v1_runtime_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3797,7 +4631,7 @@ func (x *WorkdayCheckRequest) String() string {
 func (*WorkdayCheckRequest) ProtoMessage() {}
 
 func (x *WorkdayCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[57]
+	mi := &file_apis_v1_runtime_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3810,7 +4644,7 @@ func (x *WorkdayCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayCheckRequest.ProtoReflect.Descriptor instead.
 func (*WorkdayCheckRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{57}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *WorkdayCheckRequest) GetDate() string {
@@ -3836,7 +4670,7 @@ type WorkdayCheckResult struct {
 
 func (x *WorkdayCheckResult) Reset() {
 	*x = WorkdayCheckResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[58]
+	mi := &file_apis_v1_runtime_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3848,7 +4682,7 @@ func (x *WorkdayCheckResult) String() string {
 func (*WorkdayCheckResult) ProtoMessage() {}
 
 func (x *WorkdayCheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[58]
+	mi := &file_apis_v1_runtime_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3861,7 +4695,7 @@ func (x *WorkdayCheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayCheckResult.ProtoReflect.Descriptor instead.
 func (*WorkdayCheckResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{58}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *WorkdayCheckResult) GetDate() string {
@@ -3924,7 +4758,7 @@ type WorkdayCheckResponse struct {
 
 func (x *WorkdayCheckResponse) Reset() {
 	*x = WorkdayCheckResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[59]
+	mi := &file_apis_v1_runtime_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3936,7 +4770,7 @@ func (x *WorkdayCheckResponse) String() string {
 func (*WorkdayCheckResponse) ProtoMessage() {}
 
 func (x *WorkdayCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[59]
+	mi := &file_apis_v1_runtime_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3949,7 +4783,7 @@ func (x *WorkdayCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayCheckResponse.ProtoReflect.Descriptor instead.
 func (*WorkdayCheckResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{59}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *WorkdayCheckResponse) GetResult() *WorkdayCheckResult {
@@ -3977,7 +4811,7 @@ type WorkdayNextRequest struct {
 
 func (x *WorkdayNextRequest) Reset() {
 	*x = WorkdayNextRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[60]
+	mi := &file_apis_v1_runtime_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3989,7 +4823,7 @@ func (x *WorkdayNextRequest) String() string {
 func (*WorkdayNextRequest) ProtoMessage() {}
 
 func (x *WorkdayNextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[60]
+	mi := &file_apis_v1_runtime_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4002,7 +4836,7 @@ func (x *WorkdayNextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayNextRequest.ProtoReflect.Descriptor instead.
 func (*WorkdayNextRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{60}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *WorkdayNextRequest) GetDate() string {
@@ -4030,7 +4864,7 @@ type WorkdayNextResult struct {
 
 func (x *WorkdayNextResult) Reset() {
 	*x = WorkdayNextResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[61]
+	mi := &file_apis_v1_runtime_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4042,7 +4876,7 @@ func (x *WorkdayNextResult) String() string {
 func (*WorkdayNextResult) ProtoMessage() {}
 
 func (x *WorkdayNextResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[61]
+	mi := &file_apis_v1_runtime_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4055,7 +4889,7 @@ func (x *WorkdayNextResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayNextResult.ProtoReflect.Descriptor instead.
 func (*WorkdayNextResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{61}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *WorkdayNextResult) GetDate() string {
@@ -4083,7 +4917,7 @@ type WorkdayNextResponse struct {
 
 func (x *WorkdayNextResponse) Reset() {
 	*x = WorkdayNextResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[62]
+	mi := &file_apis_v1_runtime_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4095,7 +4929,7 @@ func (x *WorkdayNextResponse) String() string {
 func (*WorkdayNextResponse) ProtoMessage() {}
 
 func (x *WorkdayNextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[62]
+	mi := &file_apis_v1_runtime_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4108,7 +4942,7 @@ func (x *WorkdayNextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayNextResponse.ProtoReflect.Descriptor instead.
 func (*WorkdayNextResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{62}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *WorkdayNextResponse) GetResult() *WorkdayNextResult {
@@ -4136,7 +4970,7 @@ type WorkdayAddRequest struct {
 
 func (x *WorkdayAddRequest) Reset() {
 	*x = WorkdayAddRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[63]
+	mi := &file_apis_v1_runtime_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4148,7 +4982,7 @@ func (x *WorkdayAddRequest) String() string {
 func (*WorkdayAddRequest) ProtoMessage() {}
 
 func (x *WorkdayAddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[63]
+	mi := &file_apis_v1_runtime_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4161,7 +4995,7 @@ func (x *WorkdayAddRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayAddRequest.ProtoReflect.Descriptor instead.
 func (*WorkdayAddRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{63}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *WorkdayAddRequest) GetDate() string {
@@ -4190,7 +5024,7 @@ type WorkdayAddResult struct {
 
 func (x *WorkdayAddResult) Reset() {
 	*x = WorkdayAddResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[64]
+	mi := &file_apis_v1_runtime_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4202,7 +5036,7 @@ func (x *WorkdayAddResult) String() string {
 func (*WorkdayAddResult) ProtoMessage() {}
 
 func (x *WorkdayAddResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[64]
+	mi := &file_apis_v1_runtime_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4215,7 +5049,7 @@ func (x *WorkdayAddResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayAddResult.ProtoReflect.Descriptor instead.
 func (*WorkdayAddResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{64}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *WorkdayAddResult) GetDate() string {
@@ -4250,7 +5084,7 @@ type WorkdayAddResponse struct {
 
 func (x *WorkdayAddResponse) Reset() {
 	*x = WorkdayAddResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[65]
+	mi := &file_apis_v1_runtime_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4262,7 +5096,7 @@ func (x *WorkdayAddResponse) String() string {
 func (*WorkdayAddResponse) ProtoMessage() {}
 
 func (x *WorkdayAddResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[65]
+	mi := &file_apis_v1_runtime_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4275,7 +5109,7 @@ func (x *WorkdayAddResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayAddResponse.ProtoReflect.Descriptor instead.
 func (*WorkdayAddResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{65}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *WorkdayAddResponse) GetResult() *WorkdayAddResult {
@@ -4303,7 +5137,7 @@ type WorkdayDiffRequest struct {
 
 func (x *WorkdayDiffRequest) Reset() {
 	*x = WorkdayDiffRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[66]
+	mi := &file_apis_v1_runtime_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4315,7 +5149,7 @@ func (x *WorkdayDiffRequest) String() string {
 func (*WorkdayDiffRequest) ProtoMessage() {}
 
 func (x *WorkdayDiffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[66]
+	mi := &file_apis_v1_runtime_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4328,7 +5162,7 @@ func (x *WorkdayDiffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayDiffRequest.ProtoReflect.Descriptor instead.
 func (*WorkdayDiffRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{66}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *WorkdayDiffRequest) GetStartDate() string {
@@ -4359,7 +5193,7 @@ type WorkdayDiffResult struct {
 
 func (x *WorkdayDiffResult) Reset() {
 	*x = WorkdayDiffResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[67]
+	mi := &file_apis_v1_runtime_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4371,7 +5205,7 @@ func (x *WorkdayDiffResult) String() string {
 func (*WorkdayDiffResult) ProtoMessage() {}
 
 func (x *WorkdayDiffResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[67]
+	mi := &file_apis_v1_runtime_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4384,7 +5218,7 @@ func (x *WorkdayDiffResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayDiffResult.ProtoReflect.Descriptor instead.
 func (*WorkdayDiffResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{67}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *WorkdayDiffResult) GetStartDate() string {
@@ -4433,7 +5267,7 @@ type WorkdayDiffResponse struct {
 
 func (x *WorkdayDiffResponse) Reset() {
 	*x = WorkdayDiffResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[68]
+	mi := &file_apis_v1_runtime_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4445,7 +5279,7 @@ func (x *WorkdayDiffResponse) String() string {
 func (*WorkdayDiffResponse) ProtoMessage() {}
 
 func (x *WorkdayDiffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[68]
+	mi := &file_apis_v1_runtime_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4458,7 +5292,7 @@ func (x *WorkdayDiffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkdayDiffResponse.ProtoReflect.Descriptor instead.
 func (*WorkdayDiffResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{68}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *WorkdayDiffResponse) GetResult() *WorkdayDiffResult {
@@ -4485,7 +5319,7 @@ type USCCValidateRequest struct {
 
 func (x *USCCValidateRequest) Reset() {
 	*x = USCCValidateRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[69]
+	mi := &file_apis_v1_runtime_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4497,7 +5331,7 @@ func (x *USCCValidateRequest) String() string {
 func (*USCCValidateRequest) ProtoMessage() {}
 
 func (x *USCCValidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[69]
+	mi := &file_apis_v1_runtime_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4510,7 +5344,7 @@ func (x *USCCValidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCValidateRequest.ProtoReflect.Descriptor instead.
 func (*USCCValidateRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{69}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *USCCValidateRequest) GetCode() string {
@@ -4532,7 +5366,7 @@ type USCCValidateResult struct {
 
 func (x *USCCValidateResult) Reset() {
 	*x = USCCValidateResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[70]
+	mi := &file_apis_v1_runtime_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4544,7 +5378,7 @@ func (x *USCCValidateResult) String() string {
 func (*USCCValidateResult) ProtoMessage() {}
 
 func (x *USCCValidateResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[70]
+	mi := &file_apis_v1_runtime_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4557,7 +5391,7 @@ func (x *USCCValidateResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCValidateResult.ProtoReflect.Descriptor instead.
 func (*USCCValidateResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{70}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *USCCValidateResult) GetCode() string {
@@ -4592,7 +5426,7 @@ type USCCValidateResponse struct {
 
 func (x *USCCValidateResponse) Reset() {
 	*x = USCCValidateResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[71]
+	mi := &file_apis_v1_runtime_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4604,7 +5438,7 @@ func (x *USCCValidateResponse) String() string {
 func (*USCCValidateResponse) ProtoMessage() {}
 
 func (x *USCCValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[71]
+	mi := &file_apis_v1_runtime_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4617,7 +5451,7 @@ func (x *USCCValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCValidateResponse.ProtoReflect.Descriptor instead.
 func (*USCCValidateResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{71}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *USCCValidateResponse) GetResult() *USCCValidateResult {
@@ -4644,7 +5478,7 @@ type USCCParseRequest struct {
 
 func (x *USCCParseRequest) Reset() {
 	*x = USCCParseRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[72]
+	mi := &file_apis_v1_runtime_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4656,7 +5490,7 @@ func (x *USCCParseRequest) String() string {
 func (*USCCParseRequest) ProtoMessage() {}
 
 func (x *USCCParseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[72]
+	mi := &file_apis_v1_runtime_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4669,7 +5503,7 @@ func (x *USCCParseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCParseRequest.ProtoReflect.Descriptor instead.
 func (*USCCParseRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{72}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *USCCParseRequest) GetCode() string {
@@ -4698,7 +5532,7 @@ type USCCParseResult struct {
 
 func (x *USCCParseResult) Reset() {
 	*x = USCCParseResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[73]
+	mi := &file_apis_v1_runtime_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4710,7 +5544,7 @@ func (x *USCCParseResult) String() string {
 func (*USCCParseResult) ProtoMessage() {}
 
 func (x *USCCParseResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[73]
+	mi := &file_apis_v1_runtime_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4723,7 +5557,7 @@ func (x *USCCParseResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCParseResult.ProtoReflect.Descriptor instead.
 func (*USCCParseResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{73}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *USCCParseResult) GetCode() string {
@@ -4807,7 +5641,7 @@ type USCCParseResponse struct {
 
 func (x *USCCParseResponse) Reset() {
 	*x = USCCParseResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[74]
+	mi := &file_apis_v1_runtime_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4819,7 +5653,7 @@ func (x *USCCParseResponse) String() string {
 func (*USCCParseResponse) ProtoMessage() {}
 
 func (x *USCCParseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[74]
+	mi := &file_apis_v1_runtime_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4832,7 +5666,7 @@ func (x *USCCParseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use USCCParseResponse.ProtoReflect.Descriptor instead.
 func (*USCCParseResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{74}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *USCCParseResponse) GetResult() *USCCParseResult {
@@ -4859,7 +5693,7 @@ type IDCardValidateRequest struct {
 
 func (x *IDCardValidateRequest) Reset() {
 	*x = IDCardValidateRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[75]
+	mi := &file_apis_v1_runtime_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4871,7 +5705,7 @@ func (x *IDCardValidateRequest) String() string {
 func (*IDCardValidateRequest) ProtoMessage() {}
 
 func (x *IDCardValidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[75]
+	mi := &file_apis_v1_runtime_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4884,7 +5718,7 @@ func (x *IDCardValidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardValidateRequest.ProtoReflect.Descriptor instead.
 func (*IDCardValidateRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{75}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *IDCardValidateRequest) GetIdCard() string {
@@ -4906,7 +5740,7 @@ type IDCardValidateResult struct {
 
 func (x *IDCardValidateResult) Reset() {
 	*x = IDCardValidateResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[76]
+	mi := &file_apis_v1_runtime_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4918,7 +5752,7 @@ func (x *IDCardValidateResult) String() string {
 func (*IDCardValidateResult) ProtoMessage() {}
 
 func (x *IDCardValidateResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[76]
+	mi := &file_apis_v1_runtime_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4931,7 +5765,7 @@ func (x *IDCardValidateResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardValidateResult.ProtoReflect.Descriptor instead.
 func (*IDCardValidateResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{76}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *IDCardValidateResult) GetMasked() string {
@@ -4966,7 +5800,7 @@ type IDCardValidateResponse struct {
 
 func (x *IDCardValidateResponse) Reset() {
 	*x = IDCardValidateResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[77]
+	mi := &file_apis_v1_runtime_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4978,7 +5812,7 @@ func (x *IDCardValidateResponse) String() string {
 func (*IDCardValidateResponse) ProtoMessage() {}
 
 func (x *IDCardValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[77]
+	mi := &file_apis_v1_runtime_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4991,7 +5825,7 @@ func (x *IDCardValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardValidateResponse.ProtoReflect.Descriptor instead.
 func (*IDCardValidateResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{77}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *IDCardValidateResponse) GetResult() *IDCardValidateResult {
@@ -5018,7 +5852,7 @@ type IDCardParseRequest struct {
 
 func (x *IDCardParseRequest) Reset() {
 	*x = IDCardParseRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[78]
+	mi := &file_apis_v1_runtime_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5030,7 +5864,7 @@ func (x *IDCardParseRequest) String() string {
 func (*IDCardParseRequest) ProtoMessage() {}
 
 func (x *IDCardParseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[78]
+	mi := &file_apis_v1_runtime_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5043,7 +5877,7 @@ func (x *IDCardParseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardParseRequest.ProtoReflect.Descriptor instead.
 func (*IDCardParseRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{78}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *IDCardParseRequest) GetIdCard() string {
@@ -5072,7 +5906,7 @@ type IDCardParseResult struct {
 
 func (x *IDCardParseResult) Reset() {
 	*x = IDCardParseResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[79]
+	mi := &file_apis_v1_runtime_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5084,7 +5918,7 @@ func (x *IDCardParseResult) String() string {
 func (*IDCardParseResult) ProtoMessage() {}
 
 func (x *IDCardParseResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[79]
+	mi := &file_apis_v1_runtime_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5097,7 +5931,7 @@ func (x *IDCardParseResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardParseResult.ProtoReflect.Descriptor instead.
 func (*IDCardParseResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{79}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *IDCardParseResult) GetMasked() string {
@@ -5181,7 +6015,7 @@ type IDCardParseResponse struct {
 
 func (x *IDCardParseResponse) Reset() {
 	*x = IDCardParseResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[80]
+	mi := &file_apis_v1_runtime_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5193,7 +6027,7 @@ func (x *IDCardParseResponse) String() string {
 func (*IDCardParseResponse) ProtoMessage() {}
 
 func (x *IDCardParseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[80]
+	mi := &file_apis_v1_runtime_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5206,7 +6040,7 @@ func (x *IDCardParseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IDCardParseResponse.ProtoReflect.Descriptor instead.
 func (*IDCardParseResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{80}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *IDCardParseResponse) GetResult() *IDCardParseResult {
@@ -5233,7 +6067,7 @@ type PostcodeLookupRequest struct {
 
 func (x *PostcodeLookupRequest) Reset() {
 	*x = PostcodeLookupRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[81]
+	mi := &file_apis_v1_runtime_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5245,7 +6079,7 @@ func (x *PostcodeLookupRequest) String() string {
 func (*PostcodeLookupRequest) ProtoMessage() {}
 
 func (x *PostcodeLookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[81]
+	mi := &file_apis_v1_runtime_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5258,7 +6092,7 @@ func (x *PostcodeLookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeLookupRequest.ProtoReflect.Descriptor instead.
 func (*PostcodeLookupRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{81}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *PostcodeLookupRequest) GetPostcode() string {
@@ -5283,7 +6117,7 @@ type PostcodeEntry struct {
 
 func (x *PostcodeEntry) Reset() {
 	*x = PostcodeEntry{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[82]
+	mi := &file_apis_v1_runtime_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5295,7 +6129,7 @@ func (x *PostcodeEntry) String() string {
 func (*PostcodeEntry) ProtoMessage() {}
 
 func (x *PostcodeEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[82]
+	mi := &file_apis_v1_runtime_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5308,7 +6142,7 @@ func (x *PostcodeEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeEntry.ProtoReflect.Descriptor instead.
 func (*PostcodeEntry) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{82}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *PostcodeEntry) GetAdcode() string {
@@ -5364,7 +6198,7 @@ type PostcodeLookupResult struct {
 
 func (x *PostcodeLookupResult) Reset() {
 	*x = PostcodeLookupResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[83]
+	mi := &file_apis_v1_runtime_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5376,7 +6210,7 @@ func (x *PostcodeLookupResult) String() string {
 func (*PostcodeLookupResult) ProtoMessage() {}
 
 func (x *PostcodeLookupResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[83]
+	mi := &file_apis_v1_runtime_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5389,7 +6223,7 @@ func (x *PostcodeLookupResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeLookupResult.ProtoReflect.Descriptor instead.
 func (*PostcodeLookupResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{83}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *PostcodeLookupResult) GetPostcode() string {
@@ -5417,7 +6251,7 @@ type PostcodeLookupResponse struct {
 
 func (x *PostcodeLookupResponse) Reset() {
 	*x = PostcodeLookupResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[84]
+	mi := &file_apis_v1_runtime_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5429,7 +6263,7 @@ func (x *PostcodeLookupResponse) String() string {
 func (*PostcodeLookupResponse) ProtoMessage() {}
 
 func (x *PostcodeLookupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[84]
+	mi := &file_apis_v1_runtime_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5442,7 +6276,7 @@ func (x *PostcodeLookupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeLookupResponse.ProtoReflect.Descriptor instead.
 func (*PostcodeLookupResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{84}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *PostcodeLookupResponse) GetResult() *PostcodeLookupResult {
@@ -5469,7 +6303,7 @@ type PostcodeAdcodeRequest struct {
 
 func (x *PostcodeAdcodeRequest) Reset() {
 	*x = PostcodeAdcodeRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[85]
+	mi := &file_apis_v1_runtime_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5481,7 +6315,7 @@ func (x *PostcodeAdcodeRequest) String() string {
 func (*PostcodeAdcodeRequest) ProtoMessage() {}
 
 func (x *PostcodeAdcodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[85]
+	mi := &file_apis_v1_runtime_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5494,7 +6328,7 @@ func (x *PostcodeAdcodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeAdcodeRequest.ProtoReflect.Descriptor instead.
 func (*PostcodeAdcodeRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{85}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *PostcodeAdcodeRequest) GetAdcode() string {
@@ -5515,7 +6349,7 @@ type PostcodeAdcodeResponse struct {
 
 func (x *PostcodeAdcodeResponse) Reset() {
 	*x = PostcodeAdcodeResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[86]
+	mi := &file_apis_v1_runtime_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5527,7 +6361,7 @@ func (x *PostcodeAdcodeResponse) String() string {
 func (*PostcodeAdcodeResponse) ProtoMessage() {}
 
 func (x *PostcodeAdcodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[86]
+	mi := &file_apis_v1_runtime_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5540,7 +6374,7 @@ func (x *PostcodeAdcodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeAdcodeResponse.ProtoReflect.Descriptor instead.
 func (*PostcodeAdcodeResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{86}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *PostcodeAdcodeResponse) GetResult() *PostcodeEntry {
@@ -5568,7 +6402,7 @@ type PostcodeSearchRequest struct {
 
 func (x *PostcodeSearchRequest) Reset() {
 	*x = PostcodeSearchRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[87]
+	mi := &file_apis_v1_runtime_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5580,7 +6414,7 @@ func (x *PostcodeSearchRequest) String() string {
 func (*PostcodeSearchRequest) ProtoMessage() {}
 
 func (x *PostcodeSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[87]
+	mi := &file_apis_v1_runtime_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5593,7 +6427,7 @@ func (x *PostcodeSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeSearchRequest.ProtoReflect.Descriptor instead.
 func (*PostcodeSearchRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{87}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *PostcodeSearchRequest) GetKeyword() string {
@@ -5622,7 +6456,7 @@ type PostcodeSearchResult struct {
 
 func (x *PostcodeSearchResult) Reset() {
 	*x = PostcodeSearchResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[88]
+	mi := &file_apis_v1_runtime_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5634,7 +6468,7 @@ func (x *PostcodeSearchResult) String() string {
 func (*PostcodeSearchResult) ProtoMessage() {}
 
 func (x *PostcodeSearchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[88]
+	mi := &file_apis_v1_runtime_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5647,7 +6481,7 @@ func (x *PostcodeSearchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeSearchResult.ProtoReflect.Descriptor instead.
 func (*PostcodeSearchResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{88}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *PostcodeSearchResult) GetKeyword() string {
@@ -5682,7 +6516,7 @@ type PostcodeSearchResponse struct {
 
 func (x *PostcodeSearchResponse) Reset() {
 	*x = PostcodeSearchResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[89]
+	mi := &file_apis_v1_runtime_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5694,7 +6528,7 @@ func (x *PostcodeSearchResponse) String() string {
 func (*PostcodeSearchResponse) ProtoMessage() {}
 
 func (x *PostcodeSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[89]
+	mi := &file_apis_v1_runtime_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5707,7 +6541,7 @@ func (x *PostcodeSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostcodeSearchResponse.ProtoReflect.Descriptor instead.
 func (*PostcodeSearchResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{89}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *PostcodeSearchResponse) GetResult() *PostcodeSearchResult {
@@ -5738,7 +6572,7 @@ type LunarConvertRequest struct {
 
 func (x *LunarConvertRequest) Reset() {
 	*x = LunarConvertRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[90]
+	mi := &file_apis_v1_runtime_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5750,7 +6584,7 @@ func (x *LunarConvertRequest) String() string {
 func (*LunarConvertRequest) ProtoMessage() {}
 
 func (x *LunarConvertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[90]
+	mi := &file_apis_v1_runtime_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5763,7 +6597,7 @@ func (x *LunarConvertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarConvertRequest.ProtoReflect.Descriptor instead.
 func (*LunarConvertRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{90}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *LunarConvertRequest) GetDate() string {
@@ -5816,7 +6650,7 @@ type LunarSolarInfo struct {
 
 func (x *LunarSolarInfo) Reset() {
 	*x = LunarSolarInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[91]
+	mi := &file_apis_v1_runtime_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5828,7 +6662,7 @@ func (x *LunarSolarInfo) String() string {
 func (*LunarSolarInfo) ProtoMessage() {}
 
 func (x *LunarSolarInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[91]
+	mi := &file_apis_v1_runtime_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5841,7 +6675,7 @@ func (x *LunarSolarInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarSolarInfo.ProtoReflect.Descriptor instead.
 func (*LunarSolarInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{91}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *LunarSolarInfo) GetDate() string {
@@ -5904,7 +6738,7 @@ type LunarInfo struct {
 
 func (x *LunarInfo) Reset() {
 	*x = LunarInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[92]
+	mi := &file_apis_v1_runtime_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5916,7 +6750,7 @@ func (x *LunarInfo) String() string {
 func (*LunarInfo) ProtoMessage() {}
 
 func (x *LunarInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[92]
+	mi := &file_apis_v1_runtime_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5929,7 +6763,7 @@ func (x *LunarInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarInfo.ProtoReflect.Descriptor instead.
 func (*LunarInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{92}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *LunarInfo) GetYear() int32 {
@@ -6007,7 +6841,7 @@ type LunarConvertResult struct {
 
 func (x *LunarConvertResult) Reset() {
 	*x = LunarConvertResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[93]
+	mi := &file_apis_v1_runtime_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6019,7 +6853,7 @@ func (x *LunarConvertResult) String() string {
 func (*LunarConvertResult) ProtoMessage() {}
 
 func (x *LunarConvertResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[93]
+	mi := &file_apis_v1_runtime_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6032,7 +6866,7 @@ func (x *LunarConvertResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarConvertResult.ProtoReflect.Descriptor instead.
 func (*LunarConvertResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{93}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *LunarConvertResult) GetSolar() *LunarSolarInfo {
@@ -6067,7 +6901,7 @@ type LunarConvertResponse struct {
 
 func (x *LunarConvertResponse) Reset() {
 	*x = LunarConvertResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[94]
+	mi := &file_apis_v1_runtime_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6079,7 +6913,7 @@ func (x *LunarConvertResponse) String() string {
 func (*LunarConvertResponse) ProtoMessage() {}
 
 func (x *LunarConvertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[94]
+	mi := &file_apis_v1_runtime_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6092,7 +6926,7 @@ func (x *LunarConvertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarConvertResponse.ProtoReflect.Descriptor instead.
 func (*LunarConvertResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{94}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *LunarConvertResponse) GetResult() *LunarConvertResult {
@@ -6119,7 +6953,7 @@ type LunarDayRequest struct {
 
 func (x *LunarDayRequest) Reset() {
 	*x = LunarDayRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[95]
+	mi := &file_apis_v1_runtime_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6131,7 +6965,7 @@ func (x *LunarDayRequest) String() string {
 func (*LunarDayRequest) ProtoMessage() {}
 
 func (x *LunarDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[95]
+	mi := &file_apis_v1_runtime_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6144,7 +6978,7 @@ func (x *LunarDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarDayRequest.ProtoReflect.Descriptor instead.
 func (*LunarDayRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{95}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *LunarDayRequest) GetDate() string {
@@ -6168,7 +7002,7 @@ type LunarDayResult struct {
 
 func (x *LunarDayResult) Reset() {
 	*x = LunarDayResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[96]
+	mi := &file_apis_v1_runtime_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6180,7 +7014,7 @@ func (x *LunarDayResult) String() string {
 func (*LunarDayResult) ProtoMessage() {}
 
 func (x *LunarDayResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[96]
+	mi := &file_apis_v1_runtime_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6193,7 +7027,7 @@ func (x *LunarDayResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarDayResult.ProtoReflect.Descriptor instead.
 func (*LunarDayResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{96}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *LunarDayResult) GetSolar() *LunarSolarInfo {
@@ -6242,7 +7076,7 @@ type LunarDayResponse struct {
 
 func (x *LunarDayResponse) Reset() {
 	*x = LunarDayResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[97]
+	mi := &file_apis_v1_runtime_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6254,7 +7088,7 @@ func (x *LunarDayResponse) String() string {
 func (*LunarDayResponse) ProtoMessage() {}
 
 func (x *LunarDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[97]
+	mi := &file_apis_v1_runtime_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6267,7 +7101,7 @@ func (x *LunarDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarDayResponse.ProtoReflect.Descriptor instead.
 func (*LunarDayResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{97}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *LunarDayResponse) GetResult() *LunarDayResult {
@@ -6294,7 +7128,7 @@ type LunarTermsRequest struct {
 
 func (x *LunarTermsRequest) Reset() {
 	*x = LunarTermsRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[98]
+	mi := &file_apis_v1_runtime_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6306,7 +7140,7 @@ func (x *LunarTermsRequest) String() string {
 func (*LunarTermsRequest) ProtoMessage() {}
 
 func (x *LunarTermsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[98]
+	mi := &file_apis_v1_runtime_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6319,7 +7153,7 @@ func (x *LunarTermsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarTermsRequest.ProtoReflect.Descriptor instead.
 func (*LunarTermsRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{98}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *LunarTermsRequest) GetYear() int32 {
@@ -6340,7 +7174,7 @@ type LunarSolarTerm struct {
 
 func (x *LunarSolarTerm) Reset() {
 	*x = LunarSolarTerm{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[99]
+	mi := &file_apis_v1_runtime_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6352,7 +7186,7 @@ func (x *LunarSolarTerm) String() string {
 func (*LunarSolarTerm) ProtoMessage() {}
 
 func (x *LunarSolarTerm) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[99]
+	mi := &file_apis_v1_runtime_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6365,7 +7199,7 @@ func (x *LunarSolarTerm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarSolarTerm.ProtoReflect.Descriptor instead.
 func (*LunarSolarTerm) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{99}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *LunarSolarTerm) GetName() string {
@@ -6393,7 +7227,7 @@ type LunarTermsResult struct {
 
 func (x *LunarTermsResult) Reset() {
 	*x = LunarTermsResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[100]
+	mi := &file_apis_v1_runtime_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6405,7 +7239,7 @@ func (x *LunarTermsResult) String() string {
 func (*LunarTermsResult) ProtoMessage() {}
 
 func (x *LunarTermsResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[100]
+	mi := &file_apis_v1_runtime_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6418,7 +7252,7 @@ func (x *LunarTermsResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarTermsResult.ProtoReflect.Descriptor instead.
 func (*LunarTermsResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{100}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *LunarTermsResult) GetYear() int32 {
@@ -6446,7 +7280,7 @@ type LunarTermsResponse struct {
 
 func (x *LunarTermsResponse) Reset() {
 	*x = LunarTermsResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[101]
+	mi := &file_apis_v1_runtime_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6458,7 +7292,7 @@ func (x *LunarTermsResponse) String() string {
 func (*LunarTermsResponse) ProtoMessage() {}
 
 func (x *LunarTermsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[101]
+	mi := &file_apis_v1_runtime_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6471,7 +7305,7 @@ func (x *LunarTermsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LunarTermsResponse.ProtoReflect.Descriptor instead.
 func (*LunarTermsResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{101}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *LunarTermsResponse) GetResult() *LunarTermsResult {
@@ -6498,7 +7332,7 @@ type CountryLookupRequest struct {
 
 func (x *CountryLookupRequest) Reset() {
 	*x = CountryLookupRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[102]
+	mi := &file_apis_v1_runtime_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6510,7 +7344,7 @@ func (x *CountryLookupRequest) String() string {
 func (*CountryLookupRequest) ProtoMessage() {}
 
 func (x *CountryLookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[102]
+	mi := &file_apis_v1_runtime_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6523,7 +7357,7 @@ func (x *CountryLookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryLookupRequest.ProtoReflect.Descriptor instead.
 func (*CountryLookupRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{102}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *CountryLookupRequest) GetCode() string {
@@ -6555,7 +7389,7 @@ type CountryInfo struct {
 
 func (x *CountryInfo) Reset() {
 	*x = CountryInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[103]
+	mi := &file_apis_v1_runtime_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6567,7 +7401,7 @@ func (x *CountryInfo) String() string {
 func (*CountryInfo) ProtoMessage() {}
 
 func (x *CountryInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[103]
+	mi := &file_apis_v1_runtime_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6580,7 +7414,7 @@ func (x *CountryInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryInfo.ProtoReflect.Descriptor instead.
 func (*CountryInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{103}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *CountryInfo) GetAlpha2() string {
@@ -6685,7 +7519,7 @@ type CountryLookupResponse struct {
 
 func (x *CountryLookupResponse) Reset() {
 	*x = CountryLookupResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[104]
+	mi := &file_apis_v1_runtime_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6697,7 +7531,7 @@ func (x *CountryLookupResponse) String() string {
 func (*CountryLookupResponse) ProtoMessage() {}
 
 func (x *CountryLookupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[104]
+	mi := &file_apis_v1_runtime_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6710,7 +7544,7 @@ func (x *CountryLookupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryLookupResponse.ProtoReflect.Descriptor instead.
 func (*CountryLookupResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{104}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *CountryLookupResponse) GetResult() *CountryInfo {
@@ -6738,7 +7572,7 @@ type CountrySearchRequest struct {
 
 func (x *CountrySearchRequest) Reset() {
 	*x = CountrySearchRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[105]
+	mi := &file_apis_v1_runtime_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6750,7 +7584,7 @@ func (x *CountrySearchRequest) String() string {
 func (*CountrySearchRequest) ProtoMessage() {}
 
 func (x *CountrySearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[105]
+	mi := &file_apis_v1_runtime_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6763,7 +7597,7 @@ func (x *CountrySearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountrySearchRequest.ProtoReflect.Descriptor instead.
 func (*CountrySearchRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{105}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *CountrySearchRequest) GetKeyword() string {
@@ -6793,7 +7627,7 @@ type CountrySearchResult struct {
 
 func (x *CountrySearchResult) Reset() {
 	*x = CountrySearchResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[106]
+	mi := &file_apis_v1_runtime_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6805,7 +7639,7 @@ func (x *CountrySearchResult) String() string {
 func (*CountrySearchResult) ProtoMessage() {}
 
 func (x *CountrySearchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[106]
+	mi := &file_apis_v1_runtime_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6818,7 +7652,7 @@ func (x *CountrySearchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountrySearchResult.ProtoReflect.Descriptor instead.
 func (*CountrySearchResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{106}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *CountrySearchResult) GetKeyword() string {
@@ -6860,7 +7694,7 @@ type CountrySearchResponse struct {
 
 func (x *CountrySearchResponse) Reset() {
 	*x = CountrySearchResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[107]
+	mi := &file_apis_v1_runtime_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6872,7 +7706,7 @@ func (x *CountrySearchResponse) String() string {
 func (*CountrySearchResponse) ProtoMessage() {}
 
 func (x *CountrySearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[107]
+	mi := &file_apis_v1_runtime_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6885,7 +7719,7 @@ func (x *CountrySearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountrySearchResponse.ProtoReflect.Descriptor instead.
 func (*CountrySearchResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{107}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *CountrySearchResponse) GetResult() *CountrySearchResult {
@@ -6912,7 +7746,7 @@ type CountryListRequest struct {
 
 func (x *CountryListRequest) Reset() {
 	*x = CountryListRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[108]
+	mi := &file_apis_v1_runtime_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6924,7 +7758,7 @@ func (x *CountryListRequest) String() string {
 func (*CountryListRequest) ProtoMessage() {}
 
 func (x *CountryListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[108]
+	mi := &file_apis_v1_runtime_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6937,7 +7771,7 @@ func (x *CountryListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryListRequest.ProtoReflect.Descriptor instead.
 func (*CountryListRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{108}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *CountryListRequest) GetContinent() string {
@@ -6959,7 +7793,7 @@ type CountryListResult struct {
 
 func (x *CountryListResult) Reset() {
 	*x = CountryListResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[109]
+	mi := &file_apis_v1_runtime_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6971,7 +7805,7 @@ func (x *CountryListResult) String() string {
 func (*CountryListResult) ProtoMessage() {}
 
 func (x *CountryListResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[109]
+	mi := &file_apis_v1_runtime_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6984,7 +7818,7 @@ func (x *CountryListResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryListResult.ProtoReflect.Descriptor instead.
 func (*CountryListResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{109}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *CountryListResult) GetContinent() string {
@@ -7019,7 +7853,7 @@ type CountryListResponse struct {
 
 func (x *CountryListResponse) Reset() {
 	*x = CountryListResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[110]
+	mi := &file_apis_v1_runtime_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7031,7 +7865,7 @@ func (x *CountryListResponse) String() string {
 func (*CountryListResponse) ProtoMessage() {}
 
 func (x *CountryListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[110]
+	mi := &file_apis_v1_runtime_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7044,7 +7878,7 @@ func (x *CountryListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountryListResponse.ProtoReflect.Descriptor instead.
 func (*CountryListResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{110}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *CountryListResponse) GetResult() *CountryListResult {
@@ -7071,7 +7905,7 @@ type PhoneLookupRequest struct {
 
 func (x *PhoneLookupRequest) Reset() {
 	*x = PhoneLookupRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[111]
+	mi := &file_apis_v1_runtime_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7083,7 +7917,7 @@ func (x *PhoneLookupRequest) String() string {
 func (*PhoneLookupRequest) ProtoMessage() {}
 
 func (x *PhoneLookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[111]
+	mi := &file_apis_v1_runtime_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7096,7 +7930,7 @@ func (x *PhoneLookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneLookupRequest.ProtoReflect.Descriptor instead.
 func (*PhoneLookupRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{111}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *PhoneLookupRequest) GetPhone() string {
@@ -7123,7 +7957,7 @@ type PhoneLookupResult struct {
 
 func (x *PhoneLookupResult) Reset() {
 	*x = PhoneLookupResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[112]
+	mi := &file_apis_v1_runtime_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7135,7 +7969,7 @@ func (x *PhoneLookupResult) String() string {
 func (*PhoneLookupResult) ProtoMessage() {}
 
 func (x *PhoneLookupResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[112]
+	mi := &file_apis_v1_runtime_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7148,7 +7982,7 @@ func (x *PhoneLookupResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneLookupResult.ProtoReflect.Descriptor instead.
 func (*PhoneLookupResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{112}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *PhoneLookupResult) GetPhoneMasked() string {
@@ -7218,7 +8052,7 @@ type PhoneLookupResponse struct {
 
 func (x *PhoneLookupResponse) Reset() {
 	*x = PhoneLookupResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[113]
+	mi := &file_apis_v1_runtime_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7230,7 +8064,7 @@ func (x *PhoneLookupResponse) String() string {
 func (*PhoneLookupResponse) ProtoMessage() {}
 
 func (x *PhoneLookupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[113]
+	mi := &file_apis_v1_runtime_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7243,7 +8077,7 @@ func (x *PhoneLookupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneLookupResponse.ProtoReflect.Descriptor instead.
 func (*PhoneLookupResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{113}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *PhoneLookupResponse) GetResult() *PhoneLookupResult {
@@ -7270,7 +8104,7 @@ type SiteCheckRequest struct {
 
 func (x *SiteCheckRequest) Reset() {
 	*x = SiteCheckRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[114]
+	mi := &file_apis_v1_runtime_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7282,7 +8116,7 @@ func (x *SiteCheckRequest) String() string {
 func (*SiteCheckRequest) ProtoMessage() {}
 
 func (x *SiteCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[114]
+	mi := &file_apis_v1_runtime_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7295,7 +8129,7 @@ func (x *SiteCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteCheckRequest.ProtoReflect.Descriptor instead.
 func (*SiteCheckRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{114}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *SiteCheckRequest) GetUrl() string {
@@ -7321,7 +8155,7 @@ type SiteTLSInfo struct {
 
 func (x *SiteTLSInfo) Reset() {
 	*x = SiteTLSInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[115]
+	mi := &file_apis_v1_runtime_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7333,7 +8167,7 @@ func (x *SiteTLSInfo) String() string {
 func (*SiteTLSInfo) ProtoMessage() {}
 
 func (x *SiteTLSInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[115]
+	mi := &file_apis_v1_runtime_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7346,7 +8180,7 @@ func (x *SiteTLSInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteTLSInfo.ProtoReflect.Descriptor instead.
 func (*SiteTLSInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{115}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *SiteTLSInfo) GetEnabled() bool {
@@ -7420,7 +8254,7 @@ type SiteCheckResult struct {
 
 func (x *SiteCheckResult) Reset() {
 	*x = SiteCheckResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[116]
+	mi := &file_apis_v1_runtime_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7432,7 +8266,7 @@ func (x *SiteCheckResult) String() string {
 func (*SiteCheckResult) ProtoMessage() {}
 
 func (x *SiteCheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[116]
+	mi := &file_apis_v1_runtime_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7445,7 +8279,7 @@ func (x *SiteCheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteCheckResult.ProtoReflect.Descriptor instead.
 func (*SiteCheckResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{116}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *SiteCheckResult) GetUrl() string {
@@ -7550,7 +8384,7 @@ type SiteCheckResponse struct {
 
 func (x *SiteCheckResponse) Reset() {
 	*x = SiteCheckResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[117]
+	mi := &file_apis_v1_runtime_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7562,7 +8396,7 @@ func (x *SiteCheckResponse) String() string {
 func (*SiteCheckResponse) ProtoMessage() {}
 
 func (x *SiteCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[117]
+	mi := &file_apis_v1_runtime_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7575,7 +8409,7 @@ func (x *SiteCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteCheckResponse.ProtoReflect.Descriptor instead.
 func (*SiteCheckResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{117}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *SiteCheckResponse) GetResult() *SiteCheckResult {
@@ -7602,7 +8436,7 @@ type UAParseRequest struct {
 
 func (x *UAParseRequest) Reset() {
 	*x = UAParseRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[118]
+	mi := &file_apis_v1_runtime_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7614,7 +8448,7 @@ func (x *UAParseRequest) String() string {
 func (*UAParseRequest) ProtoMessage() {}
 
 func (x *UAParseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[118]
+	mi := &file_apis_v1_runtime_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7627,7 +8461,7 @@ func (x *UAParseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UAParseRequest.ProtoReflect.Descriptor instead.
 func (*UAParseRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{118}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *UAParseRequest) GetUa() string {
@@ -7648,7 +8482,7 @@ type UABrowserInfo struct {
 
 func (x *UABrowserInfo) Reset() {
 	*x = UABrowserInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[119]
+	mi := &file_apis_v1_runtime_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7660,7 +8494,7 @@ func (x *UABrowserInfo) String() string {
 func (*UABrowserInfo) ProtoMessage() {}
 
 func (x *UABrowserInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[119]
+	mi := &file_apis_v1_runtime_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7673,7 +8507,7 @@ func (x *UABrowserInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UABrowserInfo.ProtoReflect.Descriptor instead.
 func (*UABrowserInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{119}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *UABrowserInfo) GetName() string {
@@ -7701,7 +8535,7 @@ type UAOSInfo struct {
 
 func (x *UAOSInfo) Reset() {
 	*x = UAOSInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[120]
+	mi := &file_apis_v1_runtime_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7713,7 +8547,7 @@ func (x *UAOSInfo) String() string {
 func (*UAOSInfo) ProtoMessage() {}
 
 func (x *UAOSInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[120]
+	mi := &file_apis_v1_runtime_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7726,7 +8560,7 @@ func (x *UAOSInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UAOSInfo.ProtoReflect.Descriptor instead.
 func (*UAOSInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{120}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *UAOSInfo) GetName() string {
@@ -7754,7 +8588,7 @@ type UAEngineInfo struct {
 
 func (x *UAEngineInfo) Reset() {
 	*x = UAEngineInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[121]
+	mi := &file_apis_v1_runtime_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7766,7 +8600,7 @@ func (x *UAEngineInfo) String() string {
 func (*UAEngineInfo) ProtoMessage() {}
 
 func (x *UAEngineInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[121]
+	mi := &file_apis_v1_runtime_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7779,7 +8613,7 @@ func (x *UAEngineInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UAEngineInfo.ProtoReflect.Descriptor instead.
 func (*UAEngineInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{121}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *UAEngineInfo) GetName() string {
@@ -7815,7 +8649,7 @@ type UAParseResult struct {
 
 func (x *UAParseResult) Reset() {
 	*x = UAParseResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[122]
+	mi := &file_apis_v1_runtime_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7827,7 +8661,7 @@ func (x *UAParseResult) String() string {
 func (*UAParseResult) ProtoMessage() {}
 
 func (x *UAParseResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[122]
+	mi := &file_apis_v1_runtime_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7840,7 +8674,7 @@ func (x *UAParseResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UAParseResult.ProtoReflect.Descriptor instead.
 func (*UAParseResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{122}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *UAParseResult) GetUa() string {
@@ -7924,7 +8758,7 @@ type UAParseResponse struct {
 
 func (x *UAParseResponse) Reset() {
 	*x = UAParseResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[123]
+	mi := &file_apis_v1_runtime_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7936,7 +8770,7 @@ func (x *UAParseResponse) String() string {
 func (*UAParseResponse) ProtoMessage() {}
 
 func (x *UAParseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[123]
+	mi := &file_apis_v1_runtime_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7949,7 +8783,7 @@ func (x *UAParseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UAParseResponse.ProtoReflect.Descriptor instead.
 func (*UAParseResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{123}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *UAParseResponse) GetResult() *UAParseResult {
@@ -7975,7 +8809,7 @@ type OAuthProvidersRequest struct {
 
 func (x *OAuthProvidersRequest) Reset() {
 	*x = OAuthProvidersRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[124]
+	mi := &file_apis_v1_runtime_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7987,7 +8821,7 @@ func (x *OAuthProvidersRequest) String() string {
 func (*OAuthProvidersRequest) ProtoMessage() {}
 
 func (x *OAuthProvidersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[124]
+	mi := &file_apis_v1_runtime_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8000,7 +8834,7 @@ func (x *OAuthProvidersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthProvidersRequest.ProtoReflect.Descriptor instead.
 func (*OAuthProvidersRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{124}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{134}
 }
 
 // OAuthProviderInfo - 单个三方登录渠道状态（不含任何密钥）。
@@ -8019,7 +8853,7 @@ type OAuthProviderInfo struct {
 
 func (x *OAuthProviderInfo) Reset() {
 	*x = OAuthProviderInfo{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[125]
+	mi := &file_apis_v1_runtime_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8031,7 +8865,7 @@ func (x *OAuthProviderInfo) String() string {
 func (*OAuthProviderInfo) ProtoMessage() {}
 
 func (x *OAuthProviderInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[125]
+	mi := &file_apis_v1_runtime_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8044,7 +8878,7 @@ func (x *OAuthProviderInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthProviderInfo.ProtoReflect.Descriptor instead.
 func (*OAuthProviderInfo) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{125}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *OAuthProviderInfo) GetProvider() string {
@@ -8106,7 +8940,7 @@ type OAuthProvidersResult struct {
 
 func (x *OAuthProvidersResult) Reset() {
 	*x = OAuthProvidersResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[126]
+	mi := &file_apis_v1_runtime_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8118,7 +8952,7 @@ func (x *OAuthProvidersResult) String() string {
 func (*OAuthProvidersResult) ProtoMessage() {}
 
 func (x *OAuthProvidersResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[126]
+	mi := &file_apis_v1_runtime_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8131,7 +8965,7 @@ func (x *OAuthProvidersResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthProvidersResult.ProtoReflect.Descriptor instead.
 func (*OAuthProvidersResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{126}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *OAuthProvidersResult) GetProviders() []*OAuthProviderInfo {
@@ -8152,7 +8986,7 @@ type OAuthProvidersResponse struct {
 
 func (x *OAuthProvidersResponse) Reset() {
 	*x = OAuthProvidersResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[127]
+	mi := &file_apis_v1_runtime_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8164,7 +8998,7 @@ func (x *OAuthProvidersResponse) String() string {
 func (*OAuthProvidersResponse) ProtoMessage() {}
 
 func (x *OAuthProvidersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[127]
+	mi := &file_apis_v1_runtime_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8177,7 +9011,7 @@ func (x *OAuthProvidersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthProvidersResponse.ProtoReflect.Descriptor instead.
 func (*OAuthProvidersResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{127}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *OAuthProvidersResponse) GetResult() *OAuthProvidersResult {
@@ -8206,7 +9040,7 @@ type OAuthAuthorizeRequest struct {
 
 func (x *OAuthAuthorizeRequest) Reset() {
 	*x = OAuthAuthorizeRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[128]
+	mi := &file_apis_v1_runtime_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8218,7 +9052,7 @@ func (x *OAuthAuthorizeRequest) String() string {
 func (*OAuthAuthorizeRequest) ProtoMessage() {}
 
 func (x *OAuthAuthorizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[128]
+	mi := &file_apis_v1_runtime_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8231,7 +9065,7 @@ func (x *OAuthAuthorizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthAuthorizeRequest.ProtoReflect.Descriptor instead.
 func (*OAuthAuthorizeRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{128}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *OAuthAuthorizeRequest) GetProvider() string {
@@ -8267,7 +9101,7 @@ type OAuthAuthorizeResult struct {
 
 func (x *OAuthAuthorizeResult) Reset() {
 	*x = OAuthAuthorizeResult{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[129]
+	mi := &file_apis_v1_runtime_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8279,7 +9113,7 @@ func (x *OAuthAuthorizeResult) String() string {
 func (*OAuthAuthorizeResult) ProtoMessage() {}
 
 func (x *OAuthAuthorizeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[129]
+	mi := &file_apis_v1_runtime_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8292,7 +9126,7 @@ func (x *OAuthAuthorizeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthAuthorizeResult.ProtoReflect.Descriptor instead.
 func (*OAuthAuthorizeResult) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{129}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *OAuthAuthorizeResult) GetAuthorizeUrl() string {
@@ -8327,7 +9161,7 @@ type OAuthAuthorizeResponse struct {
 
 func (x *OAuthAuthorizeResponse) Reset() {
 	*x = OAuthAuthorizeResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[130]
+	mi := &file_apis_v1_runtime_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8339,7 +9173,7 @@ func (x *OAuthAuthorizeResponse) String() string {
 func (*OAuthAuthorizeResponse) ProtoMessage() {}
 
 func (x *OAuthAuthorizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[130]
+	mi := &file_apis_v1_runtime_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8352,7 +9186,7 @@ func (x *OAuthAuthorizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthAuthorizeResponse.ProtoReflect.Descriptor instead.
 func (*OAuthAuthorizeResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{130}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *OAuthAuthorizeResponse) GetResult() *OAuthAuthorizeResult {
@@ -8379,7 +9213,7 @@ type OAuthExchangeRequest struct {
 
 func (x *OAuthExchangeRequest) Reset() {
 	*x = OAuthExchangeRequest{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[131]
+	mi := &file_apis_v1_runtime_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8391,7 +9225,7 @@ func (x *OAuthExchangeRequest) String() string {
 func (*OAuthExchangeRequest) ProtoMessage() {}
 
 func (x *OAuthExchangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[131]
+	mi := &file_apis_v1_runtime_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8404,7 +9238,7 @@ func (x *OAuthExchangeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthExchangeRequest.ProtoReflect.Descriptor instead.
 func (*OAuthExchangeRequest) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{131}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *OAuthExchangeRequest) GetTicket() string {
@@ -8433,7 +9267,7 @@ type OAuthProfile struct {
 
 func (x *OAuthProfile) Reset() {
 	*x = OAuthProfile{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[132]
+	mi := &file_apis_v1_runtime_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8445,7 +9279,7 @@ func (x *OAuthProfile) String() string {
 func (*OAuthProfile) ProtoMessage() {}
 
 func (x *OAuthProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[132]
+	mi := &file_apis_v1_runtime_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8458,7 +9292,7 @@ func (x *OAuthProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthProfile.ProtoReflect.Descriptor instead.
 func (*OAuthProfile) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{132}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *OAuthProfile) GetProvider() string {
@@ -8542,7 +9376,7 @@ type OAuthExchangeResponse struct {
 
 func (x *OAuthExchangeResponse) Reset() {
 	*x = OAuthExchangeResponse{}
-	mi := &file_apis_v1_runtime_proto_msgTypes[133]
+	mi := &file_apis_v1_runtime_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8554,7 +9388,7 @@ func (x *OAuthExchangeResponse) String() string {
 func (*OAuthExchangeResponse) ProtoMessage() {}
 
 func (x *OAuthExchangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apis_v1_runtime_proto_msgTypes[133]
+	mi := &file_apis_v1_runtime_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8567,7 +9401,7 @@ func (x *OAuthExchangeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthExchangeResponse.ProtoReflect.Descriptor instead.
 func (*OAuthExchangeResponse) Descriptor() ([]byte, []int) {
-	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{133}
+	return file_apis_v1_runtime_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *OAuthExchangeResponse) GetResult() *OAuthProfile {
@@ -8653,7 +9487,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\rUsageResponse\x127\n" +
 	"\arecords\x18\x01 \x03(\v2\x1d.licenhub.apis.v1.UsageRecordR\arecords\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\x03R\x05count\x12\x12\n" +
-	"\x04page\x18\x03 \x01(\x05R\x04page\"\x98\x03\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\"\xf4\x03\n" +
 	"\vUsageRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -8675,7 +9509,85 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x06result\x18\f \x01(\tR\x06result\x12\x1f\n" +
 	"\vupstream_ms\x18\r \x01(\x03R\n" +
 	"upstreamMs\x12\x1b\n" +
-	"\tcreate_at\x18\x0e \x01(\x03R\bcreateAt\"i\n" +
+	"\tcreate_at\x18\x0e \x01(\x03R\bcreateAt\x12\x14\n" +
+	"\x05asset\x18\x0f \x01(\tR\x05asset\x12#\n" +
+	"\rpoints_amount\x18\x10 \x01(\x03R\fpointsAmount\x12\x1f\n" +
+	"\vlist_amount\x18\x11 \x01(\x03R\n" +
+	"listAmount\"R\n" +
+	"\x13UsageSummaryRequest\x12\x1e\n" +
+	"\n" +
+	"capability\x18\x01 \x01(\tR\n" +
+	"capability\x12\x1b\n" +
+	"\tstat_date\x18\x02 \x03(\tR\bstatDate\"\xf8\x02\n" +
+	"\x12UsageSummaryTotals\x12\x1a\n" +
+	"\bquantity\x18\x01 \x01(\x03R\bquantity\x12\x16\n" +
+	"\x06amount\x18\x02 \x01(\x03R\x06amount\x12#\n" +
+	"\rsuccess_count\x18\x03 \x01(\x03R\fsuccessCount\x12!\n" +
+	"\freject_count\x18\x04 \x01(\x03R\vrejectCount\x12\x1f\n" +
+	"\verror_count\x18\x05 \x01(\x03R\n" +
+	"errorCount\x12,\n" +
+	"\x12cache_hit_quantity\x18\x06 \x01(\x03R\x10cacheHitQuantity\x12.\n" +
+	"\x13cache_miss_quantity\x18\a \x01(\x03R\x11cacheMissQuantity\x12\x1f\n" +
+	"\vlist_amount\x18\b \x01(\x03R\n" +
+	"listAmount\x12!\n" +
+	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\x12#\n" +
+	"\rpoints_amount\x18\n" +
+	" \x01(\x03R\fpointsAmount\"\xbd\x02\n" +
+	"\x0fUsageSummaryDay\x12\x1b\n" +
+	"\tstat_date\x18\x01 \x01(\tR\bstatDate\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x16\n" +
+	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12#\n" +
+	"\rsuccess_count\x18\x04 \x01(\x03R\fsuccessCount\x12!\n" +
+	"\freject_count\x18\x05 \x01(\x03R\vrejectCount\x12\x1f\n" +
+	"\verror_count\x18\x06 \x01(\x03R\n" +
+	"errorCount\x12,\n" +
+	"\x12cache_hit_quantity\x18\a \x01(\x03R\x10cacheHitQuantity\x12\x1f\n" +
+	"\vlist_amount\x18\b \x01(\x03R\n" +
+	"listAmount\x12!\n" +
+	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\"Y\n" +
+	"\x11UsageSummaryGroup\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x16\n" +
+	"\x06amount\x18\x03 \x01(\x03R\x06amount\"\xfe\x02\n" +
+	"\x14UsageSummaryResponse\x12\x14\n" +
+	"\x05range\x18\x01 \x03(\tR\x05range\x12<\n" +
+	"\x06totals\x18\x02 \x01(\v2$.licenhub.apis.v1.UsageSummaryTotalsR\x06totals\x125\n" +
+	"\x04days\x18\x03 \x03(\v2!.licenhub.apis.v1.UsageSummaryDayR\x04days\x12G\n" +
+	"\fcapabilities\x18\x04 \x03(\v2#.licenhub.apis.v1.UsageSummaryGroupR\fcapabilities\x12F\n" +
+	"\fcharge_modes\x18\x05 \x03(\v2#.licenhub.apis.v1.UsageSummaryGroupR\vchargeModes\x12J\n" +
+	"\x0etoday_realtime\x18\x06 \x03(\v2#.licenhub.apis.v1.UsageSummaryGroupR\rtodayRealtime\"\xb0\x01\n" +
+	"\fBillsRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
+	"\x05order\x18\x03 \x01(\tR\x05order\x12\x1b\n" +
+	"\tbill_type\x18\x04 \x01(\tR\bbillType\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x0e\n" +
+	"\x02no\x18\x06 \x01(\tR\x02no\x12\x1b\n" +
+	"\tcreate_at\x18\a \x03(\x03R\bcreateAt\"\xf0\x02\n" +
+	"\x04Bill\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\abill_no\x18\x02 \x01(\tR\x06billNo\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tbill_type\x18\x04 \x01(\tR\bbillType\x12!\n" +
+	"\fperiod_start\x18\x05 \x01(\x03R\vperiodStart\x12\x1d\n" +
+	"\n" +
+	"period_end\x18\x06 \x01(\x03R\tperiodEnd\x12\x15\n" +
+	"\x06sub_id\x18\a \x01(\x03R\x05subId\x12\x19\n" +
+	"\border_no\x18\b \x01(\tR\aorderNo\x12%\n" +
+	"\x0etotal_quantity\x18\t \x01(\x03R\rtotalQuantity\x12!\n" +
+	"\ftotal_amount\x18\n" +
+	" \x01(\x03R\vtotalAmount\x12\x16\n" +
+	"\x06detail\x18\v \x01(\tR\x06detail\x12\x16\n" +
+	"\x06status\x18\f \x01(\tR\x06status\x12\x1b\n" +
+	"\tcreate_at\x18\r \x01(\x03R\bcreateAt\"k\n" +
+	"\rBillsResponse\x120\n" +
+	"\arecords\x18\x01 \x03(\v2\x16.licenhub.apis.v1.BillR\arecords\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x03R\x05count\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\"!\n" +
+	"\x0fBillTakeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\">\n" +
+	"\x10BillTakeResponse\x12*\n" +
+	"\x04bill\x18\x01 \x01(\v2\x16.licenhub.apis.v1.BillR\x04bill\"i\n" +
 	"\x0fMailSendRequest\x12\x0e\n" +
 	"\x02to\x18\x01 \x03(\tR\x02to\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12\x18\n" +
@@ -9259,7 +10171,7 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	" \x01(\tR\x05email\"\x84\x01\n" +
 	"\x15OAuthExchangeResponse\x126\n" +
 	"\x06result\x18\x01 \x01(\v2\x1e.licenhub.apis.v1.OAuthProfileR\x06result\x123\n" +
-	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xc2\x1c\n" +
+	"\areceipt\x18\x02 \x01(\v2\x19.licenhub.apis.v1.ReceiptR\areceipt2\xbe\x1e\n" +
 	"\x12ApisRuntimeService\x12K\n" +
 	"\x06Invoke\x12\x1f.licenhub.apis.v1.InvokeRequest\x1a .licenhub.apis.v1.InvokeResponse\x12Q\n" +
 	"\bIPLocate\x12!.licenhub.apis.v1.IPLocateRequest\x1a\".licenhub.apis.v1.IPLocateResponse\x12H\n" +
@@ -9267,6 +10179,9 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\bMailSend\x12!.licenhub.apis.v1.MailSendRequest\x1a\".licenhub.apis.v1.MailSendResponse\x12N\n" +
 	"\aAccount\x12 .licenhub.apis.v1.AccountRequest\x1a!.licenhub.apis.v1.AccountResponse\x12Q\n" +
 	"\bProducts\x12!.licenhub.apis.v1.ProductsRequest\x1a\".licenhub.apis.v1.ProductsResponse\x12]\n" +
+	"\fUsageSummary\x12%.licenhub.apis.v1.UsageSummaryRequest\x1a&.licenhub.apis.v1.UsageSummaryResponse\x12H\n" +
+	"\x05Bills\x12\x1e.licenhub.apis.v1.BillsRequest\x1a\x1f.licenhub.apis.v1.BillsResponse\x12Q\n" +
+	"\bBillTake\x12!.licenhub.apis.v1.BillTakeRequest\x1a\".licenhub.apis.v1.BillTakeResponse\x12]\n" +
 	"\fSignInStatus\x12%.licenhub.apis.v1.SignInStatusRequest\x1a&.licenhub.apis.v1.SignInStatusResponse\x12`\n" +
 	"\rSignInCheckIn\x12&.licenhub.apis.v1.SignInCheckInRequest\x1a'.licenhub.apis.v1.SignInCheckInResponse\x12i\n" +
 	"\x10ReferralOverview\x12).licenhub.apis.v1.ReferralOverviewRequest\x1a*.licenhub.apis.v1.ReferralOverviewResponse\x12c\n" +
@@ -9315,7 +10230,7 @@ func file_apis_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apis_v1_runtime_proto_rawDescData
 }
 
-var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 134)
+var file_apis_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 144)
 var file_apis_v1_runtime_proto_goTypes = []any{
 	(*InvokeRequest)(nil),              // 0: licenhub.apis.v1.InvokeRequest
 	(*InvokeResponse)(nil),             // 1: licenhub.apis.v1.InvokeResponse
@@ -9326,322 +10241,345 @@ var file_apis_v1_runtime_proto_goTypes = []any{
 	(*UsageRequest)(nil),               // 6: licenhub.apis.v1.UsageRequest
 	(*UsageResponse)(nil),              // 7: licenhub.apis.v1.UsageResponse
 	(*UsageRecord)(nil),                // 8: licenhub.apis.v1.UsageRecord
-	(*MailSendRequest)(nil),            // 9: licenhub.apis.v1.MailSendRequest
-	(*MailSendResult)(nil),             // 10: licenhub.apis.v1.MailSendResult
-	(*MailSendResponse)(nil),           // 11: licenhub.apis.v1.MailSendResponse
-	(*AccountRequest)(nil),             // 12: licenhub.apis.v1.AccountRequest
-	(*AccountResponse)(nil),            // 13: licenhub.apis.v1.AccountResponse
-	(*ProductsRequest)(nil),            // 14: licenhub.apis.v1.ProductsRequest
-	(*ProductPricing)(nil),             // 15: licenhub.apis.v1.ProductPricing
-	(*ProductsResponse)(nil),           // 16: licenhub.apis.v1.ProductsResponse
-	(*SignInStatusRequest)(nil),        // 17: licenhub.apis.v1.SignInStatusRequest
-	(*WeekDaySign)(nil),                // 18: licenhub.apis.v1.WeekDaySign
-	(*SignInStatusResponse)(nil),       // 19: licenhub.apis.v1.SignInStatusResponse
-	(*SignInCheckInRequest)(nil),       // 20: licenhub.apis.v1.SignInCheckInRequest
-	(*SignInCheckInResponse)(nil),      // 21: licenhub.apis.v1.SignInCheckInResponse
-	(*ReferralOverviewRequest)(nil),    // 22: licenhub.apis.v1.ReferralOverviewRequest
-	(*ReferralOverviewResponse)(nil),   // 23: licenhub.apis.v1.ReferralOverviewResponse
-	(*ReferralPosterRequest)(nil),      // 24: licenhub.apis.v1.ReferralPosterRequest
-	(*ReferralPosterResponse)(nil),     // 25: licenhub.apis.v1.ReferralPosterResponse
-	(*ReferralProject)(nil),            // 26: licenhub.apis.v1.ReferralProject
-	(*ReferralBenefits)(nil),           // 27: licenhub.apis.v1.ReferralBenefits
-	(*ReferralGift)(nil),               // 28: licenhub.apis.v1.ReferralGift
-	(*MarketingSummary)(nil),           // 29: licenhub.apis.v1.MarketingSummary
-	(*MarketingFirstInvite)(nil),       // 30: licenhub.apis.v1.MarketingFirstInvite
-	(*MarketingLevelRate)(nil),         // 31: licenhub.apis.v1.MarketingLevelRate
-	(*MarketingReferralScene)(nil),     // 32: licenhub.apis.v1.MarketingReferralScene
-	(*MarketingReferral)(nil),          // 33: licenhub.apis.v1.MarketingReferral
-	(*MarketingBuyerScene)(nil),        // 34: licenhub.apis.v1.MarketingBuyerScene
-	(*MarketingBuyer)(nil),             // 35: licenhub.apis.v1.MarketingBuyer
-	(*MarketingGiftTier)(nil),          // 36: licenhub.apis.v1.MarketingGiftTier
-	(*MarketingGift)(nil),              // 37: licenhub.apis.v1.MarketingGift
-	(*ReferralEnsureCodeRequest)(nil),  // 38: licenhub.apis.v1.ReferralEnsureCodeRequest
-	(*ReferralEnsureCodeResponse)(nil), // 39: licenhub.apis.v1.ReferralEnsureCodeResponse
-	(*HolidayCheckRequest)(nil),        // 40: licenhub.apis.v1.HolidayCheckRequest
-	(*HolidayCheckResult)(nil),         // 41: licenhub.apis.v1.HolidayCheckResult
-	(*HolidayCheckResponse)(nil),       // 42: licenhub.apis.v1.HolidayCheckResponse
-	(*HolidayYearRequest)(nil),         // 43: licenhub.apis.v1.HolidayYearRequest
-	(*HolidayPeriod)(nil),              // 44: licenhub.apis.v1.HolidayPeriod
-	(*HolidayYearResult)(nil),          // 45: licenhub.apis.v1.HolidayYearResult
-	(*HolidayYearResponse)(nil),        // 46: licenhub.apis.v1.HolidayYearResponse
-	(*RegionLookupRequest)(nil),        // 47: licenhub.apis.v1.RegionLookupRequest
-	(*RegionView)(nil),                 // 48: licenhub.apis.v1.RegionView
-	(*RegionLookupResult)(nil),         // 49: licenhub.apis.v1.RegionLookupResult
-	(*RegionLookupResponse)(nil),       // 50: licenhub.apis.v1.RegionLookupResponse
-	(*RegionChildrenRequest)(nil),      // 51: licenhub.apis.v1.RegionChildrenRequest
-	(*RegionChildrenResult)(nil),       // 52: licenhub.apis.v1.RegionChildrenResult
-	(*RegionChildrenResponse)(nil),     // 53: licenhub.apis.v1.RegionChildrenResponse
-	(*RegionSearchRequest)(nil),        // 54: licenhub.apis.v1.RegionSearchRequest
-	(*RegionSearchResult)(nil),         // 55: licenhub.apis.v1.RegionSearchResult
-	(*RegionSearchResponse)(nil),       // 56: licenhub.apis.v1.RegionSearchResponse
-	(*WorkdayCheckRequest)(nil),        // 57: licenhub.apis.v1.WorkdayCheckRequest
-	(*WorkdayCheckResult)(nil),         // 58: licenhub.apis.v1.WorkdayCheckResult
-	(*WorkdayCheckResponse)(nil),       // 59: licenhub.apis.v1.WorkdayCheckResponse
-	(*WorkdayNextRequest)(nil),         // 60: licenhub.apis.v1.WorkdayNextRequest
-	(*WorkdayNextResult)(nil),          // 61: licenhub.apis.v1.WorkdayNextResult
-	(*WorkdayNextResponse)(nil),        // 62: licenhub.apis.v1.WorkdayNextResponse
-	(*WorkdayAddRequest)(nil),          // 63: licenhub.apis.v1.WorkdayAddRequest
-	(*WorkdayAddResult)(nil),           // 64: licenhub.apis.v1.WorkdayAddResult
-	(*WorkdayAddResponse)(nil),         // 65: licenhub.apis.v1.WorkdayAddResponse
-	(*WorkdayDiffRequest)(nil),         // 66: licenhub.apis.v1.WorkdayDiffRequest
-	(*WorkdayDiffResult)(nil),          // 67: licenhub.apis.v1.WorkdayDiffResult
-	(*WorkdayDiffResponse)(nil),        // 68: licenhub.apis.v1.WorkdayDiffResponse
-	(*USCCValidateRequest)(nil),        // 69: licenhub.apis.v1.USCCValidateRequest
-	(*USCCValidateResult)(nil),         // 70: licenhub.apis.v1.USCCValidateResult
-	(*USCCValidateResponse)(nil),       // 71: licenhub.apis.v1.USCCValidateResponse
-	(*USCCParseRequest)(nil),           // 72: licenhub.apis.v1.USCCParseRequest
-	(*USCCParseResult)(nil),            // 73: licenhub.apis.v1.USCCParseResult
-	(*USCCParseResponse)(nil),          // 74: licenhub.apis.v1.USCCParseResponse
-	(*IDCardValidateRequest)(nil),      // 75: licenhub.apis.v1.IDCardValidateRequest
-	(*IDCardValidateResult)(nil),       // 76: licenhub.apis.v1.IDCardValidateResult
-	(*IDCardValidateResponse)(nil),     // 77: licenhub.apis.v1.IDCardValidateResponse
-	(*IDCardParseRequest)(nil),         // 78: licenhub.apis.v1.IDCardParseRequest
-	(*IDCardParseResult)(nil),          // 79: licenhub.apis.v1.IDCardParseResult
-	(*IDCardParseResponse)(nil),        // 80: licenhub.apis.v1.IDCardParseResponse
-	(*PostcodeLookupRequest)(nil),      // 81: licenhub.apis.v1.PostcodeLookupRequest
-	(*PostcodeEntry)(nil),              // 82: licenhub.apis.v1.PostcodeEntry
-	(*PostcodeLookupResult)(nil),       // 83: licenhub.apis.v1.PostcodeLookupResult
-	(*PostcodeLookupResponse)(nil),     // 84: licenhub.apis.v1.PostcodeLookupResponse
-	(*PostcodeAdcodeRequest)(nil),      // 85: licenhub.apis.v1.PostcodeAdcodeRequest
-	(*PostcodeAdcodeResponse)(nil),     // 86: licenhub.apis.v1.PostcodeAdcodeResponse
-	(*PostcodeSearchRequest)(nil),      // 87: licenhub.apis.v1.PostcodeSearchRequest
-	(*PostcodeSearchResult)(nil),       // 88: licenhub.apis.v1.PostcodeSearchResult
-	(*PostcodeSearchResponse)(nil),     // 89: licenhub.apis.v1.PostcodeSearchResponse
-	(*LunarConvertRequest)(nil),        // 90: licenhub.apis.v1.LunarConvertRequest
-	(*LunarSolarInfo)(nil),             // 91: licenhub.apis.v1.LunarSolarInfo
-	(*LunarInfo)(nil),                  // 92: licenhub.apis.v1.LunarInfo
-	(*LunarConvertResult)(nil),         // 93: licenhub.apis.v1.LunarConvertResult
-	(*LunarConvertResponse)(nil),       // 94: licenhub.apis.v1.LunarConvertResponse
-	(*LunarDayRequest)(nil),            // 95: licenhub.apis.v1.LunarDayRequest
-	(*LunarDayResult)(nil),             // 96: licenhub.apis.v1.LunarDayResult
-	(*LunarDayResponse)(nil),           // 97: licenhub.apis.v1.LunarDayResponse
-	(*LunarTermsRequest)(nil),          // 98: licenhub.apis.v1.LunarTermsRequest
-	(*LunarSolarTerm)(nil),             // 99: licenhub.apis.v1.LunarSolarTerm
-	(*LunarTermsResult)(nil),           // 100: licenhub.apis.v1.LunarTermsResult
-	(*LunarTermsResponse)(nil),         // 101: licenhub.apis.v1.LunarTermsResponse
-	(*CountryLookupRequest)(nil),       // 102: licenhub.apis.v1.CountryLookupRequest
-	(*CountryInfo)(nil),                // 103: licenhub.apis.v1.CountryInfo
-	(*CountryLookupResponse)(nil),      // 104: licenhub.apis.v1.CountryLookupResponse
-	(*CountrySearchRequest)(nil),       // 105: licenhub.apis.v1.CountrySearchRequest
-	(*CountrySearchResult)(nil),        // 106: licenhub.apis.v1.CountrySearchResult
-	(*CountrySearchResponse)(nil),      // 107: licenhub.apis.v1.CountrySearchResponse
-	(*CountryListRequest)(nil),         // 108: licenhub.apis.v1.CountryListRequest
-	(*CountryListResult)(nil),          // 109: licenhub.apis.v1.CountryListResult
-	(*CountryListResponse)(nil),        // 110: licenhub.apis.v1.CountryListResponse
-	(*PhoneLookupRequest)(nil),         // 111: licenhub.apis.v1.PhoneLookupRequest
-	(*PhoneLookupResult)(nil),          // 112: licenhub.apis.v1.PhoneLookupResult
-	(*PhoneLookupResponse)(nil),        // 113: licenhub.apis.v1.PhoneLookupResponse
-	(*SiteCheckRequest)(nil),           // 114: licenhub.apis.v1.SiteCheckRequest
-	(*SiteTLSInfo)(nil),                // 115: licenhub.apis.v1.SiteTLSInfo
-	(*SiteCheckResult)(nil),            // 116: licenhub.apis.v1.SiteCheckResult
-	(*SiteCheckResponse)(nil),          // 117: licenhub.apis.v1.SiteCheckResponse
-	(*UAParseRequest)(nil),             // 118: licenhub.apis.v1.UAParseRequest
-	(*UABrowserInfo)(nil),              // 119: licenhub.apis.v1.UABrowserInfo
-	(*UAOSInfo)(nil),                   // 120: licenhub.apis.v1.UAOSInfo
-	(*UAEngineInfo)(nil),               // 121: licenhub.apis.v1.UAEngineInfo
-	(*UAParseResult)(nil),              // 122: licenhub.apis.v1.UAParseResult
-	(*UAParseResponse)(nil),            // 123: licenhub.apis.v1.UAParseResponse
-	(*OAuthProvidersRequest)(nil),      // 124: licenhub.apis.v1.OAuthProvidersRequest
-	(*OAuthProviderInfo)(nil),          // 125: licenhub.apis.v1.OAuthProviderInfo
-	(*OAuthProvidersResult)(nil),       // 126: licenhub.apis.v1.OAuthProvidersResult
-	(*OAuthProvidersResponse)(nil),     // 127: licenhub.apis.v1.OAuthProvidersResponse
-	(*OAuthAuthorizeRequest)(nil),      // 128: licenhub.apis.v1.OAuthAuthorizeRequest
-	(*OAuthAuthorizeResult)(nil),       // 129: licenhub.apis.v1.OAuthAuthorizeResult
-	(*OAuthAuthorizeResponse)(nil),     // 130: licenhub.apis.v1.OAuthAuthorizeResponse
-	(*OAuthExchangeRequest)(nil),       // 131: licenhub.apis.v1.OAuthExchangeRequest
-	(*OAuthProfile)(nil),               // 132: licenhub.apis.v1.OAuthProfile
-	(*OAuthExchangeResponse)(nil),      // 133: licenhub.apis.v1.OAuthExchangeResponse
-	(*structpb.Struct)(nil),            // 134: google.protobuf.Struct
+	(*UsageSummaryRequest)(nil),        // 9: licenhub.apis.v1.UsageSummaryRequest
+	(*UsageSummaryTotals)(nil),         // 10: licenhub.apis.v1.UsageSummaryTotals
+	(*UsageSummaryDay)(nil),            // 11: licenhub.apis.v1.UsageSummaryDay
+	(*UsageSummaryGroup)(nil),          // 12: licenhub.apis.v1.UsageSummaryGroup
+	(*UsageSummaryResponse)(nil),       // 13: licenhub.apis.v1.UsageSummaryResponse
+	(*BillsRequest)(nil),               // 14: licenhub.apis.v1.BillsRequest
+	(*Bill)(nil),                       // 15: licenhub.apis.v1.Bill
+	(*BillsResponse)(nil),              // 16: licenhub.apis.v1.BillsResponse
+	(*BillTakeRequest)(nil),            // 17: licenhub.apis.v1.BillTakeRequest
+	(*BillTakeResponse)(nil),           // 18: licenhub.apis.v1.BillTakeResponse
+	(*MailSendRequest)(nil),            // 19: licenhub.apis.v1.MailSendRequest
+	(*MailSendResult)(nil),             // 20: licenhub.apis.v1.MailSendResult
+	(*MailSendResponse)(nil),           // 21: licenhub.apis.v1.MailSendResponse
+	(*AccountRequest)(nil),             // 22: licenhub.apis.v1.AccountRequest
+	(*AccountResponse)(nil),            // 23: licenhub.apis.v1.AccountResponse
+	(*ProductsRequest)(nil),            // 24: licenhub.apis.v1.ProductsRequest
+	(*ProductPricing)(nil),             // 25: licenhub.apis.v1.ProductPricing
+	(*ProductsResponse)(nil),           // 26: licenhub.apis.v1.ProductsResponse
+	(*SignInStatusRequest)(nil),        // 27: licenhub.apis.v1.SignInStatusRequest
+	(*WeekDaySign)(nil),                // 28: licenhub.apis.v1.WeekDaySign
+	(*SignInStatusResponse)(nil),       // 29: licenhub.apis.v1.SignInStatusResponse
+	(*SignInCheckInRequest)(nil),       // 30: licenhub.apis.v1.SignInCheckInRequest
+	(*SignInCheckInResponse)(nil),      // 31: licenhub.apis.v1.SignInCheckInResponse
+	(*ReferralOverviewRequest)(nil),    // 32: licenhub.apis.v1.ReferralOverviewRequest
+	(*ReferralOverviewResponse)(nil),   // 33: licenhub.apis.v1.ReferralOverviewResponse
+	(*ReferralPosterRequest)(nil),      // 34: licenhub.apis.v1.ReferralPosterRequest
+	(*ReferralPosterResponse)(nil),     // 35: licenhub.apis.v1.ReferralPosterResponse
+	(*ReferralProject)(nil),            // 36: licenhub.apis.v1.ReferralProject
+	(*ReferralBenefits)(nil),           // 37: licenhub.apis.v1.ReferralBenefits
+	(*ReferralGift)(nil),               // 38: licenhub.apis.v1.ReferralGift
+	(*MarketingSummary)(nil),           // 39: licenhub.apis.v1.MarketingSummary
+	(*MarketingFirstInvite)(nil),       // 40: licenhub.apis.v1.MarketingFirstInvite
+	(*MarketingLevelRate)(nil),         // 41: licenhub.apis.v1.MarketingLevelRate
+	(*MarketingReferralScene)(nil),     // 42: licenhub.apis.v1.MarketingReferralScene
+	(*MarketingReferral)(nil),          // 43: licenhub.apis.v1.MarketingReferral
+	(*MarketingBuyerScene)(nil),        // 44: licenhub.apis.v1.MarketingBuyerScene
+	(*MarketingBuyer)(nil),             // 45: licenhub.apis.v1.MarketingBuyer
+	(*MarketingGiftTier)(nil),          // 46: licenhub.apis.v1.MarketingGiftTier
+	(*MarketingGift)(nil),              // 47: licenhub.apis.v1.MarketingGift
+	(*ReferralEnsureCodeRequest)(nil),  // 48: licenhub.apis.v1.ReferralEnsureCodeRequest
+	(*ReferralEnsureCodeResponse)(nil), // 49: licenhub.apis.v1.ReferralEnsureCodeResponse
+	(*HolidayCheckRequest)(nil),        // 50: licenhub.apis.v1.HolidayCheckRequest
+	(*HolidayCheckResult)(nil),         // 51: licenhub.apis.v1.HolidayCheckResult
+	(*HolidayCheckResponse)(nil),       // 52: licenhub.apis.v1.HolidayCheckResponse
+	(*HolidayYearRequest)(nil),         // 53: licenhub.apis.v1.HolidayYearRequest
+	(*HolidayPeriod)(nil),              // 54: licenhub.apis.v1.HolidayPeriod
+	(*HolidayYearResult)(nil),          // 55: licenhub.apis.v1.HolidayYearResult
+	(*HolidayYearResponse)(nil),        // 56: licenhub.apis.v1.HolidayYearResponse
+	(*RegionLookupRequest)(nil),        // 57: licenhub.apis.v1.RegionLookupRequest
+	(*RegionView)(nil),                 // 58: licenhub.apis.v1.RegionView
+	(*RegionLookupResult)(nil),         // 59: licenhub.apis.v1.RegionLookupResult
+	(*RegionLookupResponse)(nil),       // 60: licenhub.apis.v1.RegionLookupResponse
+	(*RegionChildrenRequest)(nil),      // 61: licenhub.apis.v1.RegionChildrenRequest
+	(*RegionChildrenResult)(nil),       // 62: licenhub.apis.v1.RegionChildrenResult
+	(*RegionChildrenResponse)(nil),     // 63: licenhub.apis.v1.RegionChildrenResponse
+	(*RegionSearchRequest)(nil),        // 64: licenhub.apis.v1.RegionSearchRequest
+	(*RegionSearchResult)(nil),         // 65: licenhub.apis.v1.RegionSearchResult
+	(*RegionSearchResponse)(nil),       // 66: licenhub.apis.v1.RegionSearchResponse
+	(*WorkdayCheckRequest)(nil),        // 67: licenhub.apis.v1.WorkdayCheckRequest
+	(*WorkdayCheckResult)(nil),         // 68: licenhub.apis.v1.WorkdayCheckResult
+	(*WorkdayCheckResponse)(nil),       // 69: licenhub.apis.v1.WorkdayCheckResponse
+	(*WorkdayNextRequest)(nil),         // 70: licenhub.apis.v1.WorkdayNextRequest
+	(*WorkdayNextResult)(nil),          // 71: licenhub.apis.v1.WorkdayNextResult
+	(*WorkdayNextResponse)(nil),        // 72: licenhub.apis.v1.WorkdayNextResponse
+	(*WorkdayAddRequest)(nil),          // 73: licenhub.apis.v1.WorkdayAddRequest
+	(*WorkdayAddResult)(nil),           // 74: licenhub.apis.v1.WorkdayAddResult
+	(*WorkdayAddResponse)(nil),         // 75: licenhub.apis.v1.WorkdayAddResponse
+	(*WorkdayDiffRequest)(nil),         // 76: licenhub.apis.v1.WorkdayDiffRequest
+	(*WorkdayDiffResult)(nil),          // 77: licenhub.apis.v1.WorkdayDiffResult
+	(*WorkdayDiffResponse)(nil),        // 78: licenhub.apis.v1.WorkdayDiffResponse
+	(*USCCValidateRequest)(nil),        // 79: licenhub.apis.v1.USCCValidateRequest
+	(*USCCValidateResult)(nil),         // 80: licenhub.apis.v1.USCCValidateResult
+	(*USCCValidateResponse)(nil),       // 81: licenhub.apis.v1.USCCValidateResponse
+	(*USCCParseRequest)(nil),           // 82: licenhub.apis.v1.USCCParseRequest
+	(*USCCParseResult)(nil),            // 83: licenhub.apis.v1.USCCParseResult
+	(*USCCParseResponse)(nil),          // 84: licenhub.apis.v1.USCCParseResponse
+	(*IDCardValidateRequest)(nil),      // 85: licenhub.apis.v1.IDCardValidateRequest
+	(*IDCardValidateResult)(nil),       // 86: licenhub.apis.v1.IDCardValidateResult
+	(*IDCardValidateResponse)(nil),     // 87: licenhub.apis.v1.IDCardValidateResponse
+	(*IDCardParseRequest)(nil),         // 88: licenhub.apis.v1.IDCardParseRequest
+	(*IDCardParseResult)(nil),          // 89: licenhub.apis.v1.IDCardParseResult
+	(*IDCardParseResponse)(nil),        // 90: licenhub.apis.v1.IDCardParseResponse
+	(*PostcodeLookupRequest)(nil),      // 91: licenhub.apis.v1.PostcodeLookupRequest
+	(*PostcodeEntry)(nil),              // 92: licenhub.apis.v1.PostcodeEntry
+	(*PostcodeLookupResult)(nil),       // 93: licenhub.apis.v1.PostcodeLookupResult
+	(*PostcodeLookupResponse)(nil),     // 94: licenhub.apis.v1.PostcodeLookupResponse
+	(*PostcodeAdcodeRequest)(nil),      // 95: licenhub.apis.v1.PostcodeAdcodeRequest
+	(*PostcodeAdcodeResponse)(nil),     // 96: licenhub.apis.v1.PostcodeAdcodeResponse
+	(*PostcodeSearchRequest)(nil),      // 97: licenhub.apis.v1.PostcodeSearchRequest
+	(*PostcodeSearchResult)(nil),       // 98: licenhub.apis.v1.PostcodeSearchResult
+	(*PostcodeSearchResponse)(nil),     // 99: licenhub.apis.v1.PostcodeSearchResponse
+	(*LunarConvertRequest)(nil),        // 100: licenhub.apis.v1.LunarConvertRequest
+	(*LunarSolarInfo)(nil),             // 101: licenhub.apis.v1.LunarSolarInfo
+	(*LunarInfo)(nil),                  // 102: licenhub.apis.v1.LunarInfo
+	(*LunarConvertResult)(nil),         // 103: licenhub.apis.v1.LunarConvertResult
+	(*LunarConvertResponse)(nil),       // 104: licenhub.apis.v1.LunarConvertResponse
+	(*LunarDayRequest)(nil),            // 105: licenhub.apis.v1.LunarDayRequest
+	(*LunarDayResult)(nil),             // 106: licenhub.apis.v1.LunarDayResult
+	(*LunarDayResponse)(nil),           // 107: licenhub.apis.v1.LunarDayResponse
+	(*LunarTermsRequest)(nil),          // 108: licenhub.apis.v1.LunarTermsRequest
+	(*LunarSolarTerm)(nil),             // 109: licenhub.apis.v1.LunarSolarTerm
+	(*LunarTermsResult)(nil),           // 110: licenhub.apis.v1.LunarTermsResult
+	(*LunarTermsResponse)(nil),         // 111: licenhub.apis.v1.LunarTermsResponse
+	(*CountryLookupRequest)(nil),       // 112: licenhub.apis.v1.CountryLookupRequest
+	(*CountryInfo)(nil),                // 113: licenhub.apis.v1.CountryInfo
+	(*CountryLookupResponse)(nil),      // 114: licenhub.apis.v1.CountryLookupResponse
+	(*CountrySearchRequest)(nil),       // 115: licenhub.apis.v1.CountrySearchRequest
+	(*CountrySearchResult)(nil),        // 116: licenhub.apis.v1.CountrySearchResult
+	(*CountrySearchResponse)(nil),      // 117: licenhub.apis.v1.CountrySearchResponse
+	(*CountryListRequest)(nil),         // 118: licenhub.apis.v1.CountryListRequest
+	(*CountryListResult)(nil),          // 119: licenhub.apis.v1.CountryListResult
+	(*CountryListResponse)(nil),        // 120: licenhub.apis.v1.CountryListResponse
+	(*PhoneLookupRequest)(nil),         // 121: licenhub.apis.v1.PhoneLookupRequest
+	(*PhoneLookupResult)(nil),          // 122: licenhub.apis.v1.PhoneLookupResult
+	(*PhoneLookupResponse)(nil),        // 123: licenhub.apis.v1.PhoneLookupResponse
+	(*SiteCheckRequest)(nil),           // 124: licenhub.apis.v1.SiteCheckRequest
+	(*SiteTLSInfo)(nil),                // 125: licenhub.apis.v1.SiteTLSInfo
+	(*SiteCheckResult)(nil),            // 126: licenhub.apis.v1.SiteCheckResult
+	(*SiteCheckResponse)(nil),          // 127: licenhub.apis.v1.SiteCheckResponse
+	(*UAParseRequest)(nil),             // 128: licenhub.apis.v1.UAParseRequest
+	(*UABrowserInfo)(nil),              // 129: licenhub.apis.v1.UABrowserInfo
+	(*UAOSInfo)(nil),                   // 130: licenhub.apis.v1.UAOSInfo
+	(*UAEngineInfo)(nil),               // 131: licenhub.apis.v1.UAEngineInfo
+	(*UAParseResult)(nil),              // 132: licenhub.apis.v1.UAParseResult
+	(*UAParseResponse)(nil),            // 133: licenhub.apis.v1.UAParseResponse
+	(*OAuthProvidersRequest)(nil),      // 134: licenhub.apis.v1.OAuthProvidersRequest
+	(*OAuthProviderInfo)(nil),          // 135: licenhub.apis.v1.OAuthProviderInfo
+	(*OAuthProvidersResult)(nil),       // 136: licenhub.apis.v1.OAuthProvidersResult
+	(*OAuthProvidersResponse)(nil),     // 137: licenhub.apis.v1.OAuthProvidersResponse
+	(*OAuthAuthorizeRequest)(nil),      // 138: licenhub.apis.v1.OAuthAuthorizeRequest
+	(*OAuthAuthorizeResult)(nil),       // 139: licenhub.apis.v1.OAuthAuthorizeResult
+	(*OAuthAuthorizeResponse)(nil),     // 140: licenhub.apis.v1.OAuthAuthorizeResponse
+	(*OAuthExchangeRequest)(nil),       // 141: licenhub.apis.v1.OAuthExchangeRequest
+	(*OAuthProfile)(nil),               // 142: licenhub.apis.v1.OAuthProfile
+	(*OAuthExchangeResponse)(nil),      // 143: licenhub.apis.v1.OAuthExchangeResponse
+	(*structpb.Struct)(nil),            // 144: google.protobuf.Struct
 }
 var file_apis_v1_runtime_proto_depIdxs = []int32{
-	134, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
-	134, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
+	144, // 0: licenhub.apis.v1.InvokeRequest.params:type_name -> google.protobuf.Struct
+	144, // 1: licenhub.apis.v1.InvokeResponse.result:type_name -> google.protobuf.Struct
 	5,   // 2: licenhub.apis.v1.InvokeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	3,   // 3: licenhub.apis.v1.IPLocateResponse.result:type_name -> licenhub.apis.v1.IPLocateResult
 	5,   // 4: licenhub.apis.v1.IPLocateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
 	8,   // 5: licenhub.apis.v1.UsageResponse.records:type_name -> licenhub.apis.v1.UsageRecord
-	10,  // 6: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
-	5,   // 7: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	15,  // 8: licenhub.apis.v1.ProductsResponse.products:type_name -> licenhub.apis.v1.ProductPricing
-	18,  // 9: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
-	29,  // 10: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
-	26,  // 11: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
-	27,  // 12: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
-	28,  // 13: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
-	35,  // 14: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
-	36,  // 15: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	30,  // 16: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
-	33,  // 17: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
-	35,  // 18: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
-	37,  // 19: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
-	31,  // 20: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
-	32,  // 21: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
-	32,  // 22: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
-	32,  // 23: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
-	34,  // 24: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	34,  // 25: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	34,  // 26: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
-	36,  // 27: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
-	41,  // 28: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
-	5,   // 29: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	44,  // 30: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
-	44,  // 31: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
-	45,  // 32: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
-	5,   // 33: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	48,  // 34: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
-	48,  // 35: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
-	49,  // 36: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
-	5,   // 37: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	48,  // 38: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
-	48,  // 39: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
-	52,  // 40: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
-	5,   // 41: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	48,  // 42: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
-	55,  // 43: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
-	5,   // 44: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	58,  // 45: licenhub.apis.v1.WorkdayCheckResponse.result:type_name -> licenhub.apis.v1.WorkdayCheckResult
-	5,   // 46: licenhub.apis.v1.WorkdayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	61,  // 47: licenhub.apis.v1.WorkdayNextResponse.result:type_name -> licenhub.apis.v1.WorkdayNextResult
-	5,   // 48: licenhub.apis.v1.WorkdayNextResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	64,  // 49: licenhub.apis.v1.WorkdayAddResponse.result:type_name -> licenhub.apis.v1.WorkdayAddResult
-	5,   // 50: licenhub.apis.v1.WorkdayAddResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	67,  // 51: licenhub.apis.v1.WorkdayDiffResponse.result:type_name -> licenhub.apis.v1.WorkdayDiffResult
-	5,   // 52: licenhub.apis.v1.WorkdayDiffResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	70,  // 53: licenhub.apis.v1.USCCValidateResponse.result:type_name -> licenhub.apis.v1.USCCValidateResult
-	5,   // 54: licenhub.apis.v1.USCCValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	73,  // 55: licenhub.apis.v1.USCCParseResponse.result:type_name -> licenhub.apis.v1.USCCParseResult
-	5,   // 56: licenhub.apis.v1.USCCParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	76,  // 57: licenhub.apis.v1.IDCardValidateResponse.result:type_name -> licenhub.apis.v1.IDCardValidateResult
-	5,   // 58: licenhub.apis.v1.IDCardValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	79,  // 59: licenhub.apis.v1.IDCardParseResponse.result:type_name -> licenhub.apis.v1.IDCardParseResult
-	5,   // 60: licenhub.apis.v1.IDCardParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	82,  // 61: licenhub.apis.v1.PostcodeLookupResult.regions:type_name -> licenhub.apis.v1.PostcodeEntry
-	83,  // 62: licenhub.apis.v1.PostcodeLookupResponse.result:type_name -> licenhub.apis.v1.PostcodeLookupResult
-	5,   // 63: licenhub.apis.v1.PostcodeLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	82,  // 64: licenhub.apis.v1.PostcodeAdcodeResponse.result:type_name -> licenhub.apis.v1.PostcodeEntry
-	5,   // 65: licenhub.apis.v1.PostcodeAdcodeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	82,  // 66: licenhub.apis.v1.PostcodeSearchResult.entries:type_name -> licenhub.apis.v1.PostcodeEntry
-	88,  // 67: licenhub.apis.v1.PostcodeSearchResponse.result:type_name -> licenhub.apis.v1.PostcodeSearchResult
-	5,   // 68: licenhub.apis.v1.PostcodeSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	91,  // 69: licenhub.apis.v1.LunarConvertResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
-	92,  // 70: licenhub.apis.v1.LunarConvertResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
-	93,  // 71: licenhub.apis.v1.LunarConvertResponse.result:type_name -> licenhub.apis.v1.LunarConvertResult
-	5,   // 72: licenhub.apis.v1.LunarConvertResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	91,  // 73: licenhub.apis.v1.LunarDayResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
-	92,  // 74: licenhub.apis.v1.LunarDayResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
-	96,  // 75: licenhub.apis.v1.LunarDayResponse.result:type_name -> licenhub.apis.v1.LunarDayResult
-	5,   // 76: licenhub.apis.v1.LunarDayResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	99,  // 77: licenhub.apis.v1.LunarTermsResult.terms:type_name -> licenhub.apis.v1.LunarSolarTerm
-	100, // 78: licenhub.apis.v1.LunarTermsResponse.result:type_name -> licenhub.apis.v1.LunarTermsResult
-	5,   // 79: licenhub.apis.v1.LunarTermsResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	103, // 80: licenhub.apis.v1.CountryLookupResponse.result:type_name -> licenhub.apis.v1.CountryInfo
-	5,   // 81: licenhub.apis.v1.CountryLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	103, // 82: licenhub.apis.v1.CountrySearchResult.countries:type_name -> licenhub.apis.v1.CountryInfo
-	106, // 83: licenhub.apis.v1.CountrySearchResponse.result:type_name -> licenhub.apis.v1.CountrySearchResult
-	5,   // 84: licenhub.apis.v1.CountrySearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	103, // 85: licenhub.apis.v1.CountryListResult.countries:type_name -> licenhub.apis.v1.CountryInfo
-	109, // 86: licenhub.apis.v1.CountryListResponse.result:type_name -> licenhub.apis.v1.CountryListResult
-	5,   // 87: licenhub.apis.v1.CountryListResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	112, // 88: licenhub.apis.v1.PhoneLookupResponse.result:type_name -> licenhub.apis.v1.PhoneLookupResult
-	5,   // 89: licenhub.apis.v1.PhoneLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	115, // 90: licenhub.apis.v1.SiteCheckResult.tls:type_name -> licenhub.apis.v1.SiteTLSInfo
-	116, // 91: licenhub.apis.v1.SiteCheckResponse.result:type_name -> licenhub.apis.v1.SiteCheckResult
-	5,   // 92: licenhub.apis.v1.SiteCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	119, // 93: licenhub.apis.v1.UAParseResult.browser:type_name -> licenhub.apis.v1.UABrowserInfo
-	120, // 94: licenhub.apis.v1.UAParseResult.os:type_name -> licenhub.apis.v1.UAOSInfo
-	121, // 95: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
-	122, // 96: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
-	5,   // 97: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	125, // 98: licenhub.apis.v1.OAuthProvidersResult.providers:type_name -> licenhub.apis.v1.OAuthProviderInfo
-	126, // 99: licenhub.apis.v1.OAuthProvidersResponse.result:type_name -> licenhub.apis.v1.OAuthProvidersResult
-	5,   // 100: licenhub.apis.v1.OAuthProvidersResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	129, // 101: licenhub.apis.v1.OAuthAuthorizeResponse.result:type_name -> licenhub.apis.v1.OAuthAuthorizeResult
-	5,   // 102: licenhub.apis.v1.OAuthAuthorizeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	132, // 103: licenhub.apis.v1.OAuthExchangeResponse.result:type_name -> licenhub.apis.v1.OAuthProfile
-	5,   // 104: licenhub.apis.v1.OAuthExchangeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
-	0,   // 105: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
-	2,   // 106: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
-	6,   // 107: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
-	9,   // 108: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
-	12,  // 109: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
-	14,  // 110: licenhub.apis.v1.ApisRuntimeService.Products:input_type -> licenhub.apis.v1.ProductsRequest
-	17,  // 111: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
-	20,  // 112: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
-	22,  // 113: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
-	24,  // 114: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
-	38,  // 115: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
-	40,  // 116: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
-	43,  // 117: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
-	47,  // 118: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
-	51,  // 119: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
-	54,  // 120: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
-	57,  // 121: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
-	60,  // 122: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
-	63,  // 123: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
-	66,  // 124: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
-	69,  // 125: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
-	72,  // 126: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
-	75,  // 127: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
-	78,  // 128: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
-	81,  // 129: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
-	85,  // 130: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
-	87,  // 131: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
-	90,  // 132: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
-	95,  // 133: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
-	98,  // 134: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
-	102, // 135: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
-	105, // 136: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
-	108, // 137: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
-	111, // 138: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
-	114, // 139: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
-	118, // 140: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
-	124, // 141: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:input_type -> licenhub.apis.v1.OAuthProvidersRequest
-	128, // 142: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:input_type -> licenhub.apis.v1.OAuthAuthorizeRequest
-	131, // 143: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:input_type -> licenhub.apis.v1.OAuthExchangeRequest
-	1,   // 144: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
-	4,   // 145: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
-	7,   // 146: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
-	11,  // 147: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
-	13,  // 148: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
-	16,  // 149: licenhub.apis.v1.ApisRuntimeService.Products:output_type -> licenhub.apis.v1.ProductsResponse
-	19,  // 150: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
-	21,  // 151: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
-	23,  // 152: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
-	25,  // 153: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
-	39,  // 154: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
-	42,  // 155: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
-	46,  // 156: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
-	50,  // 157: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
-	53,  // 158: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
-	56,  // 159: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
-	59,  // 160: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
-	62,  // 161: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
-	65,  // 162: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
-	68,  // 163: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
-	71,  // 164: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
-	74,  // 165: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
-	77,  // 166: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
-	80,  // 167: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
-	84,  // 168: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
-	86,  // 169: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
-	89,  // 170: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
-	94,  // 171: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
-	97,  // 172: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
-	101, // 173: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
-	104, // 174: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
-	107, // 175: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
-	110, // 176: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
-	113, // 177: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
-	117, // 178: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
-	123, // 179: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
-	127, // 180: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:output_type -> licenhub.apis.v1.OAuthProvidersResponse
-	130, // 181: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:output_type -> licenhub.apis.v1.OAuthAuthorizeResponse
-	133, // 182: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:output_type -> licenhub.apis.v1.OAuthExchangeResponse
-	144, // [144:183] is the sub-list for method output_type
-	105, // [105:144] is the sub-list for method input_type
-	105, // [105:105] is the sub-list for extension type_name
-	105, // [105:105] is the sub-list for extension extendee
-	0,   // [0:105] is the sub-list for field type_name
+	10,  // 6: licenhub.apis.v1.UsageSummaryResponse.totals:type_name -> licenhub.apis.v1.UsageSummaryTotals
+	11,  // 7: licenhub.apis.v1.UsageSummaryResponse.days:type_name -> licenhub.apis.v1.UsageSummaryDay
+	12,  // 8: licenhub.apis.v1.UsageSummaryResponse.capabilities:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	12,  // 9: licenhub.apis.v1.UsageSummaryResponse.charge_modes:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	12,  // 10: licenhub.apis.v1.UsageSummaryResponse.today_realtime:type_name -> licenhub.apis.v1.UsageSummaryGroup
+	15,  // 11: licenhub.apis.v1.BillsResponse.records:type_name -> licenhub.apis.v1.Bill
+	15,  // 12: licenhub.apis.v1.BillTakeResponse.bill:type_name -> licenhub.apis.v1.Bill
+	20,  // 13: licenhub.apis.v1.MailSendResponse.result:type_name -> licenhub.apis.v1.MailSendResult
+	5,   // 14: licenhub.apis.v1.MailSendResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	25,  // 15: licenhub.apis.v1.ProductsResponse.products:type_name -> licenhub.apis.v1.ProductPricing
+	28,  // 16: licenhub.apis.v1.SignInStatusResponse.week_days:type_name -> licenhub.apis.v1.WeekDaySign
+	39,  // 17: licenhub.apis.v1.ReferralOverviewResponse.marketing:type_name -> licenhub.apis.v1.MarketingSummary
+	36,  // 18: licenhub.apis.v1.ReferralPosterResponse.project:type_name -> licenhub.apis.v1.ReferralProject
+	37,  // 19: licenhub.apis.v1.ReferralPosterResponse.benefits:type_name -> licenhub.apis.v1.ReferralBenefits
+	38,  // 20: licenhub.apis.v1.ReferralBenefits.first_purchase_gift:type_name -> licenhub.apis.v1.ReferralGift
+	45,  // 21: licenhub.apis.v1.ReferralBenefits.buyer_rebate:type_name -> licenhub.apis.v1.MarketingBuyer
+	46,  // 22: licenhub.apis.v1.ReferralBenefits.gift_tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	40,  // 23: licenhub.apis.v1.MarketingSummary.first_invite:type_name -> licenhub.apis.v1.MarketingFirstInvite
+	43,  // 24: licenhub.apis.v1.MarketingSummary.referral:type_name -> licenhub.apis.v1.MarketingReferral
+	45,  // 25: licenhub.apis.v1.MarketingSummary.buyer:type_name -> licenhub.apis.v1.MarketingBuyer
+	47,  // 26: licenhub.apis.v1.MarketingSummary.gift:type_name -> licenhub.apis.v1.MarketingGift
+	41,  // 27: licenhub.apis.v1.MarketingReferralScene.levels:type_name -> licenhub.apis.v1.MarketingLevelRate
+	42,  // 28: licenhub.apis.v1.MarketingReferral.purchase:type_name -> licenhub.apis.v1.MarketingReferralScene
+	42,  // 29: licenhub.apis.v1.MarketingReferral.renew:type_name -> licenhub.apis.v1.MarketingReferralScene
+	42,  // 30: licenhub.apis.v1.MarketingReferral.upgrade:type_name -> licenhub.apis.v1.MarketingReferralScene
+	44,  // 31: licenhub.apis.v1.MarketingBuyer.purchase:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	44,  // 32: licenhub.apis.v1.MarketingBuyer.renew:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	44,  // 33: licenhub.apis.v1.MarketingBuyer.upgrade:type_name -> licenhub.apis.v1.MarketingBuyerScene
+	46,  // 34: licenhub.apis.v1.MarketingGift.tiers:type_name -> licenhub.apis.v1.MarketingGiftTier
+	51,  // 35: licenhub.apis.v1.HolidayCheckResponse.result:type_name -> licenhub.apis.v1.HolidayCheckResult
+	5,   // 36: licenhub.apis.v1.HolidayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	54,  // 37: licenhub.apis.v1.HolidayYearResult.holidays:type_name -> licenhub.apis.v1.HolidayPeriod
+	54,  // 38: licenhub.apis.v1.HolidayYearResult.workdays:type_name -> licenhub.apis.v1.HolidayPeriod
+	55,  // 39: licenhub.apis.v1.HolidayYearResponse.result:type_name -> licenhub.apis.v1.HolidayYearResult
+	5,   // 40: licenhub.apis.v1.HolidayYearResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 41: licenhub.apis.v1.RegionLookupResult.region:type_name -> licenhub.apis.v1.RegionView
+	58,  // 42: licenhub.apis.v1.RegionLookupResult.path:type_name -> licenhub.apis.v1.RegionView
+	59,  // 43: licenhub.apis.v1.RegionLookupResponse.result:type_name -> licenhub.apis.v1.RegionLookupResult
+	5,   // 44: licenhub.apis.v1.RegionLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 45: licenhub.apis.v1.RegionChildrenResult.parent:type_name -> licenhub.apis.v1.RegionView
+	58,  // 46: licenhub.apis.v1.RegionChildrenResult.regions:type_name -> licenhub.apis.v1.RegionView
+	62,  // 47: licenhub.apis.v1.RegionChildrenResponse.result:type_name -> licenhub.apis.v1.RegionChildrenResult
+	5,   // 48: licenhub.apis.v1.RegionChildrenResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	58,  // 49: licenhub.apis.v1.RegionSearchResult.regions:type_name -> licenhub.apis.v1.RegionView
+	65,  // 50: licenhub.apis.v1.RegionSearchResponse.result:type_name -> licenhub.apis.v1.RegionSearchResult
+	5,   // 51: licenhub.apis.v1.RegionSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	68,  // 52: licenhub.apis.v1.WorkdayCheckResponse.result:type_name -> licenhub.apis.v1.WorkdayCheckResult
+	5,   // 53: licenhub.apis.v1.WorkdayCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	71,  // 54: licenhub.apis.v1.WorkdayNextResponse.result:type_name -> licenhub.apis.v1.WorkdayNextResult
+	5,   // 55: licenhub.apis.v1.WorkdayNextResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	74,  // 56: licenhub.apis.v1.WorkdayAddResponse.result:type_name -> licenhub.apis.v1.WorkdayAddResult
+	5,   // 57: licenhub.apis.v1.WorkdayAddResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	77,  // 58: licenhub.apis.v1.WorkdayDiffResponse.result:type_name -> licenhub.apis.v1.WorkdayDiffResult
+	5,   // 59: licenhub.apis.v1.WorkdayDiffResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	80,  // 60: licenhub.apis.v1.USCCValidateResponse.result:type_name -> licenhub.apis.v1.USCCValidateResult
+	5,   // 61: licenhub.apis.v1.USCCValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	83,  // 62: licenhub.apis.v1.USCCParseResponse.result:type_name -> licenhub.apis.v1.USCCParseResult
+	5,   // 63: licenhub.apis.v1.USCCParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	86,  // 64: licenhub.apis.v1.IDCardValidateResponse.result:type_name -> licenhub.apis.v1.IDCardValidateResult
+	5,   // 65: licenhub.apis.v1.IDCardValidateResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	89,  // 66: licenhub.apis.v1.IDCardParseResponse.result:type_name -> licenhub.apis.v1.IDCardParseResult
+	5,   // 67: licenhub.apis.v1.IDCardParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 68: licenhub.apis.v1.PostcodeLookupResult.regions:type_name -> licenhub.apis.v1.PostcodeEntry
+	93,  // 69: licenhub.apis.v1.PostcodeLookupResponse.result:type_name -> licenhub.apis.v1.PostcodeLookupResult
+	5,   // 70: licenhub.apis.v1.PostcodeLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 71: licenhub.apis.v1.PostcodeAdcodeResponse.result:type_name -> licenhub.apis.v1.PostcodeEntry
+	5,   // 72: licenhub.apis.v1.PostcodeAdcodeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	92,  // 73: licenhub.apis.v1.PostcodeSearchResult.entries:type_name -> licenhub.apis.v1.PostcodeEntry
+	98,  // 74: licenhub.apis.v1.PostcodeSearchResponse.result:type_name -> licenhub.apis.v1.PostcodeSearchResult
+	5,   // 75: licenhub.apis.v1.PostcodeSearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	101, // 76: licenhub.apis.v1.LunarConvertResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	102, // 77: licenhub.apis.v1.LunarConvertResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	103, // 78: licenhub.apis.v1.LunarConvertResponse.result:type_name -> licenhub.apis.v1.LunarConvertResult
+	5,   // 79: licenhub.apis.v1.LunarConvertResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	101, // 80: licenhub.apis.v1.LunarDayResult.solar:type_name -> licenhub.apis.v1.LunarSolarInfo
+	102, // 81: licenhub.apis.v1.LunarDayResult.lunar:type_name -> licenhub.apis.v1.LunarInfo
+	106, // 82: licenhub.apis.v1.LunarDayResponse.result:type_name -> licenhub.apis.v1.LunarDayResult
+	5,   // 83: licenhub.apis.v1.LunarDayResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	109, // 84: licenhub.apis.v1.LunarTermsResult.terms:type_name -> licenhub.apis.v1.LunarSolarTerm
+	110, // 85: licenhub.apis.v1.LunarTermsResponse.result:type_name -> licenhub.apis.v1.LunarTermsResult
+	5,   // 86: licenhub.apis.v1.LunarTermsResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 87: licenhub.apis.v1.CountryLookupResponse.result:type_name -> licenhub.apis.v1.CountryInfo
+	5,   // 88: licenhub.apis.v1.CountryLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 89: licenhub.apis.v1.CountrySearchResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	116, // 90: licenhub.apis.v1.CountrySearchResponse.result:type_name -> licenhub.apis.v1.CountrySearchResult
+	5,   // 91: licenhub.apis.v1.CountrySearchResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	113, // 92: licenhub.apis.v1.CountryListResult.countries:type_name -> licenhub.apis.v1.CountryInfo
+	119, // 93: licenhub.apis.v1.CountryListResponse.result:type_name -> licenhub.apis.v1.CountryListResult
+	5,   // 94: licenhub.apis.v1.CountryListResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	122, // 95: licenhub.apis.v1.PhoneLookupResponse.result:type_name -> licenhub.apis.v1.PhoneLookupResult
+	5,   // 96: licenhub.apis.v1.PhoneLookupResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	125, // 97: licenhub.apis.v1.SiteCheckResult.tls:type_name -> licenhub.apis.v1.SiteTLSInfo
+	126, // 98: licenhub.apis.v1.SiteCheckResponse.result:type_name -> licenhub.apis.v1.SiteCheckResult
+	5,   // 99: licenhub.apis.v1.SiteCheckResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	129, // 100: licenhub.apis.v1.UAParseResult.browser:type_name -> licenhub.apis.v1.UABrowserInfo
+	130, // 101: licenhub.apis.v1.UAParseResult.os:type_name -> licenhub.apis.v1.UAOSInfo
+	131, // 102: licenhub.apis.v1.UAParseResult.engine:type_name -> licenhub.apis.v1.UAEngineInfo
+	132, // 103: licenhub.apis.v1.UAParseResponse.result:type_name -> licenhub.apis.v1.UAParseResult
+	5,   // 104: licenhub.apis.v1.UAParseResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	135, // 105: licenhub.apis.v1.OAuthProvidersResult.providers:type_name -> licenhub.apis.v1.OAuthProviderInfo
+	136, // 106: licenhub.apis.v1.OAuthProvidersResponse.result:type_name -> licenhub.apis.v1.OAuthProvidersResult
+	5,   // 107: licenhub.apis.v1.OAuthProvidersResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	139, // 108: licenhub.apis.v1.OAuthAuthorizeResponse.result:type_name -> licenhub.apis.v1.OAuthAuthorizeResult
+	5,   // 109: licenhub.apis.v1.OAuthAuthorizeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	142, // 110: licenhub.apis.v1.OAuthExchangeResponse.result:type_name -> licenhub.apis.v1.OAuthProfile
+	5,   // 111: licenhub.apis.v1.OAuthExchangeResponse.receipt:type_name -> licenhub.apis.v1.Receipt
+	0,   // 112: licenhub.apis.v1.ApisRuntimeService.Invoke:input_type -> licenhub.apis.v1.InvokeRequest
+	2,   // 113: licenhub.apis.v1.ApisRuntimeService.IPLocate:input_type -> licenhub.apis.v1.IPLocateRequest
+	6,   // 114: licenhub.apis.v1.ApisRuntimeService.Usage:input_type -> licenhub.apis.v1.UsageRequest
+	19,  // 115: licenhub.apis.v1.ApisRuntimeService.MailSend:input_type -> licenhub.apis.v1.MailSendRequest
+	22,  // 116: licenhub.apis.v1.ApisRuntimeService.Account:input_type -> licenhub.apis.v1.AccountRequest
+	24,  // 117: licenhub.apis.v1.ApisRuntimeService.Products:input_type -> licenhub.apis.v1.ProductsRequest
+	9,   // 118: licenhub.apis.v1.ApisRuntimeService.UsageSummary:input_type -> licenhub.apis.v1.UsageSummaryRequest
+	14,  // 119: licenhub.apis.v1.ApisRuntimeService.Bills:input_type -> licenhub.apis.v1.BillsRequest
+	17,  // 120: licenhub.apis.v1.ApisRuntimeService.BillTake:input_type -> licenhub.apis.v1.BillTakeRequest
+	27,  // 121: licenhub.apis.v1.ApisRuntimeService.SignInStatus:input_type -> licenhub.apis.v1.SignInStatusRequest
+	30,  // 122: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:input_type -> licenhub.apis.v1.SignInCheckInRequest
+	32,  // 123: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:input_type -> licenhub.apis.v1.ReferralOverviewRequest
+	34,  // 124: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:input_type -> licenhub.apis.v1.ReferralPosterRequest
+	48,  // 125: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:input_type -> licenhub.apis.v1.ReferralEnsureCodeRequest
+	50,  // 126: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:input_type -> licenhub.apis.v1.HolidayCheckRequest
+	53,  // 127: licenhub.apis.v1.ApisRuntimeService.HolidayYear:input_type -> licenhub.apis.v1.HolidayYearRequest
+	57,  // 128: licenhub.apis.v1.ApisRuntimeService.RegionLookup:input_type -> licenhub.apis.v1.RegionLookupRequest
+	61,  // 129: licenhub.apis.v1.ApisRuntimeService.RegionChildren:input_type -> licenhub.apis.v1.RegionChildrenRequest
+	64,  // 130: licenhub.apis.v1.ApisRuntimeService.RegionSearch:input_type -> licenhub.apis.v1.RegionSearchRequest
+	67,  // 131: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:input_type -> licenhub.apis.v1.WorkdayCheckRequest
+	70,  // 132: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:input_type -> licenhub.apis.v1.WorkdayNextRequest
+	73,  // 133: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:input_type -> licenhub.apis.v1.WorkdayAddRequest
+	76,  // 134: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:input_type -> licenhub.apis.v1.WorkdayDiffRequest
+	79,  // 135: licenhub.apis.v1.ApisRuntimeService.USCCValidate:input_type -> licenhub.apis.v1.USCCValidateRequest
+	82,  // 136: licenhub.apis.v1.ApisRuntimeService.USCCParse:input_type -> licenhub.apis.v1.USCCParseRequest
+	85,  // 137: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:input_type -> licenhub.apis.v1.IDCardValidateRequest
+	88,  // 138: licenhub.apis.v1.ApisRuntimeService.IDCardParse:input_type -> licenhub.apis.v1.IDCardParseRequest
+	91,  // 139: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:input_type -> licenhub.apis.v1.PostcodeLookupRequest
+	95,  // 140: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:input_type -> licenhub.apis.v1.PostcodeAdcodeRequest
+	97,  // 141: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:input_type -> licenhub.apis.v1.PostcodeSearchRequest
+	100, // 142: licenhub.apis.v1.ApisRuntimeService.LunarConvert:input_type -> licenhub.apis.v1.LunarConvertRequest
+	105, // 143: licenhub.apis.v1.ApisRuntimeService.LunarDay:input_type -> licenhub.apis.v1.LunarDayRequest
+	108, // 144: licenhub.apis.v1.ApisRuntimeService.LunarTerms:input_type -> licenhub.apis.v1.LunarTermsRequest
+	112, // 145: licenhub.apis.v1.ApisRuntimeService.CountryLookup:input_type -> licenhub.apis.v1.CountryLookupRequest
+	115, // 146: licenhub.apis.v1.ApisRuntimeService.CountrySearch:input_type -> licenhub.apis.v1.CountrySearchRequest
+	118, // 147: licenhub.apis.v1.ApisRuntimeService.CountryList:input_type -> licenhub.apis.v1.CountryListRequest
+	121, // 148: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:input_type -> licenhub.apis.v1.PhoneLookupRequest
+	124, // 149: licenhub.apis.v1.ApisRuntimeService.SiteCheck:input_type -> licenhub.apis.v1.SiteCheckRequest
+	128, // 150: licenhub.apis.v1.ApisRuntimeService.UAParse:input_type -> licenhub.apis.v1.UAParseRequest
+	134, // 151: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:input_type -> licenhub.apis.v1.OAuthProvidersRequest
+	138, // 152: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:input_type -> licenhub.apis.v1.OAuthAuthorizeRequest
+	141, // 153: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:input_type -> licenhub.apis.v1.OAuthExchangeRequest
+	1,   // 154: licenhub.apis.v1.ApisRuntimeService.Invoke:output_type -> licenhub.apis.v1.InvokeResponse
+	4,   // 155: licenhub.apis.v1.ApisRuntimeService.IPLocate:output_type -> licenhub.apis.v1.IPLocateResponse
+	7,   // 156: licenhub.apis.v1.ApisRuntimeService.Usage:output_type -> licenhub.apis.v1.UsageResponse
+	21,  // 157: licenhub.apis.v1.ApisRuntimeService.MailSend:output_type -> licenhub.apis.v1.MailSendResponse
+	23,  // 158: licenhub.apis.v1.ApisRuntimeService.Account:output_type -> licenhub.apis.v1.AccountResponse
+	26,  // 159: licenhub.apis.v1.ApisRuntimeService.Products:output_type -> licenhub.apis.v1.ProductsResponse
+	13,  // 160: licenhub.apis.v1.ApisRuntimeService.UsageSummary:output_type -> licenhub.apis.v1.UsageSummaryResponse
+	16,  // 161: licenhub.apis.v1.ApisRuntimeService.Bills:output_type -> licenhub.apis.v1.BillsResponse
+	18,  // 162: licenhub.apis.v1.ApisRuntimeService.BillTake:output_type -> licenhub.apis.v1.BillTakeResponse
+	29,  // 163: licenhub.apis.v1.ApisRuntimeService.SignInStatus:output_type -> licenhub.apis.v1.SignInStatusResponse
+	31,  // 164: licenhub.apis.v1.ApisRuntimeService.SignInCheckIn:output_type -> licenhub.apis.v1.SignInCheckInResponse
+	33,  // 165: licenhub.apis.v1.ApisRuntimeService.ReferralOverview:output_type -> licenhub.apis.v1.ReferralOverviewResponse
+	35,  // 166: licenhub.apis.v1.ApisRuntimeService.ReferralPoster:output_type -> licenhub.apis.v1.ReferralPosterResponse
+	49,  // 167: licenhub.apis.v1.ApisRuntimeService.ReferralEnsureCode:output_type -> licenhub.apis.v1.ReferralEnsureCodeResponse
+	52,  // 168: licenhub.apis.v1.ApisRuntimeService.HolidayCheck:output_type -> licenhub.apis.v1.HolidayCheckResponse
+	56,  // 169: licenhub.apis.v1.ApisRuntimeService.HolidayYear:output_type -> licenhub.apis.v1.HolidayYearResponse
+	60,  // 170: licenhub.apis.v1.ApisRuntimeService.RegionLookup:output_type -> licenhub.apis.v1.RegionLookupResponse
+	63,  // 171: licenhub.apis.v1.ApisRuntimeService.RegionChildren:output_type -> licenhub.apis.v1.RegionChildrenResponse
+	66,  // 172: licenhub.apis.v1.ApisRuntimeService.RegionSearch:output_type -> licenhub.apis.v1.RegionSearchResponse
+	69,  // 173: licenhub.apis.v1.ApisRuntimeService.WorkdayCheck:output_type -> licenhub.apis.v1.WorkdayCheckResponse
+	72,  // 174: licenhub.apis.v1.ApisRuntimeService.WorkdayNext:output_type -> licenhub.apis.v1.WorkdayNextResponse
+	75,  // 175: licenhub.apis.v1.ApisRuntimeService.WorkdayAdd:output_type -> licenhub.apis.v1.WorkdayAddResponse
+	78,  // 176: licenhub.apis.v1.ApisRuntimeService.WorkdayDiff:output_type -> licenhub.apis.v1.WorkdayDiffResponse
+	81,  // 177: licenhub.apis.v1.ApisRuntimeService.USCCValidate:output_type -> licenhub.apis.v1.USCCValidateResponse
+	84,  // 178: licenhub.apis.v1.ApisRuntimeService.USCCParse:output_type -> licenhub.apis.v1.USCCParseResponse
+	87,  // 179: licenhub.apis.v1.ApisRuntimeService.IDCardValidate:output_type -> licenhub.apis.v1.IDCardValidateResponse
+	90,  // 180: licenhub.apis.v1.ApisRuntimeService.IDCardParse:output_type -> licenhub.apis.v1.IDCardParseResponse
+	94,  // 181: licenhub.apis.v1.ApisRuntimeService.PostcodeLookup:output_type -> licenhub.apis.v1.PostcodeLookupResponse
+	96,  // 182: licenhub.apis.v1.ApisRuntimeService.PostcodeAdcode:output_type -> licenhub.apis.v1.PostcodeAdcodeResponse
+	99,  // 183: licenhub.apis.v1.ApisRuntimeService.PostcodeSearch:output_type -> licenhub.apis.v1.PostcodeSearchResponse
+	104, // 184: licenhub.apis.v1.ApisRuntimeService.LunarConvert:output_type -> licenhub.apis.v1.LunarConvertResponse
+	107, // 185: licenhub.apis.v1.ApisRuntimeService.LunarDay:output_type -> licenhub.apis.v1.LunarDayResponse
+	111, // 186: licenhub.apis.v1.ApisRuntimeService.LunarTerms:output_type -> licenhub.apis.v1.LunarTermsResponse
+	114, // 187: licenhub.apis.v1.ApisRuntimeService.CountryLookup:output_type -> licenhub.apis.v1.CountryLookupResponse
+	117, // 188: licenhub.apis.v1.ApisRuntimeService.CountrySearch:output_type -> licenhub.apis.v1.CountrySearchResponse
+	120, // 189: licenhub.apis.v1.ApisRuntimeService.CountryList:output_type -> licenhub.apis.v1.CountryListResponse
+	123, // 190: licenhub.apis.v1.ApisRuntimeService.PhoneLookup:output_type -> licenhub.apis.v1.PhoneLookupResponse
+	127, // 191: licenhub.apis.v1.ApisRuntimeService.SiteCheck:output_type -> licenhub.apis.v1.SiteCheckResponse
+	133, // 192: licenhub.apis.v1.ApisRuntimeService.UAParse:output_type -> licenhub.apis.v1.UAParseResponse
+	137, // 193: licenhub.apis.v1.ApisRuntimeService.OAuthProviders:output_type -> licenhub.apis.v1.OAuthProvidersResponse
+	140, // 194: licenhub.apis.v1.ApisRuntimeService.OAuthAuthorize:output_type -> licenhub.apis.v1.OAuthAuthorizeResponse
+	143, // 195: licenhub.apis.v1.ApisRuntimeService.OAuthExchange:output_type -> licenhub.apis.v1.OAuthExchangeResponse
+	154, // [154:196] is the sub-list for method output_type
+	112, // [112:154] is the sub-list for method input_type
+	112, // [112:112] is the sub-list for extension type_name
+	112, // [112:112] is the sub-list for extension extendee
+	0,   // [0:112] is the sub-list for field type_name
 }
 
 func init() { file_apis_v1_runtime_proto_init() }
@@ -9655,7 +10593,7 @@ func file_apis_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apis_v1_runtime_proto_rawDesc), len(file_apis_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   134,
+			NumMessages:   144,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

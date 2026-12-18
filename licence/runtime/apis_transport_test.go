@@ -247,6 +247,9 @@ type apisCannedUsageRow struct {
 	Result       string `json:"result"`
 	UpstreamMs   int64  `json:"upstreamMs"`
 	CreateAt     int64  `json:"createAt"`
+	Asset        string `json:"asset"`
+	PointsAmount int64  `json:"pointsAmount"`
+	ListAmount   int64  `json:"listAmount"`
 }
 
 // apisCannedLocate - 罐头归属地（ip 回显请求值，其余固定）
@@ -283,6 +286,7 @@ func apisCannedUsageRowOf(filter apisUsageFilter) apisCannedUsageRow {
 		ProductId: filter.ProductId, ActivationNo: "ACT-2026-000001", SubId: 0, Quantity: 1,
 		ChargeMode: filter.ChargeMode, CacheHit: true, Amount: 0, Result: "success",
 		UpstreamMs: 12, CreateAt: filter.CreateAt,
+		Asset: "points", PointsAmount: 5000, ListAmount: 100,
 	}
 }
 
@@ -394,6 +398,7 @@ func apisExpectedUsageRow(filter apisUsageFilter) apis.UsageRecord {
 		ProductId: canned.ProductId, ActivationNo: canned.ActivationNo, SubId: canned.SubId,
 		Quantity: canned.Quantity, ChargeMode: canned.ChargeMode, CacheHit: canned.CacheHit,
 		Amount: canned.Amount, Result: canned.Result, UpstreamMs: canned.UpstreamMs, CreateAt: canned.CreateAt,
+		Asset: canned.Asset, PointsAmount: canned.PointsAmount, ListAmount: canned.ListAmount,
 	}
 }
 
@@ -744,6 +749,19 @@ func (this *apisFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 		this.writeSuccessEnvelope(writer, apisCannedAccountData())
 	case "/api/v1/apis/products":
 		this.writeSuccessEnvelope(writer, apisCannedProductsData())
+	case "/api/v1/apis/usage/summary":
+		this.writeSuccessEnvelope(writer, apisCannedUsageSummaryData(query.Get("capability")))
+	case "/api/v1/apis/bills":
+		filter := apisBillsFilter{
+			Page: cast.ToInt(query.Get("page")), BillType: query.Get("billType"),
+			Status: query.Get("status"), No: query.Get("no"),
+		}
+		if values := query["createAt[]"]; len(values) > 0 {
+			filter.CreateAt = cast.ToInt64(values[0])
+		}
+		this.writeSuccessEnvelope(writer, apisCannedBillsData(filter))
+	case "/api/v1/apis/bills/take":
+		this.writeSuccessEnvelope(writer, apisCannedBillData(cast.ToInt64(query.Get("id"))))
 	case "/api/v1/apis/signin/status":
 		this.writeSuccessEnvelope(writer, apisCannedSignInStatusData())
 	case "/api/v1/apis/signin/check-in":
@@ -1355,6 +1373,7 @@ func (this *apisFakeGRPCServer) Usage(ctx context.Context, request *apisv1.Usage
 			ProductId: canned.ProductId, ActivationNo: canned.ActivationNo, SubId: canned.SubId,
 			Quantity: canned.Quantity, ChargeMode: canned.ChargeMode, CacheHit: canned.CacheHit,
 			Amount: canned.Amount, Result: canned.Result, UpstreamMs: canned.UpstreamMs, CreateAt: canned.CreateAt,
+			Asset: canned.Asset, PointsAmount: canned.PointsAmount, ListAmount: canned.ListAmount,
 		}},
 		Count: apisCannedCount, Page: page,
 	}, nil
@@ -1392,6 +1411,49 @@ func (this *apisFakeGRPCServer) Products(ctx context.Context, request *apisv1.Pr
 			TrialQuota: 0, CacheDiscount: 100,
 		},
 	}}, nil
+}
+
+// UsageSummary - 用量汇总自助查询：capability 回显进能力分布首行键（断言筛选条件抵达服务端）
+func (this *apisFakeGRPCServer) UsageSummary(ctx context.Context, request *apisv1.UsageSummaryRequest) (*apisv1.UsageSummaryResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/usage/summary", apisv1.ApisRuntimeService_UsageSummary_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	return apisCannedUsageSummaryProto(request.GetCapability()), nil
+}
+
+// Bills - 账单分页自助查询：查询条件回显进账单行（断言筛选条件抵达服务端），page 按归一口径回显
+func (this *apisFakeGRPCServer) Bills(ctx context.Context, request *apisv1.BillsRequest) (*apisv1.BillsResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/bills", apisv1.ApisRuntimeService_Bills_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	filter := apisBillsFilter{
+		Page: int(request.GetPage()), BillType: request.GetBillType(),
+		Status: request.GetStatus(), No: request.GetNo(),
+	}
+	if createAt := request.GetCreateAt(); len(createAt) > 0 {
+		filter.CreateAt = createAt[0]
+	}
+	page := request.GetPage()
+	if page < 1 {
+		page = 1
+	}
+	return &apisv1.BillsResponse{
+		Records: []*apisv1.Bill{apisCannedBillProto(filter)},
+		Count:   apisCannedCount, Page: page,
+	}, nil
+}
+
+// BillTake - 账单详情自助查询：id 回显进账单行（断言查询条件抵达服务端）
+func (this *apisFakeGRPCServer) BillTake(ctx context.Context, request *apisv1.BillTakeRequest) (*apisv1.BillTakeResponse, error) {
+	this.check(ctx, http.MethodGet, "/api/v1/apis/bills/take", apisv1.ApisRuntimeService_BillTake_FullMethodName, request)
+	if err := this.failure(); err != nil {
+		return nil, err
+	}
+	bill := apisCannedBillProto(apisBillsFilter{})
+	bill.Id = request.GetId()
+	return &apisv1.BillTakeResponse{Bill: bill}, nil
 }
 
 // SignInStatus - 签到状态自助查询：罐头状态原样返回（只读，无计量回执）

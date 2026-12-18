@@ -55,6 +55,13 @@ service ApisRuntimeService {
   rpc Account(AccountRequest) returns (AccountResponse);
   // Products - API 产品目录与定价自助查询（只读；返回全部 API 产品及其定价字段，不计量不计费无回执）。
   rpc Products(ProductsRequest) returns (ProductsResponse);
+  // UsageSummary - 用量汇总自助查询（只读；身份由凭证推导只能查自己）。
+  // 返回区间总量（次数/计量/缓存命中/原价/实收/节省/积分实扣）、能力与计费模式分布、稠密日序列与今日实时条带。
+  rpc UsageSummary(UsageSummaryRequest) returns (UsageSummaryResponse);
+  // Bills - 账单分页自助查询（只读；身份由凭证推导只能查自己）。
+  rpc Bills(BillsRequest) returns (BillsResponse);
+  // BillTake - 账单详情自助查询（只读；按 id 取本人账单，非本人统一模糊 NotFound）。
+  rpc BillTake(BillTakeRequest) returns (BillTakeResponse);
   // SignInStatus - 每日签到状态自助查询（只读；身份由凭证推导，只能查自己）。
   rpc SignInStatus(SignInStatusRequest) returns (SignInStatusResponse);
   // SignInCheckIn - 每日签到（账号维自助写；不计量不计费无回执，服务端按自然日强制幂等）。
@@ -222,6 +229,104 @@ message UsageRecord {
   string result = 12;          // 调用结果：success / provider_error / rejected / settle_error
   int64 upstream_ms = 13;      // 上游耗时（毫秒，监控用）
   int64 create_at = 14;        // 创建时间（毫秒戳）
+  string asset = 15;           // 扣费资产：amount（余额，空 = amount）/ points（积分）
+  int64 points_amount = 16;    // 积分实扣数（积分记账单位，10000 = 1 积分；非积分轨恒为 0）
+  int64 list_amount = 17;      // 按量正价等值（万分，quantity × 产品按量正价，不折不免；0 = 无快照的旧数据）
+}
+
+// UsageSummaryRequest - 用量汇总自助查询请求：身份由凭证推导（只能查自己），客户端不可指定归属。
+message UsageSummaryRequest {
+  string capability = 1;            // 能力编码筛选（空 = 全部能力）
+  repeated string stat_date = 2;    // 统计日期区间 [起, 止]（YYYY-MM-DD；缺省最近 30 天含今天，跨度上限 92 天）
+}
+
+// UsageSummaryTotals - 区间合计（由同一批分组行推导，恒等于日序列求和）。
+message UsageSummaryTotals {
+  int64 quantity = 1;             // 总计量数
+  int64 amount = 2;               // 实收总额（万分；积分轨同落金额等值）
+  int64 success_count = 3;        // 成功次数
+  int64 reject_count = 4;         // 被拒次数（未过闸门）
+  int64 error_count = 5;          // 错误次数（上游失败 + 结算失败）
+  int64 cache_hit_quantity = 6;   // 缓存命中计量数
+  int64 cache_miss_quantity = 7;  // 缓存未命中计量数
+  int64 list_amount = 8;          // 按量正价等值总额（万分；旧数据无快照按 0 计）
+  int64 saved_amount = 9;         // 累计节省（万分；max(0, list_amount - amount)，含缓存折扣与免费/订阅/体验额度抵扣价值）
+  int64 points_amount = 10;       // 积分实扣总额（积分记账单位，10000 = 1 积分）
+}
+
+// UsageSummaryDay - 稠密日序列的一行（区间内每天一行，缺日补零）。
+message UsageSummaryDay {
+  string stat_date = 1;           // 统计日期（YYYY-MM-DD）
+  int64 quantity = 2;
+  int64 amount = 3;               // 当日实收（万分）
+  int64 success_count = 4;
+  int64 reject_count = 5;
+  int64 error_count = 6;
+  int64 cache_hit_quantity = 7;   // 当日缓存命中计量数（未命中 = quantity − 本值）
+  int64 list_amount = 8;          // 当日按量正价等值（万分）
+  int64 saved_amount = 9;         // 当日节省（万分；max(0, list_amount - amount)）
+}
+
+// UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。
+message UsageSummaryGroup {
+  string key = 1;                 // 分组键（能力编码 / 计费模式编码）
+  int64 quantity = 2;             // 分组计量数
+  int64 amount = 3;               // 分组实收（万分；今日实时条带恒为 0，L1 镜像只记量）
+}
+
+// UsageSummaryResponse - 用量汇总响应（对应 HTTP 信封 data 本体；只读查询无计量回执）。
+message UsageSummaryResponse {
+  repeated string range = 1;                    // 生效区间 [起, 止]（经默认补齐与 92 天钳制后的实际区间，恒为 2 个元素）
+  UsageSummaryTotals totals = 2;                // 区间合计
+  repeated UsageSummaryDay days = 3;            // 稠密日序列（升序，含零值日）
+  repeated UsageSummaryGroup capabilities = 4;  // 能力分布（按计量数降序、同量按编码升序）
+  repeated UsageSummaryGroup charge_modes = 5;  // 计费模式分布（排序口径同上）
+  repeated UsageSummaryGroup today_realtime = 6;// 今日实时调用量（L1 镜像条带，>0 的能力才入列）
+}
+
+// BillsRequest - 账单分页自助查询请求：身份由凭证推导（只能查自己），客户端不可指定归属。
+message BillsRequest {
+  int32 page = 1;                 // 页码（从 1 起；0 = 服务端默认 1）
+  int32 limit = 2;                // 每页条数（0 = 服务端默认 10；上限 1000）
+  string order = 3;               // 排序（空 = 服务端默认 id desc；白名单裁决）
+  string bill_type = 4;           // 账单类型筛选：subscription / metered（空 = 不限）
+  string status = 5;              // 状态筛选：settled / pending / overdue（空 = 不限）
+  string no = 6;                  // 账单编号精确筛选（空 = 不限）
+  repeated int64 create_at = 7;   // 出账时间区间 [起, 止]（毫秒戳；0 或省略 = 不限，最多 2 个元素）
+}
+
+// Bill - 账单行（只追加；字段与 licen-hub ApisBill 的 JSON 一一对应）。
+message Bill {
+  int64 id = 1;
+  string bill_no = 2;             // 账单编号（BILL-{年}-%06d）
+  int64 user_id = 3;              // 归属用户（运行面恒为凭证推导的本人）
+  string bill_type = 4;           // 账单类型：subscription 订阅周期账单 / metered 按量结算账单
+  int64 period_start = 5;         // 账期开始（毫秒戳）
+  int64 period_end = 6;           // 账期结束（毫秒戳）
+  int64 sub_id = 7;               // 关联订阅 ID（按量月账单为 0）
+  string order_no = 8;            // 关联订单号（按量月账单为空）
+  int64 total_quantity = 9;       // 账期总调用量
+  int64 total_amount = 10;        // 账期总金额（万分）
+  string detail = 11;             // 明细快照（JSON 原文：[{capability,charge_mode,cache_hit,quantity,unit_price,amount}]，生成后不可变）
+  string status = 12;             // 状态：settled 已结清 / pending 待支付 / overdue 逾期未付
+  int64 create_at = 13;           // 出账时间（毫秒戳）
+}
+
+// BillsResponse - 账单分页响应（对应 HTTP 信封 data.{records,count,page}）。
+message BillsResponse {
+  repeated Bill records = 1;
+  int64 count = 2;                // 满足条件的总条数
+  int32 page = 3;                 // 当前页码（服务端归一后的实际值）
+}
+
+// BillTakeRequest - 账单详情请求：按 id 取本人账单（非本人统一模糊 NotFound，防编号爆破）。
+message BillTakeRequest {
+  int64 id = 1;                   // 账单 ID（>0）
+}
+
+// BillTakeResponse - 账单详情响应（对应 HTTP 信封 data 本体）。
+message BillTakeResponse {
+  Bill bill = 1;
 }
 
 // MailSendRequest - 邮件代发请求（typed 便捷方法；能力与动作由服务端固定，凭证族与
