@@ -272,6 +272,7 @@ message UsageSummaryGroup {
   string key = 1;                 // 分组键（能力编码 / 计费模式编码）
   int64 quantity = 2;             // 分组计量数
   int64 amount = 3;               // 分组实收（万分；今日实时条带恒为 0，L1 镜像只记量）
+  int64 points_amount = 4;        // 分组积分实扣（万分之一积分；余额轨与实时条带恒为 0）
 }
 
 // UsageSummaryResponse - 用量汇总响应（对应 HTTP 信封 data 本体；只读查询无计量回执）。

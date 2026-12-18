@@ -2276,6 +2276,7 @@ func apisUsageSummaryGroupsData(groups []*apisv1.UsageSummaryGroup) []map[string
 	for _, group := range groups {
 		items = append(items, map[string]any{
 			"key": group.GetKey(), "quantity": group.GetQuantity(), "amount": group.GetAmount(),
+			"pointsAmount": group.GetPointsAmount(),
 		})
 	}
 	return items

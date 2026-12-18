@@ -222,6 +222,8 @@ type UsageSummaryGroup struct {
 	Quantity int64 `json:"quantity"`
 	// Amount - 分组实收（万分；今日实时条带恒为 0，实时镜像只记量）
 	Amount int64 `json:"amount"`
+	// PointsAmount - 分组积分实扣（万分之一积分；余额轨与实时条带恒为 0）
+	PointsAmount int64 `json:"pointsAmount"`
 }
 
 // UsageSummary - 用量汇总（一次响应供全部卡片与图表使用）。

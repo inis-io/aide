@@ -1119,9 +1119,10 @@ func (x *UsageSummaryDay) GetSavedAmount() int64 {
 // UsageSummaryGroup - 分组分布行（能力分布 / 计费模式分布 / 今日实时条带共用）。
 type UsageSummaryGroup struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`            // 分组键（能力编码 / 计费模式编码）
-	Quantity      int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"` // 分组计量数
-	Amount        int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`     // 分组实收（万分；今日实时条带恒为 0，L1 镜像只记量）
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`                                        // 分组键（能力编码 / 计费模式编码）
+	Quantity      int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`                             // 分组计量数
+	Amount        int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`                                 // 分组实收（万分；今日实时条带恒为 0，L1 镜像只记量）
+	PointsAmount  int64                  `protobuf:"varint,4,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"` // 分组积分实扣（万分之一积分；余额轨与实时条带恒为 0）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1173,6 +1174,13 @@ func (x *UsageSummaryGroup) GetQuantity() int64 {
 func (x *UsageSummaryGroup) GetAmount() int64 {
 	if x != nil {
 		return x.Amount
+	}
+	return 0
+}
+
+func (x *UsageSummaryGroup) GetPointsAmount() int64 {
+	if x != nil {
+		return x.PointsAmount
 	}
 	return 0
 }
@@ -9544,11 +9552,12 @@ const file_apis_v1_runtime_proto_rawDesc = "" +
 	"\x12cache_hit_quantity\x18\a \x01(\x03R\x10cacheHitQuantity\x12\x1f\n" +
 	"\vlist_amount\x18\b \x01(\x03R\n" +
 	"listAmount\x12!\n" +
-	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\"Y\n" +
+	"\fsaved_amount\x18\t \x01(\x03R\vsavedAmount\"~\n" +
 	"\x11UsageSummaryGroup\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
 	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\x03R\x06amount\"\xfe\x02\n" +
+	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12#\n" +
+	"\rpoints_amount\x18\x04 \x01(\x03R\fpointsAmount\"\xfe\x02\n" +
 	"\x14UsageSummaryResponse\x12\x14\n" +
 	"\x05range\x18\x01 \x03(\tR\x05range\x12<\n" +
 	"\x06totals\x18\x02 \x01(\v2$.licenhub.apis.v1.UsageSummaryTotalsR\x06totals\x125\n" +
