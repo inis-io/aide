@@ -834,7 +834,7 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 | `PushContents(ctx, StarPushContentsInput)` | 按实例 + 内容类型整批替换全量候选；空批清空该类型 | 快照幂等 |
 | `PullGlobalContents(ctx, StarPullGlobalContentsInput)` | 按类型、分类、语言与帖子配比拉取全网候选，返回 `nextPullAt` | 只读 |
 | `FetchContent(ctx, StarFetchContentInput)` | 按来源实例 + 类型 + 内容 ID 读取正文与首屏评论 | 只读 |
-| `ReportContentStats(ctx, StarReportContentStatsInput)` | 上报曝光、原文点击、详情、隐藏与举报的小时聚合值 | 同小时整行覆盖 |
+| `ReportContentStats(ctx, StarReportContentStatsInput)` | 上报活跃用户聚合数、曝光、原文点击、详情、隐藏与举报的小时聚合值 | 同小时整行覆盖 |
 
 内容类型固定为 `StarContentTypeNote` / `StarContentTypeMoment`。实例编号缺省取 `Options.InstanceNo`；正文快照不包含用户行为数据、IP 或轨迹。四个方法均支持 HTTP 与 gRPC，协议矩阵见 `proto/star/v1/protocol-matrix.yaml`。`StarReportOutcomeInput.ContentType` 用于动态仲裁，空值按 `note` 兼容既有调用。
 

@@ -255,6 +255,7 @@ message StarContentStat {
   int64 detail_views = 7;  // 详情打开
   int64 hides = 8;         // 本地隐藏
   int64 reports = 9;       // 举报计数
+  int64 active_users = 10; // 上报实例活跃用户聚合数（不含用户标识）
 }
 
 message StarReportContentStatsRequest {

@@ -207,6 +207,8 @@ type StarContentStat struct {
 	RemoteContentId string `json:"remoteContentId"`
 	// PeriodHour - 小时起点毫秒戳
 	PeriodHour int64 `json:"periodHour"`
+	// ActiveUsers - 上报实例活跃用户聚合数（不含用户标识）
+	ActiveUsers int64 `json:"activeUsers"`
 	// Impressions - 卡片曝光
 	Impressions int64 `json:"impressions"`
 	// Clicks - 查看原文
@@ -248,7 +250,7 @@ func (this *StarService) ReportContentStats(ctx context.Context, input StarRepor
 		if item.PeriodHour <= 0 {
 			return 0, errors.New("star: periodHour 必须为小时起点毫秒戳")
 		}
-		if item.Impressions < 0 || item.Clicks < 0 || item.DetailViews < 0 || item.Hides < 0 || item.Reports < 0 {
+		if item.ActiveUsers < 0 || item.Impressions < 0 || item.Clicks < 0 || item.DetailViews < 0 || item.Hides < 0 || item.Reports < 0 {
 			return 0, errors.New("star: 聚合反馈计数不得为负数")
 		}
 	}

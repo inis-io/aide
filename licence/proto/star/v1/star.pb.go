@@ -1363,12 +1363,13 @@ type StarContentStat struct {
 	OriginInstanceId string                 `protobuf:"bytes,1,opt,name=origin_instance_id,json=originInstanceId,proto3" json:"origin_instance_id,omitempty"`
 	ContentType      string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	RemoteContentId  string                 `protobuf:"bytes,3,opt,name=remote_content_id,json=remoteContentId,proto3" json:"remote_content_id,omitempty"`
-	PeriodHour       int64                  `protobuf:"varint,4,opt,name=period_hour,json=periodHour,proto3" json:"period_hour,omitempty"`    // 小时起点毫秒戳
-	Impressions      int64                  `protobuf:"varint,5,opt,name=impressions,proto3" json:"impressions,omitempty"`                    // 卡片曝光
-	Clicks           int64                  `protobuf:"varint,6,opt,name=clicks,proto3" json:"clicks,omitempty"`                              // 查看原文
-	DetailViews      int64                  `protobuf:"varint,7,opt,name=detail_views,json=detailViews,proto3" json:"detail_views,omitempty"` // 详情打开
-	Hides            int64                  `protobuf:"varint,8,opt,name=hides,proto3" json:"hides,omitempty"`                                // 本地隐藏
-	Reports          int64                  `protobuf:"varint,9,opt,name=reports,proto3" json:"reports,omitempty"`                            // 举报计数
+	PeriodHour       int64                  `protobuf:"varint,4,opt,name=period_hour,json=periodHour,proto3" json:"period_hour,omitempty"`     // 小时起点毫秒戳
+	Impressions      int64                  `protobuf:"varint,5,opt,name=impressions,proto3" json:"impressions,omitempty"`                     // 卡片曝光
+	Clicks           int64                  `protobuf:"varint,6,opt,name=clicks,proto3" json:"clicks,omitempty"`                               // 查看原文
+	DetailViews      int64                  `protobuf:"varint,7,opt,name=detail_views,json=detailViews,proto3" json:"detail_views,omitempty"`  // 详情打开
+	Hides            int64                  `protobuf:"varint,8,opt,name=hides,proto3" json:"hides,omitempty"`                                 // 本地隐藏
+	Reports          int64                  `protobuf:"varint,9,opt,name=reports,proto3" json:"reports,omitempty"`                             // 举报计数
+	ActiveUsers      int64                  `protobuf:"varint,10,opt,name=active_users,json=activeUsers,proto3" json:"active_users,omitempty"` // 上报实例活跃用户聚合数（不含用户标识）
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1462,6 +1463,13 @@ func (x *StarContentStat) GetHides() int64 {
 func (x *StarContentStat) GetReports() int64 {
 	if x != nil {
 		return x.Reports
+	}
+	return 0
+}
+
+func (x *StarContentStat) GetActiveUsers() int64 {
+	if x != nil {
+		return x.ActiveUsers
 	}
 	return 0
 }
@@ -2557,7 +2565,7 @@ const file_star_v1_star_proto_rawDesc = "" +
 	"\x11remote_content_id\x18\x03 \x01(\tR\x0fremoteContentId\"~\n" +
 	"\x18StarFetchContentResponse\x12+\n" +
 	"\x03ack\x18\x01 \x01(\v2\x19.licenhub.star.v1.StarAckR\x03ack\x125\n" +
-	"\x04item\x18\x02 \x01(\v2!.licenhub.star.v1.StarContentItemR\x04item\"\xbc\x02\n" +
+	"\x04item\x18\x02 \x01(\v2!.licenhub.star.v1.StarContentItemR\x04item\"\xdf\x02\n" +
 	"\x0fStarContentStat\x12,\n" +
 	"\x12origin_instance_id\x18\x01 \x01(\tR\x10originInstanceId\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12*\n" +
@@ -2568,7 +2576,9 @@ const file_star_v1_star_proto_rawDesc = "" +
 	"\x06clicks\x18\x06 \x01(\x03R\x06clicks\x12!\n" +
 	"\fdetail_views\x18\a \x01(\x03R\vdetailViews\x12\x14\n" +
 	"\x05hides\x18\b \x01(\x03R\x05hides\x12\x18\n" +
-	"\areports\x18\t \x01(\x03R\areports\"\x8a\x01\n" +
+	"\areports\x18\t \x01(\x03R\areports\x12!\n" +
+	"\factive_users\x18\n" +
+	" \x01(\x03R\vactiveUsers\"\x8a\x01\n" +
 	"\x1dStarReportContentStatsRequest\x120\n" +
 	"\x14reporter_instance_id\x18\x01 \x01(\tR\x12reporterInstanceId\x127\n" +
 	"\x05items\x18\x02 \x03(\v2!.licenhub.star.v1.StarContentStatR\x05items\"i\n" +

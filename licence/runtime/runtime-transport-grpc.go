@@ -2834,7 +2834,7 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 		for _, item := range input.Items {
 			items = append(items, &starv1.StarContentStat{
 				OriginInstanceId: item.OriginInstanceId, ContentType: item.ContentType, RemoteContentId: item.RemoteContentId,
-				PeriodHour: item.PeriodHour, Impressions: item.Impressions, Clicks: item.Clicks,
+				PeriodHour: item.PeriodHour, ActiveUsers: item.ActiveUsers, Impressions: item.Impressions, Clicks: item.Clicks,
 				DetailViews: item.DetailViews, Hides: item.Hides, Reports: item.Reports,
 			})
 		}

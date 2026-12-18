@@ -207,7 +207,7 @@ func (this *starContentFakeGRPC) ReportContentStats(ctx context.Context, request
 	for _, item := range request.GetItems() {
 		items = append(items, map[string]any{
 			"originInstanceId": item.GetOriginInstanceId(), "contentType": item.GetContentType(), "remoteContentId": item.GetRemoteContentId(),
-			"periodHour": item.GetPeriodHour(), "impressions": item.GetImpressions(), "clicks": item.GetClicks(),
+			"periodHour": item.GetPeriodHour(), "activeUsers": item.GetActiveUsers(), "impressions": item.GetImpressions(), "clicks": item.GetClicks(),
 			"detailViews": item.GetDetailViews(), "hides": item.GetHides(), "reports": item.GetReports(),
 		})
 	}
@@ -306,7 +306,7 @@ func TestStarContentDualReportStats(t *testing.T) {
 	runStarContentDual(t, func(t *testing.T, fake *starContentFake, client *Client) {
 		accepted, err := client.Star.ReportContentStats(t.Context(), StarReportContentStatsInput{Items: []StarContentStat{{
 			OriginInstanceId: "INS-PEER-0001", ContentType: StarContentTypeMoment, RemoteContentId: "moment-3", PeriodHour: 1700000000000,
-			Impressions: 100, Clicks: 8, DetailViews: 12, Hides: 1, Reports: 0,
+			ActiveUsers: 100, Impressions: 100, Clicks: 8, DetailViews: 12, Hides: 1, Reports: 0,
 		}}})
 		if err != nil || accepted != 1 {
 			t.Fatalf("ReportContentStats accepted=%d err=%v", accepted, err)
@@ -317,7 +317,7 @@ func TestStarContentDualReportStats(t *testing.T) {
 		}
 		items, _ := body["items"].([]any)
 		row, _ := items[0].(map[string]any)
-		if row["contentType"] != "moment" || !numEqual(row["impressions"], 100) || !numEqual(row["detailViews"], 12) {
+		if row["contentType"] != "moment" || !numEqual(row["activeUsers"], 100) || !numEqual(row["impressions"], 100) || !numEqual(row["detailViews"], 12) {
 			t.Fatalf("聚合反馈字段不符: %+v", row)
 		}
 	})
