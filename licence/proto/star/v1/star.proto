@@ -50,6 +50,19 @@ service StarIndexService {
   rpc PullGlobalHot(StarPullGlobalHotRequest) returns (StarPullGlobalHotResponse);
 }
 
+// StarContentService - 区块内容互联：公开帖子/动态快照、全网候选与聚合反馈。
+// 正文与评论 JSON 均以 bytes 原样透传；快照按（实例、内容类型）整批替换。
+service StarContentService {
+  // PushContents - 上报某实例某类型的全量候选快照；空批 = 清空该类型。
+  rpc PushContents(StarPushContentsRequest) returns (StarPushContentsResponse);
+  // PullGlobalContents - 拉取排除请求者后的全网候选，执行类型与多样性配额。
+  rpc PullGlobalContents(StarPullGlobalContentsRequest) returns (StarPullGlobalContentsResponse);
+  // FetchContent - 读取单条正文与首屏评论快照。
+  rpc FetchContent(StarFetchContentRequest) returns (StarFetchContentResponse);
+  // ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
+  rpc ReportContentStats(StarReportContentStatsRequest) returns (StarReportContentStatsResponse);
+}
+
 // StarBillingService - 清结算：点数发行（舰长批发）+ 投流单 hold/settle/refund + 分账。
 // 资金走平台钱包既有 Hold/Settle/Release/Refund/Split 机制（禁止第二套资金表）；
 // 一切写操作幂等键 = 业务单号，经 metadata x-request-id 透传。
@@ -174,6 +187,86 @@ message StarPullGlobalHotResponse {
   repeated StarGlobalHotItem items = 2; // 全网榜条目
 }
 
+// ============================== 区块内容互联 ==============================
+
+// StarContentItem - 帖子/动态统一内容快照；拉取时带全网分，推送时 score_net 忽略。
+message StarContentItem {
+  string origin_instance_id = 1; // 来源实例（推送时可空，取请求 instance_id）
+  string content_type = 2;       // note / moment
+  string remote_content_id = 3;  // 源站内容标识
+  string content_hash = 4;       // 内容哈希（未变时服务端可复用正文快照）
+  int32 percentile = 5;          // 源站百分位（万分位 0~10000）
+  bytes meta = 6;                // 卡片元数据 JSON 原文
+  bytes content = 7;             // 正文快照 JSON 原文
+  bytes comments_preview = 8;    // 首屏评论快照 JSON 原文（默认最多 20 条）
+  bytes embedding = 9;           // float16 压缩向量（可空）
+  int64 published_at = 10;       // 发布时间（毫秒戳）
+  string author_key = 11;        // 来源实例内作者匿名键（不携带用户资料主键）
+  string channel_key = 12;       // 来源实例内频道匿名键（动态可空）
+  string category = 13;          // 分类过滤标签（可空）
+  string language = 14;          // 语言过滤标签（可空）
+  string origin_url = 15;        // 已登记源站域名内的原文链接
+  int64 score_net = 16;          // 网关全网分（万分位，仅拉取返回）
+}
+
+message StarPushContentsRequest {
+  string instance_id = 1;              // 来源实例（必须等于凭证锚定实例）
+  string content_type = 2;             // 本批统一类型：note / moment
+  repeated StarContentItem items = 3;  // 全量候选快照；空批 = 清空
+}
+
+message StarPushContentsResponse {
+  StarAck ack = 1;
+  int32 accepted = 2; // 实际受理条目数
+}
+
+message StarPullGlobalContentsRequest {
+  int32 top_k = 1;          // 默认 20，上限 100
+  repeated string types = 2; // note / moment；空 = 两类
+  string category = 3;       // 分类过滤（可空）
+  string language = 4;       // 语言过滤（可空）
+  int32 note_ratio = 5;      // 帖子配额（万分位，默认 7000；单类型请求忽略）
+}
+
+message StarPullGlobalContentsResponse {
+  StarAck ack = 1;
+  repeated StarContentItem items = 2;
+  int64 next_pull_at = 3; // 建议下次拉取时间（毫秒戳）
+}
+
+message StarFetchContentRequest {
+  string origin_instance_id = 1;
+  string content_type = 2;
+  string remote_content_id = 3;
+}
+
+message StarFetchContentResponse {
+  StarAck ack = 1;
+  StarContentItem item = 2; // 下架或不存在时按模糊 NOT_FOUND 返回
+}
+
+message StarContentStat {
+  string origin_instance_id = 1;
+  string content_type = 2;
+  string remote_content_id = 3;
+  int64 period_hour = 4;   // 小时起点毫秒戳
+  int64 impressions = 5;   // 卡片曝光
+  int64 clicks = 6;        // 查看原文
+  int64 detail_views = 7;  // 详情打开
+  int64 hides = 8;         // 本地隐藏
+  int64 reports = 9;       // 举报计数
+}
+
+message StarReportContentStatsRequest {
+  string reporter_instance_id = 1;       // 上报实例（必须等于凭证锚定实例）
+  repeated StarContentStat items = 2;   // 同键整行覆盖，跨键批量原子写入
+}
+
+message StarReportContentStatsResponse {
+  StarAck ack = 1;
+  int32 accepted = 2;
+}
+
 // ============================== 清结算 ==============================
 
 // StarCreditPurchaseRequest - 点数购入请求（幂等键 request_id = purchase_no）。
@@ -276,4 +369,5 @@ message StarReportOutcomeRequest {
   string reason = 5;             // 举报原因
   string outcome = 6;            // 处置结果：pending / upheld（成立）/ rejected（驳回）
   int64 outcome_at = 7;          // 处置时间（毫秒戳）
+  string content_type = 8;       // note / moment；空值按 note 兼容旧调用
 }

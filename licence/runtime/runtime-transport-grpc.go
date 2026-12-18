@@ -49,6 +49,7 @@ type grpcRuntimeTransport struct {
 	starIndex       starv1.StarIndexServiceClient
 	starBilling     starv1.StarBillingServiceClient
 	starArbitration starv1.StarArbitrationServiceClient
+	starContent     starv1.StarContentServiceClient
 	suggestion      suggestionv1.SuggestionRuntimeServiceClient
 	closeOnce       sync.Once
 	closeErr        error
@@ -74,6 +75,7 @@ func newGRPCRuntimeTransport(client *Client) (*grpcRuntimeTransport, error) {
 		starIndex:       starv1.NewStarIndexServiceClient(conn),
 		starBilling:     starv1.NewStarBillingServiceClient(conn),
 		starArbitration: starv1.NewStarArbitrationServiceClient(conn),
+		starContent:     starv1.NewStarContentServiceClient(conn),
 		suggestion:      suggestionv1.NewSuggestionRuntimeServiceClient(conn),
 	}, nil
 }
@@ -2244,7 +2246,7 @@ func apisUsageSummaryData(response *apisv1.UsageSummaryResponse) map[string]any 
 		summaryTotals = map[string]any{
 			"quantity": totals.GetQuantity(), "amount": totals.GetAmount(),
 			"successCount": totals.GetSuccessCount(), "rejectCount": totals.GetRejectCount(),
-			"errorCount": totals.GetErrorCount(),
+			"errorCount":       totals.GetErrorCount(),
 			"cacheHitQuantity": totals.GetCacheHitQuantity(), "cacheMissQuantity": totals.GetCacheMissQuantity(),
 			"listAmount": totals.GetListAmount(), "savedAmount": totals.GetSavedAmount(),
 			"pointsAmount": totals.GetPointsAmount(),
@@ -2577,6 +2579,7 @@ type starReportOutcomeBody struct {
 	Reason           string `json:"reason"`
 	Outcome          string `json:"outcome"`
 	OutcomeAt        int64  `json:"outcomeAt"`
+	ContentType      string `json:"contentType"`
 }
 
 // starEnvelope - 星链成功信封：{code:0, msg:"ok", data:…}（与 licen-hub star 运行面
@@ -2760,6 +2763,93 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 		}
 		return starEnvelope(map[string]any{"items": items})
 
+	case http.MethodPost + " " + "/api/v1/star/contents/push":
+		var input starPushContentsBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		items := make([]*starv1.StarContentItem, 0, len(input.Items))
+		for _, item := range input.Items {
+			items = append(items, starContentItemProto(item))
+		}
+		request := &starv1.StarPushContentsRequest{InstanceId: input.InstanceId, ContentType: input.ContentType, Items: items}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_PushContents_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.PushContents(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		return starEnvelope(map[string]any{"accepted": response.GetAccepted()})
+
+	case http.MethodPost + " " + "/api/v1/star/contents/pull":
+		var input StarPullGlobalContentsInput
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &starv1.StarPullGlobalContentsRequest{
+			TopK: int32(input.TopK), Types: input.Types, Category: input.Category,
+			Language: input.Language, NoteRatio: int32(input.NoteRatio),
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_PullGlobalContents_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.PullGlobalContents(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		items := make([]map[string]any, 0, len(response.GetItems()))
+		for _, item := range response.GetItems() {
+			items = append(items, starContentItemMap(item))
+		}
+		return starEnvelope(map[string]any{"items": items, "nextPullAt": response.GetNextPullAt()})
+
+	case http.MethodPost + " " + "/api/v1/star/contents/fetch":
+		var input StarFetchContentInput
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &starv1.StarFetchContentRequest{OriginInstanceId: input.OriginInstanceId, ContentType: input.ContentType, RemoteContentId: input.RemoteContentId}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_FetchContent_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.FetchContent(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		return starEnvelope(map[string]any{"item": starContentItemMap(response.GetItem())})
+
+	case http.MethodPost + " " + "/api/v1/star/contents/report-stats":
+		var input starReportContentStatsBody
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		items := make([]*starv1.StarContentStat, 0, len(input.Items))
+		for _, item := range input.Items {
+			items = append(items, &starv1.StarContentStat{
+				OriginInstanceId: item.OriginInstanceId, ContentType: item.ContentType, RemoteContentId: item.RemoteContentId,
+				PeriodHour: item.PeriodHour, Impressions: item.Impressions, Clicks: item.Clicks,
+				DetailViews: item.DetailViews, Hides: item.Hides, Reports: item.Reports,
+			})
+		}
+		request := &starv1.StarReportContentStatsRequest{ReporterInstanceId: input.ReporterInstanceId, Items: items}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_ReportContentStats_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.ReportContentStats(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		return starEnvelope(map[string]any{"accepted": response.GetAccepted()})
+
 	case http.MethodPost + " " + "/api/v1/star/billing/purchase":
 		var input starPurchaseBody
 		if err := json.Unmarshal(body, &input); err != nil {
@@ -2883,7 +2973,7 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 		request := &starv1.StarReportOutcomeRequest{
 			ReportNo: input.ReportNo, FromInstanceId: input.FromInstanceId,
 			TargetInstanceId: input.TargetInstanceId, RemoteNoteId: input.RemoteNoteId,
-			Reason: input.Reason, Outcome: input.Outcome, OutcomeAt: input.OutcomeAt,
+			ContentType: input.ContentType, Reason: input.Reason, Outcome: input.Outcome, OutcomeAt: input.OutcomeAt,
 		}
 		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarArbitrationService_ReportOutcome_FullMethodName, request, withSign)
 		if err != nil {

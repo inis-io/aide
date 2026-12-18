@@ -191,14 +191,16 @@ type (
 // ============================= 星链中枢（Star Hub，镜像 runtime 包） =============================
 
 const (
-	StarStatusActive     = LicenceRuntime.StarStatusActive
-	StarStatusSuspended  = LicenceRuntime.StarStatusSuspended
-	StarStatusLeft       = LicenceRuntime.StarStatusLeft
-	StarStatsAccepted    = LicenceRuntime.StarStatsAccepted
-	StarStatsQuarantined = LicenceRuntime.StarStatsQuarantined
-	StarOutcomePending   = LicenceRuntime.StarOutcomePending
-	StarOutcomeUpheld    = LicenceRuntime.StarOutcomeUpheld
-	StarOutcomeRejected  = LicenceRuntime.StarOutcomeRejected
+	StarStatusActive      = LicenceRuntime.StarStatusActive
+	StarStatusSuspended   = LicenceRuntime.StarStatusSuspended
+	StarStatusLeft        = LicenceRuntime.StarStatusLeft
+	StarStatsAccepted     = LicenceRuntime.StarStatsAccepted
+	StarStatsQuarantined  = LicenceRuntime.StarStatsQuarantined
+	StarContentTypeNote   = LicenceRuntime.StarContentTypeNote
+	StarContentTypeMoment = LicenceRuntime.StarContentTypeMoment
+	StarOutcomePending    = LicenceRuntime.StarOutcomePending
+	StarOutcomeUpheld     = LicenceRuntime.StarOutcomeUpheld
+	StarOutcomeRejected   = LicenceRuntime.StarOutcomeRejected
 )
 
 var ErrStarNotActivated = LicenceRuntime.ErrStarNotActivated
@@ -213,6 +215,13 @@ type (
 	StarPushHotIndexInput        = LicenceRuntime.StarPushHotIndexInput
 	StarPullGlobalHotInput       = LicenceRuntime.StarPullGlobalHotInput
 	StarGlobalHotItem            = LicenceRuntime.StarGlobalHotItem
+	StarContentItem              = LicenceRuntime.StarContentItem
+	StarPushContentsInput        = LicenceRuntime.StarPushContentsInput
+	StarPullGlobalContentsInput  = LicenceRuntime.StarPullGlobalContentsInput
+	StarPullGlobalContentsResult = LicenceRuntime.StarPullGlobalContentsResult
+	StarFetchContentInput        = LicenceRuntime.StarFetchContentInput
+	StarContentStat              = LicenceRuntime.StarContentStat
+	StarReportContentStatsInput  = LicenceRuntime.StarReportContentStatsInput
 	StarCreditPurchaseInput      = LicenceRuntime.StarCreditPurchaseInput
 	StarCreditPurchaseResult     = LicenceRuntime.StarCreditPurchaseResult
 	StarGrantOutInput            = LicenceRuntime.StarGrantOutInput

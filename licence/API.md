@@ -20,6 +20,7 @@
    - [projectNo-only 自动授权（AutoStart）](#78-projectno-only-自动授权autostart)
    - [激活码入座与换证（ActivateByCode）](#79-激活码入座与换证activatebycode)
    - [建议反馈（Suggestion）](#710-建议反馈suggestion)
+   - [区块内容互联（StarContent）](#711-区块内容互联starcontent)
 8. [在线更新模块](#8-在线更新模块)
 9. [SaaS 多租户接口](#9-saas-多租户接口)
 10. [管理面客户端 AdminClient](#10-管理面客户端-adminclient)
@@ -823,6 +824,19 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 - **取图例外**：`FetchImage` 为文件传输例外（同主题包下载），仅 HTTP——`GET /api/v1/suggestions/image`
   鉴权后回二进制流，不经 protobuf 包装；本地存储驱动下发的 `url` 是该代理的相对路径，接入方需自行
   拼接 `ServerURL` 前缀或经自身服务端代理展示（云驱动则为预签名绝对 URL，可直接用）。
+
+### 7.11 区块内容互联（`lic.Star` / StarContentService）
+
+同一 licen-hub 项目内的实例通过网关互换公开帖子与公开动态。`StarContentItem` 同时承载卡片、正文与首屏评论快照，`meta/content/commentsPreview` 使用 `json.RawMessage`，媒体仅传源站 CDN URL。
+
+| 方法 | 说明 | 幂等 |
+|---|---|---|
+| `PushContents(ctx, StarPushContentsInput)` | 按实例 + 内容类型整批替换全量候选；空批清空该类型 | 快照幂等 |
+| `PullGlobalContents(ctx, StarPullGlobalContentsInput)` | 按类型、分类、语言与帖子配比拉取全网候选，返回 `nextPullAt` | 只读 |
+| `FetchContent(ctx, StarFetchContentInput)` | 按来源实例 + 类型 + 内容 ID 读取正文与首屏评论 | 只读 |
+| `ReportContentStats(ctx, StarReportContentStatsInput)` | 上报曝光、原文点击、详情、隐藏与举报的小时聚合值 | 同小时整行覆盖 |
+
+内容类型固定为 `StarContentTypeNote` / `StarContentTypeMoment`。实例编号缺省取 `Options.InstanceNo`；正文快照不包含用户行为数据、IP 或轨迹。四个方法均支持 HTTP 与 gRPC，协议矩阵见 `proto/star/v1/protocol-matrix.yaml`。`StarReportOutcomeInput.ContentType` 用于动态仲裁，空值按 `note` 兼容既有调用。
 
 ---
 
