@@ -416,7 +416,10 @@ func (this *Client) updateClockOffset(serverTime int64) {
 	}
 	this.mu.Lock()
 	now := time.Now().UnixMilli()
-	this.clockOffset = serverTime - now
+	// 旧时间戳不得拉低既有校时偏移；否则连续响应或平台时间回拨会让 TrustedNow 出现毫秒级倒退。
+	if serverTime > this.state.LastTrustedTime {
+		this.clockOffset = serverTime - now
+	}
 	trusted := serverTime
 	if now > trusted {
 		trusted = now

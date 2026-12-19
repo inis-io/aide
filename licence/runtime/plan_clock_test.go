@@ -72,6 +72,13 @@ func TestTrustedTimeHighWaterPersists(t *testing.T) {
 	if got := client.TrustedNow(); got < future {
 		t.Fatalf("回拨系统时间绕过了高水位: got=%d want>=%d", got, future)
 	}
+	client.updateClockOffset(future)
+	client.clockOffset += 10
+	beforeRollback := client.TrustedNow()
+	client.updateClockOffset(future - 1000)
+	if got := client.TrustedNow(); got < beforeRollback {
+		t.Fatalf("连续校时不得让可信时间倒退: before=%d after=%d", beforeRollback, got)
+	}
 }
 
 func TestPlanClockCapability(t *testing.T) {
