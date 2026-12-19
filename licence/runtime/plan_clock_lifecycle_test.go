@@ -98,6 +98,17 @@ func (this *planClockLifecyclePlatform) identity(licenseNo string) *planClockLif
 	return this.byLicense[licenseNo]
 }
 
+func (this *planClockLifecyclePlatform) identityForToken(token string) *planClockLifecycleIdentity {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	for licenseNo, identity := range this.byLicense {
+		if token == "token-"+licenseNo {
+			return identity
+		}
+	}
+	return nil
+}
+
 func (this *planClockLifecyclePlatform) setPlan(licenseNo string, kind string, validUntil time.Time) {
 	this.mu.Lock()
 	defer this.mu.Unlock()
@@ -183,6 +194,23 @@ func (this *planClockLifecyclePlatform) handle(writer http.ResponseWriter, reque
 		this.runtime(writer, this.identity(body.LicenseNo))
 	case "/api/v1/licenses/current":
 		this.runtime(writer, this.identity(request.URL.Query().Get("licenseNo")))
+	case "/api/v1/plans/catalog":
+		identity := this.identityForToken(request.Header.Get("X-License-Token"))
+		if identity == nil {
+			writeNotFound(writer)
+			return
+		}
+		writeJson(writer, map[string]any{
+			"code": 0, "msg": "ok", "data": map[string]any{
+				"plans": []any{}, "currentPlan": nil,
+				"lastPlan": map[string]any{
+					"planCode": identity.plan.Code, "planName": identity.plan.Name, "billing": identity.plan.Billing,
+					"kind": identity.plan.Kind, "validFrom": identity.plan.ValidFrom, "validUntil": identity.plan.ValidUntil,
+					"graceDays": identity.plan.GraceDays, "planStatus": LicenceProtocol.JudgePlanStatus(identity.plan, this.now()),
+				},
+				"basePlan": map[string]any{"planCode": identity.basePlan.Code, "planName": identity.basePlan.Name, "entitlements": identity.basePlan.Entitlements},
+			},
+		})
 	default:
 		writeNotFound(writer)
 	}
@@ -263,6 +291,12 @@ func TestPlanClockTwoInstancesLifecycle(t *testing.T) {
 
 	platform.setOffline(false)
 	platform.setServerTime(time.Now())
+	platform.setPlan(firstA.LicenseNo, LicenceProtocol.PlanKindSubscription, time.Now().Add(-time.Hour))
+	catalog, err := offlineA.Client.PlansCatalog(t.Context())
+	if err != nil || catalog.CurrentPlan != nil || catalog.LastPlan == nil || catalog.BasePlan == nil ||
+		catalog.LastPlan.PlanStatus != LicenceProtocol.PlanStatusExpired || catalog.BasePlan.PlanCode != "free" {
+		t.Fatalf("套餐到期后基础 SDK 目录调用异常: lastPlan=%+v basePlan=%+v err=%v", catalog.LastPlan, catalog.BasePlan, err)
+	}
 	platform.setPlan(firstA.LicenseNo, LicenceProtocol.PlanKindSubscription, time.Now().Add(40*24*time.Hour))
 	if err = offlineA.Client.Reactivate(t.Context()); err != nil {
 		t.Fatalf("续费后重新激活失败: %v", err)
