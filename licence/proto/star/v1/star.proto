@@ -61,6 +61,10 @@ service StarContentService {
   rpc FetchContent(StarFetchContentRequest) returns (StarFetchContentResponse);
   // ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
   rpc ReportContentStats(StarReportContentStatsRequest) returns (StarReportContentStatsResponse);
+  // SubmitContentReport - 提交帖子/动态内容级举报；request_id 为举报实例内幂等键。
+  rpc SubmitContentReport(StarSubmitContentReportRequest) returns (StarSubmitContentReportResponse);
+  // PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
+  rpc PullContentReports(StarPullContentReportsRequest) returns (StarPullContentReportsResponse);
 }
 
 // StarBillingService - 清结算：点数发行（舰长批发）+ 投流单 hold/settle/refund + 分账。
@@ -266,6 +270,44 @@ message StarReportContentStatsRequest {
 message StarReportContentStatsResponse {
   StarAck ack = 1;
   int32 accepted = 2;
+}
+
+message StarSubmitContentReportRequest {
+  string origin_instance_id = 1; // 内容来源实例
+  string content_type = 2;       // note / moment
+  string remote_content_id = 3;  // 源站内容标识
+  string reason = 4;             // 举报原因
+  string detail = 5;             // 补充说明（可空）
+  bytes evidence = 6;            // 举报证据 JSON 原文（可空）
+  string request_id = 7;         // 举报实例内幂等键（本地举报号）
+}
+
+message StarSubmitContentReportResponse {
+  StarAck ack = 1;
+  string report_no = 2; // 网关举报单号
+}
+
+message StarContentReport {
+  string report_no = 1;
+  string from_instance_id = 2;    // 举报发起实例
+  string origin_instance_id = 3;  // 内容来源实例
+  string content_type = 4;        // note / moment
+  string remote_content_id = 5;
+  string reason = 6;
+  string detail = 7;
+  bytes evidence = 8;             // 举报证据 JSON 原文
+  string outcome = 9;             // pending / upheld / rejected
+  int64 outcome_at = 10;          // 处置时间（毫秒戳，0 = 未处置）
+  int64 create_at = 11;           // 举报时间（毫秒戳）
+}
+
+message StarPullContentReportsRequest {
+  // 实例身份由签名凭证推导，禁止请求方指定他人实例。
+}
+
+message StarPullContentReportsResponse {
+  StarAck ack = 1;
+  repeated StarContentReport items = 2;
 }
 
 // ============================== 清结算 ==============================

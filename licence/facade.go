@@ -222,6 +222,8 @@ type (
 	StarFetchContentInput        = LicenceRuntime.StarFetchContentInput
 	StarContentStat              = LicenceRuntime.StarContentStat
 	StarReportContentStatsInput  = LicenceRuntime.StarReportContentStatsInput
+	StarSubmitContentReportInput = LicenceRuntime.StarSubmitContentReportInput
+	StarContentReport            = LicenceRuntime.StarContentReport
 	StarCreditPurchaseInput      = LicenceRuntime.StarCreditPurchaseInput
 	StarCreditPurchaseResult     = LicenceRuntime.StarCreditPurchaseResult
 	StarGrantOutInput            = LicenceRuntime.StarGrantOutInput

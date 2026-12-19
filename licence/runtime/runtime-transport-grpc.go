@@ -2850,6 +2850,43 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 		}
 		return starEnvelope(map[string]any{"accepted": response.GetAccepted()})
 
+	case http.MethodPost + " " + "/api/v1/star/contents/report-submit":
+		var input StarSubmitContentReportInput
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &starv1.StarSubmitContentReportRequest{
+			OriginInstanceId: input.OriginInstanceId, ContentType: input.ContentType, RemoteContentId: input.RemoteContentId,
+			Reason: input.Reason, Detail: input.Detail, Evidence: input.Evidence, RequestId: input.RequestId,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_SubmitContentReport_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.SubmitContentReport(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		return starEnvelope(map[string]any{"reportNo": response.GetReportNo()})
+
+	case http.MethodPost + " " + "/api/v1/star/contents/report-pull":
+		request := &starv1.StarPullContentReportsRequest{}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_PullContentReports_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.PullContentReports(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		items := make([]map[string]any, 0, len(response.GetItems()))
+		for _, item := range response.GetItems() {
+			items = append(items, starContentReportMap(item))
+		}
+		return starEnvelope(map[string]any{"items": items})
+
 	case http.MethodPost + " " + "/api/v1/star/billing/purchase":
 		var input starPurchaseBody
 		if err := json.Unmarshal(body, &input); err != nil {

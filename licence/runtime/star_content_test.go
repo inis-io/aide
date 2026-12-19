@@ -138,6 +138,14 @@ func (this *starContentFake) serveHTTP(writer http.ResponseWriter, request *http
 	case "/api/v1/star/contents/report-stats":
 		items, _ := body["items"].([]any)
 		starContentSuccess(writer, map[string]any{"accepted": len(items)})
+	case "/api/v1/star/contents/report-submit":
+		starContentSuccess(writer, map[string]any{"reportNo": "SCR-TEST-0001"})
+	case "/api/v1/star/contents/report-pull":
+		starContentSuccess(writer, map[string]any{"items": []map[string]any{{
+			"reportNo": "SCR-TEST-0001", "fromInstanceId": "INS-STAR-0001", "originInstanceId": "INS-PEER-0001",
+			"contentType": "moment", "remoteContentId": "moment-9", "reason": "spam", "detail": "垃圾广告",
+			"evidence": json.RawMessage(`{"localReportId":7}`), "outcome": "upheld", "outcomeAt": int64(1700000003000), "createAt": int64(1700000000000),
+		}}})
 	default:
 		writer.WriteHeader(http.StatusNotFound)
 	}
@@ -213,6 +221,23 @@ func (this *starContentFakeGRPC) ReportContentStats(ctx context.Context, request
 	}
 	this.fake.record("/api/v1/star/contents/report-stats", map[string]any{"reporterInstanceId": request.GetReporterInstanceId(), "items": items})
 	return &starv1.StarReportContentStatsResponse{Ack: starAckOK(), Accepted: int32(len(items))}, nil
+}
+
+func (this *starContentFakeGRPC) SubmitContentReport(ctx context.Context, request *starv1.StarSubmitContentReportRequest) (*starv1.StarSubmitContentReportResponse, error) {
+	this.fake.record("/api/v1/star/contents/report-submit", map[string]any{
+		"originInstanceId": request.GetOriginInstanceId(), "contentType": request.GetContentType(), "remoteContentId": request.GetRemoteContentId(),
+		"reason": request.GetReason(), "detail": request.GetDetail(), "evidence": json.RawMessage(request.GetEvidence()), "requestId": request.GetRequestId(),
+	})
+	return &starv1.StarSubmitContentReportResponse{Ack: starAckOK(), ReportNo: "SCR-TEST-0001"}, nil
+}
+
+func (this *starContentFakeGRPC) PullContentReports(ctx context.Context, request *starv1.StarPullContentReportsRequest) (*starv1.StarPullContentReportsResponse, error) {
+	this.fake.record("/api/v1/star/contents/report-pull", map[string]any{})
+	return &starv1.StarPullContentReportsResponse{Ack: starAckOK(), Items: []*starv1.StarContentReport{{
+		ReportNo: "SCR-TEST-0001", FromInstanceId: "INS-STAR-0001", OriginInstanceId: "INS-PEER-0001",
+		ContentType: "moment", RemoteContentId: "moment-9", Reason: "spam", Detail: "垃圾广告",
+		Evidence: json.RawMessage(`{"localReportId":7}`), Outcome: "upheld", OutcomeAt: 1700000003000, CreateAt: 1700000000000,
+	}}}, nil
 }
 
 func newStarContentHTTPClient(t *testing.T, fake *starContentFake) *Client {

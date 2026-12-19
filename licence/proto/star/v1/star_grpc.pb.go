@@ -321,10 +321,12 @@ var StarIndexService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	StarContentService_PushContents_FullMethodName       = "/licenhub.star.v1.StarContentService/PushContents"
-	StarContentService_PullGlobalContents_FullMethodName = "/licenhub.star.v1.StarContentService/PullGlobalContents"
-	StarContentService_FetchContent_FullMethodName       = "/licenhub.star.v1.StarContentService/FetchContent"
-	StarContentService_ReportContentStats_FullMethodName = "/licenhub.star.v1.StarContentService/ReportContentStats"
+	StarContentService_PushContents_FullMethodName        = "/licenhub.star.v1.StarContentService/PushContents"
+	StarContentService_PullGlobalContents_FullMethodName  = "/licenhub.star.v1.StarContentService/PullGlobalContents"
+	StarContentService_FetchContent_FullMethodName        = "/licenhub.star.v1.StarContentService/FetchContent"
+	StarContentService_ReportContentStats_FullMethodName  = "/licenhub.star.v1.StarContentService/ReportContentStats"
+	StarContentService_SubmitContentReport_FullMethodName = "/licenhub.star.v1.StarContentService/SubmitContentReport"
+	StarContentService_PullContentReports_FullMethodName  = "/licenhub.star.v1.StarContentService/PullContentReports"
 )
 
 // StarContentServiceClient is the client API for StarContentService service.
@@ -342,6 +344,10 @@ type StarContentServiceClient interface {
 	FetchContent(ctx context.Context, in *StarFetchContentRequest, opts ...grpc.CallOption) (*StarFetchContentResponse, error)
 	// ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
 	ReportContentStats(ctx context.Context, in *StarReportContentStatsRequest, opts ...grpc.CallOption) (*StarReportContentStatsResponse, error)
+	// SubmitContentReport - 提交帖子/动态内容级举报；request_id 为举报实例内幂等键。
+	SubmitContentReport(ctx context.Context, in *StarSubmitContentReportRequest, opts ...grpc.CallOption) (*StarSubmitContentReportResponse, error)
+	// PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
+	PullContentReports(ctx context.Context, in *StarPullContentReportsRequest, opts ...grpc.CallOption) (*StarPullContentReportsResponse, error)
 }
 
 type starContentServiceClient struct {
@@ -392,6 +398,26 @@ func (c *starContentServiceClient) ReportContentStats(ctx context.Context, in *S
 	return out, nil
 }
 
+func (c *starContentServiceClient) SubmitContentReport(ctx context.Context, in *StarSubmitContentReportRequest, opts ...grpc.CallOption) (*StarSubmitContentReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarSubmitContentReportResponse)
+	err := c.cc.Invoke(ctx, StarContentService_SubmitContentReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *starContentServiceClient) PullContentReports(ctx context.Context, in *StarPullContentReportsRequest, opts ...grpc.CallOption) (*StarPullContentReportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StarPullContentReportsResponse)
+	err := c.cc.Invoke(ctx, StarContentService_PullContentReports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StarContentServiceServer is the server API for StarContentService service.
 // All implementations must embed UnimplementedStarContentServiceServer
 // for forward compatibility.
@@ -407,6 +433,10 @@ type StarContentServiceServer interface {
 	FetchContent(context.Context, *StarFetchContentRequest) (*StarFetchContentResponse, error)
 	// ReportContentStats - 按上报实例 + 内容 + 小时幂等覆盖聚合反馈。
 	ReportContentStats(context.Context, *StarReportContentStatsRequest) (*StarReportContentStatsResponse, error)
+	// SubmitContentReport - 提交帖子/动态内容级举报；request_id 为举报实例内幂等键。
+	SubmitContentReport(context.Context, *StarSubmitContentReportRequest) (*StarSubmitContentReportResponse, error)
+	// PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
+	PullContentReports(context.Context, *StarPullContentReportsRequest) (*StarPullContentReportsResponse, error)
 	mustEmbedUnimplementedStarContentServiceServer()
 }
 
@@ -428,6 +458,12 @@ func (UnimplementedStarContentServiceServer) FetchContent(context.Context, *Star
 }
 func (UnimplementedStarContentServiceServer) ReportContentStats(context.Context, *StarReportContentStatsRequest) (*StarReportContentStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReportContentStats not implemented")
+}
+func (UnimplementedStarContentServiceServer) SubmitContentReport(context.Context, *StarSubmitContentReportRequest) (*StarSubmitContentReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SubmitContentReport not implemented")
+}
+func (UnimplementedStarContentServiceServer) PullContentReports(context.Context, *StarPullContentReportsRequest) (*StarPullContentReportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PullContentReports not implemented")
 }
 func (UnimplementedStarContentServiceServer) mustEmbedUnimplementedStarContentServiceServer() {}
 func (UnimplementedStarContentServiceServer) testEmbeddedByValue()                            {}
@@ -522,6 +558,42 @@ func _StarContentService_ReportContentStats_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StarContentService_SubmitContentReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarSubmitContentReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).SubmitContentReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_SubmitContentReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).SubmitContentReport(ctx, req.(*StarSubmitContentReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StarContentService_PullContentReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StarPullContentReportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).PullContentReports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_PullContentReports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).PullContentReports(ctx, req.(*StarPullContentReportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StarContentService_ServiceDesc is the grpc.ServiceDesc for StarContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -544,6 +616,14 @@ var StarContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportContentStats",
 			Handler:    _StarContentService_ReportContentStats_Handler,
+		},
+		{
+			MethodName: "SubmitContentReport",
+			Handler:    _StarContentService_SubmitContentReport_Handler,
+		},
+		{
+			MethodName: "PullContentReports",
+			Handler:    _StarContentService_PullContentReports_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
