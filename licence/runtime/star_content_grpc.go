@@ -39,3 +39,15 @@ func starContentItemMap(item *starv1.StarContentItem) map[string]any {
 	}
 	return row
 }
+
+func starContentReportMap(item *starv1.StarContentReport) map[string]any {
+	row := map[string]any{
+		"reportNo": item.GetReportNo(), "fromInstanceId": item.GetFromInstanceId(), "originInstanceId": item.GetOriginInstanceId(),
+		"contentType": item.GetContentType(), "remoteContentId": item.GetRemoteContentId(), "reason": item.GetReason(),
+		"detail": item.GetDetail(), "outcome": item.GetOutcome(), "outcomeAt": item.GetOutcomeAt(), "createAt": item.GetCreateAt(),
+	}
+	if len(item.GetEvidence()) > 0 {
+		row["evidence"] = json.RawMessage(item.GetEvidence())
+	}
+	return row
+}
