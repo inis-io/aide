@@ -415,6 +415,14 @@ func (this *Client) updateClockOffset(serverTime int64) {
 		return
 	}
 	this.mu.Lock()
-	this.clockOffset = serverTime - time.Now().UnixMilli()
+	now := time.Now().UnixMilli()
+	this.clockOffset = serverTime - now
+	trusted := serverTime
+	if now > trusted {
+		trusted = now
+	}
+	if trusted > this.state.LastTrustedTime {
+		this.state.LastTrustedTime = trusted
+	}
 	this.mu.Unlock()
 }

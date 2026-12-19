@@ -130,6 +130,8 @@ type runtimeState struct {
 	PlatformConfigs map[string]PlatformConfigItem `json:"platformConfigs,omitempty"`
 	// PlatformConfigSyncVersion - 平台配置增量同步水位
 	PlatformConfigSyncVersion int `json:"platformConfigSyncVersion,omitempty"`
+	// LastTrustedTime - 套餐判定使用的可信时间高水位（毫秒）
+	LastTrustedTime int64 `json:"lastTrustedTime,omitempty"`
 }
 
 // Client - 运行面客户端（激活/校验/验签/缓存/降级一体化）
@@ -958,6 +960,9 @@ func (this *Client) restore() error {
 // persist - 持久化当前状态（加密写入；失败不阻断运行，下轮覆盖）
 func (this *Client) persist() {
 
+	if this.store == nil {
+		return
+	}
 	this.mu.RLock()
 	if (len(this.state.Envelope) == 0 || this.envelope.Payload.LicenseId == "") && this.state.Status != LicenceProtocol.StatusSeatReleased {
 		this.mu.RUnlock()

@@ -9,6 +9,9 @@ const (
 	PlanStatusExpiring = "EXPIRING"
 	PlanStatusGrace    = "GRACE"
 	PlanStatusExpired  = "EXPIRED"
+
+	CapabilityPlanClockV1 = "plan-clock-v1"
+	MetadataCapabilities  = "x-licence-capabilities"
 )
 
 // PayloadBasePlan - 项目免费标准版快照（字段顺序即签名内容，只许追加）

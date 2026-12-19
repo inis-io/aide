@@ -99,6 +99,7 @@ func (this *httpRuntimeTransport) RoundTrip(ctx context.Context, method, request
 		return 0, nil, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	if withSign {
 		headers, signErr := this.client.signHeaders(method, requestURI, body)
 		if signErr != nil {
@@ -160,6 +161,7 @@ func (this *httpRuntimeTransport) UploadSuggestionImage(ctx context.Context, met
 		return 0, nil, err
 	}
 	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request.Header.Set(LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	headers, signErr := this.client.signHeaders(http.MethodPost, requestURI, body)
 	if signErr != nil {
 		return 0, nil, signErr
@@ -213,6 +215,7 @@ func (this *httpRuntimeTransport) SubscribeEvents(ctx context.Context, licenseNo
 		return subscribeResult{}, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	headers, signErr := this.client.signHeaders(http.MethodPost, uri, body)
 	if signErr != nil {
 		return subscribeResult{}, signErr
@@ -291,6 +294,7 @@ func (this *httpRuntimeTransport) PullCommands(ctx context.Context, licenseNo st
 		return commandPullResult{}, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	headers, signErr := this.client.signHeaders(http.MethodPost, uri, body)
 	if signErr != nil {
 		return commandPullResult{}, signErr
@@ -347,6 +351,7 @@ func (this *httpRuntimeTransport) ReportCommand(ctx context.Context, licenseNo s
 		return commandReportResult{}, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	headers, signErr := this.client.signHeaders(http.MethodPost, uri, body)
 	if signErr != nil {
 		return commandReportResult{}, signErr
