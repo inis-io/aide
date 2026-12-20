@@ -57,7 +57,6 @@ func TestTrustedTimeHighWaterPersists(t *testing.T) {
 	}
 	future := time.Now().Add(24 * time.Hour).UnixMilli()
 	client.updateClockOffset(future)
-	client.persist()
 	if client.state.LastTrustedTime != future {
 		t.Fatalf("平台可信时间未进入高水位: %d", client.state.LastTrustedTime)
 	}
@@ -111,4 +110,51 @@ func TestPlanClockCatalogDual(t *testing.T) {
 			t.Fatalf("标准版字段不完整: %+v", result.BasePlan)
 		}
 	})
+}
+
+func TestPlanClockLegacyEnvelopeAndTerminalStatus(t *testing.T) {
+	now := time.Now().UTC()
+	client := &Client{
+		state: runtimeState{Status: LicenceProtocol.StatusValid},
+		envelope: LicenceProtocol.Envelope{Payload: LicenceProtocol.Payload{
+			LicenseId: "LIC-OLD", ValidUntil: now.Add(-time.Hour).Format(time.RFC3339),
+			Entitlements: map[string]any{"ai": true},
+			Plan:         &LicenceProtocol.PayloadPlan{Code: "pro", Name: "专业版", Billing: "yearly"},
+			BasePlan:     &LicenceProtocol.PayloadBasePlan{Code: "free", Name: "标准版", Entitlements: map[string]any{"ai": false}},
+		}},
+	}
+	snapshot := client.PlanClock()
+	if snapshot.PlanStatus != LicenceProtocol.PlanStatusExpired || snapshot.Entitlements["ai"] != false {
+		t.Fatalf("旧模型载荷到期后不得继续付费权益: %+v", snapshot)
+	}
+	client.envelope.Payload.ValidUntil = now.Add(40 * 24 * time.Hour).Format(time.RFC3339)
+	client.envelope.Payload.Plan.ValidUntil = client.envelope.Payload.ValidUntil
+	client.state.Status = LicenceProtocol.StatusRevoked
+	snapshot = client.PlanClock()
+	if snapshot.PlanStatus != LicenceProtocol.PlanStatusExpired || snapshot.Entitlements["ai"] != false {
+		t.Fatalf("授权吊销后不得返回付费权益: %+v", snapshot)
+	}
+}
+
+func TestPlanClockRollbackBeforeExpiryFailsClosedAndRecovers(t *testing.T) {
+	now := time.Now()
+	client := &Client{
+		state: runtimeState{Status: LicenceProtocol.StatusValid, LastTrustedTime: now.UnixMilli()},
+		envelope: LicenceProtocol.Envelope{Payload: LicenceProtocol.Payload{
+			LicenseId: "LIC-ROLLBACK", ValidUntil: now.Add(40 * 24 * time.Hour).Format(time.RFC3339),
+			Entitlements: map[string]any{"ai": true},
+			Plan:         &LicenceProtocol.PayloadPlan{Code: "pro", Kind: LicenceProtocol.PlanKindSubscription, ValidUntil: now.Add(40 * 24 * time.Hour).Format(time.RFC3339)},
+			BasePlan:     &LicenceProtocol.PayloadBasePlan{Code: "free", Name: "标准版", Entitlements: map[string]any{"ai": false}},
+		}},
+	}
+	client.clockOffset = -48 * time.Hour.Milliseconds()
+	snapshot := client.PlanClock()
+	if snapshot.PlanStatus != LicenceProtocol.PlanStatusExpired || snapshot.Entitlements["ai"] != false {
+		t.Fatalf("到期前离线回拨必须 fail-closed: %+v", snapshot)
+	}
+	client.updateClockOffset(time.Now().UnixMilli())
+	snapshot = client.PlanClock()
+	if snapshot.PlanStatus != LicenceProtocol.PlanStatusActive || snapshot.Entitlements["ai"] != true {
+		t.Fatalf("平台重新校时后应恢复实际套餐状态: %+v", snapshot)
+	}
 }

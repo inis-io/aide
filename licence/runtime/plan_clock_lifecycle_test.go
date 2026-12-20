@@ -290,7 +290,7 @@ func TestPlanClockTwoInstancesLifecycle(t *testing.T) {
 	}
 
 	platform.setOffline(false)
-	platform.setServerTime(time.Now())
+	platform.setServerTime(time.UnixMilli(highWater))
 	platform.setPlan(firstA.LicenseNo, LicenceProtocol.PlanKindSubscription, time.Now().Add(-time.Hour))
 	catalog, err := offlineA.Client.PlansCatalog(t.Context())
 	if err != nil || catalog.CurrentPlan != nil || catalog.LastPlan == nil || catalog.BasePlan == nil ||
