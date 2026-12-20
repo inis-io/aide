@@ -113,6 +113,7 @@ licence/
   平台登记表）由 `admin/apis_reconcile_test.go` 强制守护，穷尽 94 条路由的 HTTP 假平台与 gRPC bufconn 用例。**
   **区块内容互联 `StarContentService`（PushContents / PullGlobalContents / FetchContent / ReportContentStats / SubmitContentReport / PullContentReports）已双协议落地**：统一 `note`/`moment` 快照，按实例 + 类型整批替换，卡片/正文/首屏评论 JSON 以 bytes 原样透传，聚合反馈按上报实例 + 内容 + 小时覆盖；内容级举报按举报实例内 `requestId` 幂等建单，源站与举报站只拉取本方相关记录及仲裁结果；SDK 内容快照实现在 `runtime/star_content.go`，举报协议在 `runtime/star_content_report.go`，`ReportOutcomeRequest.content_type` 空值按 `note` 兼容。
   HTTP 保持默认值；gRPC 必须通过 `TransportGRPC` 显式选择，且不做跨协议自动回退。
+- **授权与套餐双时钟**（`protocol/plan_clock.go` + `runtime/plan_clock.go`，`licence/v0.9.88` 起）：载荷末尾只追加 `PayloadPlan.Kind/ValidFrom/ValidUntil/GraceDays` 与 `Payload.BasePlan`；所有运行面请求声明 `x-licence-capabilities: plan-clock-v1`，未声明能力的旧客户端由平台渲染旧模型安全信封。`Client.PlanClock()` 分离实例状态与套餐状态并按签名标准版回落，`TrustedNow()` 以加密持久化的 `LastTrustedTime` 高水位防回拨；旧平台时间戳不得拉低既有校时偏移，明显回拨时 fail-closed（v0.9.90 回归）。目录 `currentPlan/lastPlan/basePlan` 在 HTTP/gRPC 同构，套餐到期 `currentPlan=nil`。
 - canonical proto、生成代码和机器可读协议矩阵位于 `proto/licence/v1/`（许可证运行面/管理面）与
   `proto/apis/v1/`（API 商城运行面，生成走 `proto/generate.ps1`，WKT 导入经 `proto/wkt.go` 导出描述符集）；
   服务端共同消费这些契约，禁止在 Licen Hub 仓库复制第二份 proto。

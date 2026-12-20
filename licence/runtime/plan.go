@@ -128,6 +128,21 @@ type PlanCurrentSnapshot struct {
 	Billing string `json:"billing"`
 	// ValidUntil - 套餐有效期截止（RFC3339，与许可证载荷期限字段同格式）
 	ValidUntil string `json:"validUntil"`
+	// Kind - 套餐类型（trial / subscription / buyout）
+	Kind string `json:"kind"`
+	// ValidFrom - 当前连续付费周期起点
+	ValidFrom string `json:"validFrom"`
+	// PlanStatus - 套餐状态（ACTIVE / EXPIRING / GRACE / EXPIRED）
+	PlanStatus string `json:"planStatus"`
+	// GraceDays - 套餐宽限天数
+	GraceDays int `json:"graceDays"`
+}
+
+// PlanBaseSnapshot - 项目免费标准版快照
+type PlanBaseSnapshot struct {
+	PlanCode     string         `json:"planCode"`
+	PlanName     string         `json:"planName"`
+	Entitlements map[string]any `json:"entitlements"`
 }
 
 // PlansCatalogResult - 套餐目录回执（含停售套餐：`SaleStatus=off` 时选项照常下发、仅不可下单；
@@ -135,14 +150,20 @@ type PlanCurrentSnapshot struct {
 type PlansCatalogResult struct {
 	// Plans - 套餐列表（在售 + 停售；已下架不下发；按 sort/grade 服务端排序原样返回）
 	Plans []PlanCatalogItem
-	// CurrentPlan - 当前生效付费套餐快照（无付费套餐时为 nil；服务端返回空对象同样归一为 nil）
+	// CurrentPlan - 当前生效付费套餐快照（无付费套餐或套餐已到期时为 nil；服务端返回空对象同样归一为 nil）
 	CurrentPlan *PlanCurrentSnapshot
+	// LastPlan - 最近一次体验/付费套餐快照（含到期状态）
+	LastPlan *PlanCurrentSnapshot
+	// BasePlan - 项目免费标准版快照
+	BasePlan *PlanBaseSnapshot
 }
 
 // plansCatalogData - 目录响应 data（双协议同形：HTTP 为服务端原文，gRPC 为传输层合成）
 type plansCatalogData struct {
 	Plans       []PlanCatalogItem    `json:"plans"`
 	CurrentPlan *PlanCurrentSnapshot `json:"currentPlan"`
+	LastPlan    *PlanCurrentSnapshot `json:"lastPlan"`
+	BasePlan    *PlanBaseSnapshot    `json:"basePlan"`
 }
 
 // PlansCatalog - 在售套餐目录查询（只读，不带幂等键）。
@@ -167,7 +188,7 @@ func (this *Client) PlansCatalog(ctx context.Context) (PlansCatalogResult, error
 	if payload.CurrentPlan != nil && payload.CurrentPlan.PlanCode == "" {
 		payload.CurrentPlan = nil
 	}
-	return PlansCatalogResult{Plans: payload.Plans, CurrentPlan: payload.CurrentPlan}, nil
+	return PlansCatalogResult{Plans: payload.Plans, CurrentPlan: payload.CurrentPlan, LastPlan: payload.LastPlan, BasePlan: payload.BasePlan}, nil
 }
 
 // PlanOrderCreateInput - 套餐下单入参

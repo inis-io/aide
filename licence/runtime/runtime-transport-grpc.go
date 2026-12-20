@@ -489,6 +489,7 @@ func (this *grpcRuntimeTransport) mapCommandError(err error) error {
 
 func (this *grpcRuntimeTransport) invokeContext(ctx context.Context, fullMethod string, request proto.Message, withSign bool) (context.Context, context.CancelFunc, error) {
 	callCtx, cancel := this.callContext(ctx)
+	callCtx = metadata.AppendToOutgoingContext(callCtx, LicenceProtocol.MetadataCapabilities, LicenceProtocol.CapabilityPlanClockV1)
 	// 调用级幂等键（apis typed 方法经 context 注入）：与签名 metadata 同批挂载，
 	// 不进 gRPC 签名 canonical（04 §2.2；服务端从 metadata x-request-id 读取）
 	if requestID := apisRequestID(ctx); requestID != "" {
@@ -3124,6 +3125,15 @@ func planCatalogItemMap(item *licencev1.PlanCatalogItem) map[string]any {
 	}
 }
 
+// planCurrentSnapshotMap - 套餐快照 proto → HTTP 同形字段。
+func planCurrentSnapshotMap(item *licencev1.PlanCurrentSnapshot) map[string]any {
+	return map[string]any{
+		"planCode": item.GetPlanCode(), "planName": item.GetPlanName(), "billing": item.GetBilling(),
+		"validUntil": item.GetValidUntil(), "kind": item.GetKind(), "validFrom": item.GetValidFrom(),
+		"planStatus": item.GetPlanStatus(), "graceDays": item.GetGraceDays(),
+	}
+}
+
 // planOrderItemMap - 订单 proto → 信封条目（10 字段恒全量输出，与 HTTP 侧订单对象同形）
 func planOrderItemMap(item *licencev1.PlanOrderItem) map[string]any {
 
@@ -3160,10 +3170,17 @@ func (this *grpcRuntimeTransport) roundTripPlan(ctx context.Context, method, pat
 		}
 		data := map[string]any{"plans": plans, "currentPlan": nil}
 		if current := response.GetCurrentPlan(); current != nil {
-			data["currentPlan"] = map[string]any{
-				"planCode": current.GetPlanCode(), "planName": current.GetPlanName(),
-				"billing": current.GetBilling(), "validUntil": current.GetValidUntil(),
+			data["currentPlan"] = planCurrentSnapshotMap(current)
+		}
+		if last := response.GetLastPlan(); last != nil {
+			data["lastPlan"] = planCurrentSnapshotMap(last)
+		}
+		if base := response.GetBasePlan(); base != nil {
+			entitlements := json.RawMessage(base.GetEntitlementsJson())
+			if len(entitlements) == 0 {
+				entitlements = json.RawMessage(`{}`)
 			}
+			data["basePlan"] = map[string]any{"planCode": base.GetPlanCode(), "planName": base.GetPlanName(), "entitlements": entitlements}
 		}
 		return planEnvelope(data)
 

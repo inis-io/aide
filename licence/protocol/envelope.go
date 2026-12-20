@@ -54,6 +54,8 @@ type Payload struct {
 	// Plan - 当前生效付费套餐快照（购买/升级/续费支付成功后由平台追加签发；
 	// nil = 免费授权/无套餐。omitempty 保证存量载荷（无该字段）canonical 字节不变，golden 向量不受追加影响）
 	Plan *PayloadPlan `json:"plan,omitempty"`
+	// BasePlan - 项目免费标准版快照；套餐到期后由新 SDK 切换为该权益。
+	BasePlan *PayloadBasePlan `json:"basePlan,omitempty"`
 }
 
 // PayloadPlan - 载荷套餐快照（字段顺序即签名内容，同样只许追加）
@@ -64,6 +66,14 @@ type PayloadPlan struct {
 	Name string `json:"name"`
 	// Billing - 计费周期（monthly / yearly / buyout）
 	Billing string `json:"billing"`
+	// Kind - 套餐类型（trial / subscription / buyout）
+	Kind string `json:"kind,omitempty"`
+	// ValidFrom - 当前连续付费周期起点
+	ValidFrom string `json:"validFrom,omitempty"`
+	// ValidUntil - 套餐到期时间（空串 = 不限期）
+	ValidUntil string `json:"validUntil,omitempty"`
+	// GraceDays - 套餐到期宽限天数
+	GraceDays int `json:"graceDays,omitempty"`
 }
 
 // normalizePayload - 为历史无席位字段信封补齐 single/1 解释。

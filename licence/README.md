@@ -15,6 +15,7 @@
    - [账号绑定、席位解绑与激活码](#32-账号绑定席位解绑与激活码)
 4. [授权状态与降级策略](#4-授权状态与降级策略)
    - [多机席位（一 Client 一机一席）](#41-多机席位一-client-一机一席)
+   - [授权与套餐双时钟（plan-clock-v1）](#42-授权与套餐双时钟plan-clock-v1)
 5. [在线更新（更新代理/自更新程序用）](#5-在线更新更新代理自更新程序用)
    - [远程指令（平台远程操作实例）](#51-远程指令平台远程操作实例)
 6. [SaaS 多租户（服务商集成）](#6-saas-多租户服务商集成)
@@ -218,7 +219,7 @@ if err != nil {
 | `EXPIRING` | 30 天内到期 | 提醒客户续期 |
 | `GRACE` | 宽限期 | 降级运行（如禁增改保查询），尽快恢复网络/续期 |
 | `CLOCK_TAMPERED` | 疑似回拨系统时间 | 只告警，不停服务 |
-| `EXPIRED` | 到期/凭证失效 | 停止授权功能；SDK 会自动尝试重新激活 |
+| `EXPIRED` | 实例授权到期/凭证失效；旧模型也表示套餐到期 | 停止付费功能；SDK 会自动尝试重新激活。双时钟项目的套餐自然到期不进入此状态，见 §4.2 |
 | `REVOKED` / `SUSPENDED` | 已吊销/暂停 | 立即停止，提示联系平台方 |
 | `SEAT_LIMIT_EXCEEDED` | 多机席位已满（仅激活时返回） | 停止授权功能；SDK **不自动重试**，释放席位或扩容后显式 `Reactivate`，见 §4.1 |
 | `SEAT_RELEASED` | 管理员释放了本机席位 | 停止授权功能；SDK **不自动重激活**（保留本机凭证），确认容量后显式 `Reactivate`/`Reset`，见 §4.1 |
@@ -266,6 +267,24 @@ licence.Options{
 page, _ := adm.Licenses.Seats(ctx, &admin.LicenseSeatFindParams{LicenseId: 9, Status: "occupied"})
 seat, _ := adm.Licenses.SeatTake(ctx, 3)
 _, _ = adm.Licenses.ReleaseSeat(ctx, admin.LicenseSeatReleaseInput{Id: 3, Reason: "临时腾出席位"})
+```
+
+### 4.2 授权与套餐双时钟（plan-clock-v1）
+
+`licence/v0.9.88` 起，SDK 所有运行面请求显式携带 `x-licence-capabilities: plan-clock-v1`。支持该能力的平台把实例授权期限与体验/订阅套餐期限分开发签：实例只受吊销、暂停、席位释放、实例不匹配等授权层原因影响；体验或订阅到期后，实例身份、许可证编号、席位和客户绑定保持有效，实际权益回落签名 `basePlan` 标准版。`v0.9.89` 修复连续校时时旧平台时间戳可能令可信时间毫秒级倒退的问题，并补入双实例全生命周期验收。`v0.9.90` 进一步覆盖旧模型载荷、授权终态与到期前回拨：旧模型顶层过期或授权吊销/暂停时回落标准版；明显回拨时 fail-closed，平台重新校时后恢复；高水位在所有响应路径持久化且存储操作串行，`Close()` 等待在途写入，避免状态文件复活。
+
+- `Payload.ValidUntil` 只表示实例授权期限；`Payload.Plan` 保存最近体验/付费套餐的 `Kind`、`ValidFrom`、`ValidUntil`、`GraceDays`，`Payload.BasePlan` 保存项目标准版权益。
+- `client.PlanClock()` 零网络返回实例状态、套餐状态、最近套餐、标准版和实际生效权益；`PlanStatus` 为 `ACTIVE/EXPIRING/GRACE/EXPIRED`。买断功能权益不受维保到期影响。
+- 套餐自然到期、续费、换档新购、事件订阅及 API 商城基础调用不因实例掉线而中断。只有实例授权进入非放行终态时才按现有 fail-closed 规则处理。
+- 可信时间取平台校时与本地时间的较大值，并把 `LastTrustedTime` 高水位加密持久化；断网重启和系统时间回拨不能恢复已到期付费权益。
+- 未声明能力的旧客户端仍由平台渲染旧模型安全信封：实例期限按旧套餐期限计算，不能借长期实例授权继续使用过期付费权益。
+
+```go
+snapshot := client.PlanClock()
+fmt.Println(snapshot.Status, snapshot.PlanStatus)
+fmt.Println(snapshot.LastPlan, snapshot.BasePlan)
+fmt.Println(snapshot.Entitlements) // 已按可信时间选择付费载荷或标准版
+now := client.TrustedNow()         // 防回拨的可信时间（毫秒）
 ```
 
 ## 5. 在线更新（更新代理/自更新程序用）
@@ -608,7 +627,8 @@ SDK 按职责拆为「根包 + 子包」，客户项目接入仍只需 import �
 | `Nonce` | `string` | 防重放随机值 |
 | `BindingPolicy` | `string` | 绑定策略：`single`（单机）/ `seats`（多机席位），历史无该字段的信封按 `single` 缺省解释 |
 | `SeatLimit` | `int` | 席位上限（`single` 固定为 1，`seats` 至少为 2） |
-| `Plan` | `*PayloadPlan` | 当前生效付费套餐快照（`plan,omitempty`：`{code, name, billing}`；`nil` = 免费授权/无套餐，不进 canonical，存量签名不受影响） |
+| `Plan` | `*PayloadPlan` | 最近体验/付费套餐快照（`plan,omitempty`：`{code, name, billing, kind, validFrom, validUntil, graceDays}`；`nil` = 从未有付费套餐；存量签名不受影响） |
+| `BasePlan` | `*PayloadBasePlan` | 项目免费标准版快照（`basePlan,omitempty`：`{code, name, entitlements}`；套餐到期时由 SDK 选择其权益；旧载荷缺省返回 nil 由宿主兜底） |
 
 #### `Envelope` - 签名信封
 
@@ -1140,9 +1160,9 @@ fmt.Println(rows.Count, len(rows.Records))
   取消返回 `INVALID_STATE`）；传输/网络错误原样返回，不伪装业务码。
 - **支付生效链路**：收银台支付成功 → 平台回调 `license.plan.changed`（`data` 含
   `{planCode, planName, billing, validUntil}`，常量 `callback.EventLicensePlanChanged`）→ 客户端
-  调 `lic.Current(ctx)` 拉取重签信封，载荷 `plan` 字段（`PayloadPlan{Code, Name, Billing}`，
-  `json:"plan,omitempty"`）即新套餐快照；`nil` = 免费授权/无套餐，存量无该字段的信封 canonical
-  字节不变，历史签名不受影响。
+  调 `lic.Current(ctx)` 拉取重签信封。`plan-clock-v1` 载荷 `plan` 保存最近套餐及独立期限，
+  `basePlan` 保存免费标准版；目录同时返回 `currentPlan`（套餐到期为 `nil`）、`lastPlan`
+  （含 `kind/validFrom/validUntil/graceDays/planStatus`）与 `basePlan`，见 §4.2。
 - **契约出处**：`proto/licence/v1/runtime.proto` 的 `PlanRuntimeService` + 同目录
   `protocol-matrix.yaml` 套餐运行面五行（domain `license_plan`，create/cancel 为 write）。
 

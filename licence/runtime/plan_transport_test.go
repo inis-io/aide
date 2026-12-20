@@ -106,6 +106,8 @@ type planFake struct {
 	bodies map[string]map[string]any
 	// delay - 响应前人为延迟（超时用例专用，HTTP handler 与 gRPC 方法共用）
 	delay time.Duration
+	// capability - 最近一次请求声明的客户端能力
+	capability string
 }
 
 // planFakeRequest - 单向请求留痕
@@ -118,6 +120,18 @@ type planFakeRequest struct {
 // newPlanFake - 新建假平台模型
 func newPlanFake(t *testing.T) *planFake {
 	return &planFake{t: t, bodies: map[string]map[string]any{}}
+}
+
+func (this *planFake) setCapability(value string) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.capability = value
+}
+
+func (this *planFake) capabilityValue() string {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	return this.capability
 }
 
 // setClientPublicKey - 注入 SDK 客户端验签公钥
@@ -232,6 +246,7 @@ func (this *planFake) checkRequestIdMatch(requestId, expected, label string) {
 // serveHTTP - 假平台 HTTP 适配：签名复核 → 幂等键防呆 → 失败态/成功态信封（{code,msg,data,detail}）
 func (this *planFake) serveHTTP(writer http.ResponseWriter, request *http.Request) {
 	body, _ := io.ReadAll(request.Body)
+	this.setCapability(request.Header.Get("X-Licence-Capabilities"))
 	if !this.verifyHTTP(request, body) {
 		return
 	}
@@ -250,6 +265,11 @@ func (this *planFake) serveHTTP(writer http.ResponseWriter, request *http.Reques
 			return
 		}
 		data := map[string]any{"plans": planCannedCatalogPlans()}
+		data["lastPlan"] = map[string]any{
+			"planCode": "ultimate", "planName": "旗舰版", "billing": "monthly", "kind": "trial",
+			"validFrom": "2026-01-01T00:00:00Z", "validUntil": "2026-12-01T00:00:00Z", "graceDays": 0, "planStatus": "EXPIRED",
+		}
+		data["basePlan"] = map[string]any{"planCode": "free", "planName": "免费版", "entitlements": map[string]any{"ai.chat": false, "max_users": 10}}
 		if !this.snapshotOmitCurrentPlan() {
 			data["currentPlan"] = map[string]any{
 				"planCode": "pro", "planName": "专业版", "billing": "yearly", "validUntil": planCannedValidUntil,
@@ -356,6 +376,7 @@ type planFakeGRPCServer struct {
 func (this *planFakeGRPCServer) check(ctx context.Context, fullMethod string, request proto.Message) string {
 	this.t.Helper()
 	md, _ := metadata.FromIncomingContext(ctx)
+	this.fake.setCapability(metadataFirst(md, "x-licence-capabilities"))
 	for _, key := range []string{
 		LicenceProtocol.MetadataToken, LicenceProtocol.MetadataTimestamp, LicenceProtocol.MetadataNonce,
 		LicenceProtocol.MetadataSignature, LicenceProtocol.MetadataSignVersion,
@@ -422,6 +443,11 @@ func (this *planFakeGRPCServer) PlanCatalog(ctx context.Context, request *licenc
 	freeEntitlements, _ := json.Marshal(map[string]any{"ai.chat": false, "max_users": 10})
 	proEntitlements, _ := json.Marshal(map[string]any{"ai.chat": true, "max_users": 100})
 	response := &licencev1.PlanCatalogResponse{
+		LastPlan: &licencev1.PlanCurrentSnapshot{
+			PlanCode: "ultimate", PlanName: "旗舰版", Billing: "monthly", Kind: "trial",
+			ValidFrom: "2026-01-01T00:00:00Z", ValidUntil: "2026-12-01T00:00:00Z", PlanStatus: "EXPIRED",
+		},
+		BasePlan: &licencev1.PlanBaseSnapshot{PlanCode: "free", PlanName: "免费版", EntitlementsJson: freeEntitlements},
 		Plans: []*licencev1.PlanCatalogItem{
 			{
 				PlanCode: "free", PlanName: "免费版", Grade: 0, Badge: "", Summary: "入门首选",

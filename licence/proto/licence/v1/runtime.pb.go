@@ -4058,6 +4058,10 @@ type PlanCurrentSnapshot struct {
 	PlanName      string                 `protobuf:"bytes,2,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
 	Billing       string                 `protobuf:"bytes,3,opt,name=billing,proto3" json:"billing,omitempty"`
 	ValidUntil    string                 `protobuf:"bytes,4,opt,name=valid_until,json=validUntil,proto3" json:"valid_until,omitempty"` // RFC3339，与许可证载荷期限字段同格式
+	Kind          string                 `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`                               // 套餐类型：trial / subscription / buyout
+	ValidFrom     string                 `protobuf:"bytes,6,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`    // 当前连续付费周期起点
+	PlanStatus    string                 `protobuf:"bytes,7,opt,name=plan_status,json=planStatus,proto3" json:"plan_status,omitempty"` // 套餐状态：ACTIVE / EXPIRING / GRACE / EXPIRED
+	GraceDays     int32                  `protobuf:"varint,8,opt,name=grace_days,json=graceDays,proto3" json:"grace_days,omitempty"`   // 套餐宽限天数
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4120,18 +4124,109 @@ func (x *PlanCurrentSnapshot) GetValidUntil() string {
 	return ""
 }
 
+func (x *PlanCurrentSnapshot) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *PlanCurrentSnapshot) GetValidFrom() string {
+	if x != nil {
+		return x.ValidFrom
+	}
+	return ""
+}
+
+func (x *PlanCurrentSnapshot) GetPlanStatus() string {
+	if x != nil {
+		return x.PlanStatus
+	}
+	return ""
+}
+
+func (x *PlanCurrentSnapshot) GetGraceDays() int32 {
+	if x != nil {
+		return x.GraceDays
+	}
+	return 0
+}
+
+// PlanBaseSnapshot - 项目免费标准版快照
+type PlanBaseSnapshot struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	PlanCode         string                 `protobuf:"bytes,1,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
+	PlanName         string                 `protobuf:"bytes,2,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
+	EntitlementsJson []byte                 `protobuf:"bytes,3,opt,name=entitlements_json,json=entitlementsJson,proto3" json:"entitlements_json,omitempty"` // 标准版权益表 JSON 原文
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PlanBaseSnapshot) Reset() {
+	*x = PlanBaseSnapshot{}
+	mi := &file_licence_v1_runtime_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanBaseSnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanBaseSnapshot) ProtoMessage() {}
+
+func (x *PlanBaseSnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_licence_v1_runtime_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanBaseSnapshot.ProtoReflect.Descriptor instead.
+func (*PlanBaseSnapshot) Descriptor() ([]byte, []int) {
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *PlanBaseSnapshot) GetPlanCode() string {
+	if x != nil {
+		return x.PlanCode
+	}
+	return ""
+}
+
+func (x *PlanBaseSnapshot) GetPlanName() string {
+	if x != nil {
+		return x.PlanName
+	}
+	return ""
+}
+
+func (x *PlanBaseSnapshot) GetEntitlementsJson() []byte {
+	if x != nil {
+		return x.EntitlementsJson
+	}
+	return nil
+}
+
 // PlanCatalogResponse - 在售套餐目录响应
 type PlanCatalogResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plans         []*PlanCatalogItem     `protobuf:"bytes,1,rep,name=plans,proto3" json:"plans,omitempty"`
-	CurrentPlan   *PlanCurrentSnapshot   `protobuf:"bytes,2,opt,name=current_plan,json=currentPlan,proto3" json:"current_plan,omitempty"` // 无付费套餐时为 null
+	CurrentPlan   *PlanCurrentSnapshot   `protobuf:"bytes,2,opt,name=current_plan,json=currentPlan,proto3" json:"current_plan,omitempty"` // 无付费套餐或套餐已到期时为 null
+	LastPlan      *PlanCurrentSnapshot   `protobuf:"bytes,3,opt,name=last_plan,json=lastPlan,proto3" json:"last_plan,omitempty"`          // 最近体验/付费套餐快照
+	BasePlan      *PlanBaseSnapshot      `protobuf:"bytes,4,opt,name=base_plan,json=basePlan,proto3" json:"base_plan,omitempty"`          // 项目免费标准版
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PlanCatalogResponse) Reset() {
 	*x = PlanCatalogResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[57]
+	mi := &file_licence_v1_runtime_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4143,7 +4238,7 @@ func (x *PlanCatalogResponse) String() string {
 func (*PlanCatalogResponse) ProtoMessage() {}
 
 func (x *PlanCatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[57]
+	mi := &file_licence_v1_runtime_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4156,7 +4251,7 @@ func (x *PlanCatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanCatalogResponse.ProtoReflect.Descriptor instead.
 func (*PlanCatalogResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{57}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *PlanCatalogResponse) GetPlans() []*PlanCatalogItem {
@@ -4169,6 +4264,20 @@ func (x *PlanCatalogResponse) GetPlans() []*PlanCatalogItem {
 func (x *PlanCatalogResponse) GetCurrentPlan() *PlanCurrentSnapshot {
 	if x != nil {
 		return x.CurrentPlan
+	}
+	return nil
+}
+
+func (x *PlanCatalogResponse) GetLastPlan() *PlanCurrentSnapshot {
+	if x != nil {
+		return x.LastPlan
+	}
+	return nil
+}
+
+func (x *PlanCatalogResponse) GetBasePlan() *PlanBaseSnapshot {
+	if x != nil {
+		return x.BasePlan
 	}
 	return nil
 }
@@ -4187,7 +4296,7 @@ type PlanOrderCreateRequest struct {
 
 func (x *PlanOrderCreateRequest) Reset() {
 	*x = PlanOrderCreateRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[58]
+	mi := &file_licence_v1_runtime_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4199,7 +4308,7 @@ func (x *PlanOrderCreateRequest) String() string {
 func (*PlanOrderCreateRequest) ProtoMessage() {}
 
 func (x *PlanOrderCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[58]
+	mi := &file_licence_v1_runtime_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4212,7 +4321,7 @@ func (x *PlanOrderCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderCreateRequest.ProtoReflect.Descriptor instead.
 func (*PlanOrderCreateRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{58}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *PlanOrderCreateRequest) GetPlanCode() string {
@@ -4268,7 +4377,7 @@ type PlanOrderCreateResponse struct {
 
 func (x *PlanOrderCreateResponse) Reset() {
 	*x = PlanOrderCreateResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[59]
+	mi := &file_licence_v1_runtime_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4280,7 +4389,7 @@ func (x *PlanOrderCreateResponse) String() string {
 func (*PlanOrderCreateResponse) ProtoMessage() {}
 
 func (x *PlanOrderCreateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[59]
+	mi := &file_licence_v1_runtime_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4293,7 +4402,7 @@ func (x *PlanOrderCreateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderCreateResponse.ProtoReflect.Descriptor instead.
 func (*PlanOrderCreateResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{59}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *PlanOrderCreateResponse) GetOrderNo() string {
@@ -4369,7 +4478,7 @@ type PlanOrderQueryRequest struct {
 
 func (x *PlanOrderQueryRequest) Reset() {
 	*x = PlanOrderQueryRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[60]
+	mi := &file_licence_v1_runtime_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4381,7 +4490,7 @@ func (x *PlanOrderQueryRequest) String() string {
 func (*PlanOrderQueryRequest) ProtoMessage() {}
 
 func (x *PlanOrderQueryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[60]
+	mi := &file_licence_v1_runtime_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4394,7 +4503,7 @@ func (x *PlanOrderQueryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderQueryRequest.ProtoReflect.Descriptor instead.
 func (*PlanOrderQueryRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{60}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *PlanOrderQueryRequest) GetOrderNo() string {
@@ -4414,7 +4523,7 @@ type PlanOrderCancelRequest struct {
 
 func (x *PlanOrderCancelRequest) Reset() {
 	*x = PlanOrderCancelRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[61]
+	mi := &file_licence_v1_runtime_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4426,7 +4535,7 @@ func (x *PlanOrderCancelRequest) String() string {
 func (*PlanOrderCancelRequest) ProtoMessage() {}
 
 func (x *PlanOrderCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[61]
+	mi := &file_licence_v1_runtime_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4439,7 +4548,7 @@ func (x *PlanOrderCancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderCancelRequest.ProtoReflect.Descriptor instead.
 func (*PlanOrderCancelRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{61}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *PlanOrderCancelRequest) GetOrderNo() string {
@@ -4472,7 +4581,7 @@ type PlanOrderItem struct {
 
 func (x *PlanOrderItem) Reset() {
 	*x = PlanOrderItem{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[62]
+	mi := &file_licence_v1_runtime_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4484,7 +4593,7 @@ func (x *PlanOrderItem) String() string {
 func (*PlanOrderItem) ProtoMessage() {}
 
 func (x *PlanOrderItem) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[62]
+	mi := &file_licence_v1_runtime_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4497,7 +4606,7 @@ func (x *PlanOrderItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderItem.ProtoReflect.Descriptor instead.
 func (*PlanOrderItem) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{62}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *PlanOrderItem) GetOrderNo() string {
@@ -4608,7 +4717,7 @@ type PlanOrderResponse struct {
 
 func (x *PlanOrderResponse) Reset() {
 	*x = PlanOrderResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[63]
+	mi := &file_licence_v1_runtime_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4620,7 +4729,7 @@ func (x *PlanOrderResponse) String() string {
 func (*PlanOrderResponse) ProtoMessage() {}
 
 func (x *PlanOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[63]
+	mi := &file_licence_v1_runtime_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4633,7 +4742,7 @@ func (x *PlanOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderResponse.ProtoReflect.Descriptor instead.
 func (*PlanOrderResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{63}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *PlanOrderResponse) GetOrder() *PlanOrderItem {
@@ -4654,7 +4763,7 @@ type PlanOrderRowsRequest struct {
 
 func (x *PlanOrderRowsRequest) Reset() {
 	*x = PlanOrderRowsRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[64]
+	mi := &file_licence_v1_runtime_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4666,7 +4775,7 @@ func (x *PlanOrderRowsRequest) String() string {
 func (*PlanOrderRowsRequest) ProtoMessage() {}
 
 func (x *PlanOrderRowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[64]
+	mi := &file_licence_v1_runtime_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4679,7 +4788,7 @@ func (x *PlanOrderRowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderRowsRequest.ProtoReflect.Descriptor instead.
 func (*PlanOrderRowsRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{64}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *PlanOrderRowsRequest) GetPage() int32 {
@@ -4708,7 +4817,7 @@ type PlanOrderRowsResponse struct {
 
 func (x *PlanOrderRowsResponse) Reset() {
 	*x = PlanOrderRowsResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[65]
+	mi := &file_licence_v1_runtime_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4720,7 +4829,7 @@ func (x *PlanOrderRowsResponse) String() string {
 func (*PlanOrderRowsResponse) ProtoMessage() {}
 
 func (x *PlanOrderRowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[65]
+	mi := &file_licence_v1_runtime_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4733,7 +4842,7 @@ func (x *PlanOrderRowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanOrderRowsResponse.ProtoReflect.Descriptor instead.
 func (*PlanOrderRowsResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{65}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *PlanOrderRowsResponse) GetRecords() []*PlanOrderItem {
@@ -4775,7 +4884,7 @@ type CommandPullRequest struct {
 
 func (x *CommandPullRequest) Reset() {
 	*x = CommandPullRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[66]
+	mi := &file_licence_v1_runtime_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4787,7 +4896,7 @@ func (x *CommandPullRequest) String() string {
 func (*CommandPullRequest) ProtoMessage() {}
 
 func (x *CommandPullRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[66]
+	mi := &file_licence_v1_runtime_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4800,7 +4909,7 @@ func (x *CommandPullRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandPullRequest.ProtoReflect.Descriptor instead.
 func (*CommandPullRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{66}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *CommandPullRequest) GetLicenseNo() string {
@@ -4851,7 +4960,7 @@ type CommandTask struct {
 
 func (x *CommandTask) Reset() {
 	*x = CommandTask{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[67]
+	mi := &file_licence_v1_runtime_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4863,7 +4972,7 @@ func (x *CommandTask) String() string {
 func (*CommandTask) ProtoMessage() {}
 
 func (x *CommandTask) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[67]
+	mi := &file_licence_v1_runtime_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4876,7 +4985,7 @@ func (x *CommandTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandTask.ProtoReflect.Descriptor instead.
 func (*CommandTask) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{67}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *CommandTask) GetCommandNo() string {
@@ -4920,7 +5029,7 @@ type CommandPullResponse struct {
 
 func (x *CommandPullResponse) Reset() {
 	*x = CommandPullResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[68]
+	mi := &file_licence_v1_runtime_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4932,7 +5041,7 @@ func (x *CommandPullResponse) String() string {
 func (*CommandPullResponse) ProtoMessage() {}
 
 func (x *CommandPullResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[68]
+	mi := &file_licence_v1_runtime_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4945,7 +5054,7 @@ func (x *CommandPullResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandPullResponse.ProtoReflect.Descriptor instead.
 func (*CommandPullResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{68}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *CommandPullResponse) GetStatus() string {
@@ -4990,7 +5099,7 @@ type CommandReportRequest struct {
 
 func (x *CommandReportRequest) Reset() {
 	*x = CommandReportRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[69]
+	mi := &file_licence_v1_runtime_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5002,7 +5111,7 @@ func (x *CommandReportRequest) String() string {
 func (*CommandReportRequest) ProtoMessage() {}
 
 func (x *CommandReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[69]
+	mi := &file_licence_v1_runtime_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5015,7 +5124,7 @@ func (x *CommandReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandReportRequest.ProtoReflect.Descriptor instead.
 func (*CommandReportRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{69}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *CommandReportRequest) GetLicenseNo() string {
@@ -5065,7 +5174,7 @@ type CommandReportResponse struct {
 
 func (x *CommandReportResponse) Reset() {
 	*x = CommandReportResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[70]
+	mi := &file_licence_v1_runtime_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5077,7 +5186,7 @@ func (x *CommandReportResponse) String() string {
 func (*CommandReportResponse) ProtoMessage() {}
 
 func (x *CommandReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[70]
+	mi := &file_licence_v1_runtime_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5090,7 +5199,7 @@ func (x *CommandReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandReportResponse.ProtoReflect.Descriptor instead.
 func (*CommandReportResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{70}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *CommandReportResponse) GetStatus() string {
@@ -5127,7 +5236,7 @@ type ThemeCatalogRequest struct {
 
 func (x *ThemeCatalogRequest) Reset() {
 	*x = ThemeCatalogRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[71]
+	mi := &file_licence_v1_runtime_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5139,7 +5248,7 @@ func (x *ThemeCatalogRequest) String() string {
 func (*ThemeCatalogRequest) ProtoMessage() {}
 
 func (x *ThemeCatalogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[71]
+	mi := &file_licence_v1_runtime_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5152,7 +5261,7 @@ func (x *ThemeCatalogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeCatalogRequest.ProtoReflect.Descriptor instead.
 func (*ThemeCatalogRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{71}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ThemeCatalogRequest) GetPage() int32 {
@@ -5205,7 +5314,7 @@ type ThemeCatalogItem struct {
 
 func (x *ThemeCatalogItem) Reset() {
 	*x = ThemeCatalogItem{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[72]
+	mi := &file_licence_v1_runtime_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5217,7 +5326,7 @@ func (x *ThemeCatalogItem) String() string {
 func (*ThemeCatalogItem) ProtoMessage() {}
 
 func (x *ThemeCatalogItem) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[72]
+	mi := &file_licence_v1_runtime_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5230,7 +5339,7 @@ func (x *ThemeCatalogItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeCatalogItem.ProtoReflect.Descriptor instead.
 func (*ThemeCatalogItem) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{72}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ThemeCatalogItem) GetThemeNo() string {
@@ -5336,7 +5445,7 @@ type ThemeCatalogResponse struct {
 
 func (x *ThemeCatalogResponse) Reset() {
 	*x = ThemeCatalogResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[73]
+	mi := &file_licence_v1_runtime_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5348,7 +5457,7 @@ func (x *ThemeCatalogResponse) String() string {
 func (*ThemeCatalogResponse) ProtoMessage() {}
 
 func (x *ThemeCatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[73]
+	mi := &file_licence_v1_runtime_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5361,7 +5470,7 @@ func (x *ThemeCatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeCatalogResponse.ProtoReflect.Descriptor instead.
 func (*ThemeCatalogResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{73}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ThemeCatalogResponse) GetItems() []*ThemeCatalogItem {
@@ -5395,7 +5504,7 @@ type ThemeTakeRequest struct {
 
 func (x *ThemeTakeRequest) Reset() {
 	*x = ThemeTakeRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[74]
+	mi := &file_licence_v1_runtime_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5407,7 +5516,7 @@ func (x *ThemeTakeRequest) String() string {
 func (*ThemeTakeRequest) ProtoMessage() {}
 
 func (x *ThemeTakeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[74]
+	mi := &file_licence_v1_runtime_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5420,7 +5529,7 @@ func (x *ThemeTakeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeTakeRequest.ProtoReflect.Descriptor instead.
 func (*ThemeTakeRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{74}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ThemeTakeRequest) GetCode() string {
@@ -5443,7 +5552,7 @@ type ThemeTakeVersion struct {
 
 func (x *ThemeTakeVersion) Reset() {
 	*x = ThemeTakeVersion{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[75]
+	mi := &file_licence_v1_runtime_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5455,7 +5564,7 @@ func (x *ThemeTakeVersion) String() string {
 func (*ThemeTakeVersion) ProtoMessage() {}
 
 func (x *ThemeTakeVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[75]
+	mi := &file_licence_v1_runtime_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5468,7 +5577,7 @@ func (x *ThemeTakeVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeTakeVersion.ProtoReflect.Descriptor instead.
 func (*ThemeTakeVersion) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{75}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ThemeTakeVersion) GetVersion() string {
@@ -5522,7 +5631,7 @@ type ThemeTakeResponse struct {
 
 func (x *ThemeTakeResponse) Reset() {
 	*x = ThemeTakeResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[76]
+	mi := &file_licence_v1_runtime_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5534,7 +5643,7 @@ func (x *ThemeTakeResponse) String() string {
 func (*ThemeTakeResponse) ProtoMessage() {}
 
 func (x *ThemeTakeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[76]
+	mi := &file_licence_v1_runtime_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5547,7 +5656,7 @@ func (x *ThemeTakeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeTakeResponse.ProtoReflect.Descriptor instead.
 func (*ThemeTakeResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{76}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ThemeTakeResponse) GetThemeNo() string {
@@ -5660,7 +5769,7 @@ type ThemeInstalled struct {
 
 func (x *ThemeInstalled) Reset() {
 	*x = ThemeInstalled{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[77]
+	mi := &file_licence_v1_runtime_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5672,7 +5781,7 @@ func (x *ThemeInstalled) String() string {
 func (*ThemeInstalled) ProtoMessage() {}
 
 func (x *ThemeInstalled) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[77]
+	mi := &file_licence_v1_runtime_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5685,7 +5794,7 @@ func (x *ThemeInstalled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeInstalled.ProtoReflect.Descriptor instead.
 func (*ThemeInstalled) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{77}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ThemeInstalled) GetCode() string {
@@ -5720,7 +5829,7 @@ type ThemeSyncRequest struct {
 
 func (x *ThemeSyncRequest) Reset() {
 	*x = ThemeSyncRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[78]
+	mi := &file_licence_v1_runtime_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5732,7 +5841,7 @@ func (x *ThemeSyncRequest) String() string {
 func (*ThemeSyncRequest) ProtoMessage() {}
 
 func (x *ThemeSyncRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[78]
+	mi := &file_licence_v1_runtime_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5745,7 +5854,7 @@ func (x *ThemeSyncRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeSyncRequest.ProtoReflect.Descriptor instead.
 func (*ThemeSyncRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{78}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ThemeSyncRequest) GetHostVersion() string {
@@ -5774,7 +5883,7 @@ type ThemeGrant struct {
 
 func (x *ThemeGrant) Reset() {
 	*x = ThemeGrant{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[79]
+	mi := &file_licence_v1_runtime_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5786,7 +5895,7 @@ func (x *ThemeGrant) String() string {
 func (*ThemeGrant) ProtoMessage() {}
 
 func (x *ThemeGrant) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[79]
+	mi := &file_licence_v1_runtime_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5799,7 +5908,7 @@ func (x *ThemeGrant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeGrant.ProtoReflect.Descriptor instead.
 func (*ThemeGrant) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{79}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ThemeGrant) GetMode() string {
@@ -5838,7 +5947,7 @@ type ThemeSyncItem struct {
 
 func (x *ThemeSyncItem) Reset() {
 	*x = ThemeSyncItem{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[80]
+	mi := &file_licence_v1_runtime_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5850,7 +5959,7 @@ func (x *ThemeSyncItem) String() string {
 func (*ThemeSyncItem) ProtoMessage() {}
 
 func (x *ThemeSyncItem) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[80]
+	mi := &file_licence_v1_runtime_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5863,7 +5972,7 @@ func (x *ThemeSyncItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeSyncItem.ProtoReflect.Descriptor instead.
 func (*ThemeSyncItem) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{80}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ThemeSyncItem) GetCode() string {
@@ -5919,7 +6028,7 @@ type ThemeSyncResponse struct {
 
 func (x *ThemeSyncResponse) Reset() {
 	*x = ThemeSyncResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[81]
+	mi := &file_licence_v1_runtime_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5931,7 +6040,7 @@ func (x *ThemeSyncResponse) String() string {
 func (*ThemeSyncResponse) ProtoMessage() {}
 
 func (x *ThemeSyncResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[81]
+	mi := &file_licence_v1_runtime_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5944,7 +6053,7 @@ func (x *ThemeSyncResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeSyncResponse.ProtoReflect.Descriptor instead.
 func (*ThemeSyncResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{81}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *ThemeSyncResponse) GetThemes() []*ThemeSyncItem {
@@ -5972,7 +6081,7 @@ type ThemeAcquireRequest struct {
 
 func (x *ThemeAcquireRequest) Reset() {
 	*x = ThemeAcquireRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[82]
+	mi := &file_licence_v1_runtime_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5984,7 +6093,7 @@ func (x *ThemeAcquireRequest) String() string {
 func (*ThemeAcquireRequest) ProtoMessage() {}
 
 func (x *ThemeAcquireRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[82]
+	mi := &file_licence_v1_runtime_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5997,7 +6106,7 @@ func (x *ThemeAcquireRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeAcquireRequest.ProtoReflect.Descriptor instead.
 func (*ThemeAcquireRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{82}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *ThemeAcquireRequest) GetCode() string {
@@ -6024,7 +6133,7 @@ type ThemeAcquireResponse struct {
 
 func (x *ThemeAcquireResponse) Reset() {
 	*x = ThemeAcquireResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[83]
+	mi := &file_licence_v1_runtime_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6036,7 +6145,7 @@ func (x *ThemeAcquireResponse) String() string {
 func (*ThemeAcquireResponse) ProtoMessage() {}
 
 func (x *ThemeAcquireResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[83]
+	mi := &file_licence_v1_runtime_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6049,7 +6158,7 @@ func (x *ThemeAcquireResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeAcquireResponse.ProtoReflect.Descriptor instead.
 func (*ThemeAcquireResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{83}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ThemeAcquireResponse) GetTicketJson() []byte {
@@ -6076,7 +6185,7 @@ type ThemeReportRequest struct {
 
 func (x *ThemeReportRequest) Reset() {
 	*x = ThemeReportRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[84]
+	mi := &file_licence_v1_runtime_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6088,7 +6197,7 @@ func (x *ThemeReportRequest) String() string {
 func (*ThemeReportRequest) ProtoMessage() {}
 
 func (x *ThemeReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[84]
+	mi := &file_licence_v1_runtime_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6101,7 +6210,7 @@ func (x *ThemeReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeReportRequest.ProtoReflect.Descriptor instead.
 func (*ThemeReportRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{84}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ThemeReportRequest) GetCode() string {
@@ -6170,7 +6279,7 @@ type ThemeReportResponse struct {
 
 func (x *ThemeReportResponse) Reset() {
 	*x = ThemeReportResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[85]
+	mi := &file_licence_v1_runtime_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6182,7 +6291,7 @@ func (x *ThemeReportResponse) String() string {
 func (*ThemeReportResponse) ProtoMessage() {}
 
 func (x *ThemeReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[85]
+	mi := &file_licence_v1_runtime_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6195,7 +6304,7 @@ func (x *ThemeReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeReportResponse.ProtoReflect.Descriptor instead.
 func (*ThemeReportResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{85}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ThemeReportResponse) GetOk() bool {
@@ -6217,7 +6326,7 @@ type ThemeAppendLogsRequest struct {
 
 func (x *ThemeAppendLogsRequest) Reset() {
 	*x = ThemeAppendLogsRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[86]
+	mi := &file_licence_v1_runtime_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6229,7 +6338,7 @@ func (x *ThemeAppendLogsRequest) String() string {
 func (*ThemeAppendLogsRequest) ProtoMessage() {}
 
 func (x *ThemeAppendLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[86]
+	mi := &file_licence_v1_runtime_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6242,7 +6351,7 @@ func (x *ThemeAppendLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeAppendLogsRequest.ProtoReflect.Descriptor instead.
 func (*ThemeAppendLogsRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{86}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ThemeAppendLogsRequest) GetCode() string {
@@ -6276,7 +6385,7 @@ type ThemeAppendLogsResponse struct {
 
 func (x *ThemeAppendLogsResponse) Reset() {
 	*x = ThemeAppendLogsResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[87]
+	mi := &file_licence_v1_runtime_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6288,7 +6397,7 @@ func (x *ThemeAppendLogsResponse) String() string {
 func (*ThemeAppendLogsResponse) ProtoMessage() {}
 
 func (x *ThemeAppendLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[87]
+	mi := &file_licence_v1_runtime_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6301,7 +6410,7 @@ func (x *ThemeAppendLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeAppendLogsResponse.ProtoReflect.Descriptor instead.
 func (*ThemeAppendLogsResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{87}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ThemeAppendLogsResponse) GetOk() bool {
@@ -6323,7 +6432,7 @@ type ThemeOrderCreateRequest struct {
 
 func (x *ThemeOrderCreateRequest) Reset() {
 	*x = ThemeOrderCreateRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[88]
+	mi := &file_licence_v1_runtime_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6335,7 +6444,7 @@ func (x *ThemeOrderCreateRequest) String() string {
 func (*ThemeOrderCreateRequest) ProtoMessage() {}
 
 func (x *ThemeOrderCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[88]
+	mi := &file_licence_v1_runtime_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6348,7 +6457,7 @@ func (x *ThemeOrderCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderCreateRequest.ProtoReflect.Descriptor instead.
 func (*ThemeOrderCreateRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{88}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *ThemeOrderCreateRequest) GetCode() string {
@@ -6389,7 +6498,7 @@ type ThemeOrderCreateResponse struct {
 
 func (x *ThemeOrderCreateResponse) Reset() {
 	*x = ThemeOrderCreateResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[89]
+	mi := &file_licence_v1_runtime_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6401,7 +6510,7 @@ func (x *ThemeOrderCreateResponse) String() string {
 func (*ThemeOrderCreateResponse) ProtoMessage() {}
 
 func (x *ThemeOrderCreateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[89]
+	mi := &file_licence_v1_runtime_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6414,7 +6523,7 @@ func (x *ThemeOrderCreateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderCreateResponse.ProtoReflect.Descriptor instead.
 func (*ThemeOrderCreateResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{89}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *ThemeOrderCreateResponse) GetOrderNo() string {
@@ -6483,7 +6592,7 @@ type ThemeOrderQueryRequest struct {
 
 func (x *ThemeOrderQueryRequest) Reset() {
 	*x = ThemeOrderQueryRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[90]
+	mi := &file_licence_v1_runtime_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6495,7 +6604,7 @@ func (x *ThemeOrderQueryRequest) String() string {
 func (*ThemeOrderQueryRequest) ProtoMessage() {}
 
 func (x *ThemeOrderQueryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[90]
+	mi := &file_licence_v1_runtime_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6508,7 +6617,7 @@ func (x *ThemeOrderQueryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderQueryRequest.ProtoReflect.Descriptor instead.
 func (*ThemeOrderQueryRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{90}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *ThemeOrderQueryRequest) GetOrderNo() string {
@@ -6528,7 +6637,7 @@ type ThemeOrderCancelRequest struct {
 
 func (x *ThemeOrderCancelRequest) Reset() {
 	*x = ThemeOrderCancelRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[91]
+	mi := &file_licence_v1_runtime_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6540,7 +6649,7 @@ func (x *ThemeOrderCancelRequest) String() string {
 func (*ThemeOrderCancelRequest) ProtoMessage() {}
 
 func (x *ThemeOrderCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[91]
+	mi := &file_licence_v1_runtime_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6553,7 +6662,7 @@ func (x *ThemeOrderCancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderCancelRequest.ProtoReflect.Descriptor instead.
 func (*ThemeOrderCancelRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{91}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *ThemeOrderCancelRequest) GetOrderNo() string {
@@ -6583,7 +6692,7 @@ type ThemeOrderItem struct {
 
 func (x *ThemeOrderItem) Reset() {
 	*x = ThemeOrderItem{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[92]
+	mi := &file_licence_v1_runtime_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6595,7 +6704,7 @@ func (x *ThemeOrderItem) String() string {
 func (*ThemeOrderItem) ProtoMessage() {}
 
 func (x *ThemeOrderItem) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[92]
+	mi := &file_licence_v1_runtime_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6608,7 +6717,7 @@ func (x *ThemeOrderItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderItem.ProtoReflect.Descriptor instead.
 func (*ThemeOrderItem) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{92}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *ThemeOrderItem) GetOrderNo() string {
@@ -6698,7 +6807,7 @@ type ThemeOrderResponse struct {
 
 func (x *ThemeOrderResponse) Reset() {
 	*x = ThemeOrderResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[93]
+	mi := &file_licence_v1_runtime_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6710,7 +6819,7 @@ func (x *ThemeOrderResponse) String() string {
 func (*ThemeOrderResponse) ProtoMessage() {}
 
 func (x *ThemeOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[93]
+	mi := &file_licence_v1_runtime_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6723,7 +6832,7 @@ func (x *ThemeOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderResponse.ProtoReflect.Descriptor instead.
 func (*ThemeOrderResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{93}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *ThemeOrderResponse) GetOrder() *ThemeOrderItem {
@@ -6744,7 +6853,7 @@ type ThemeOrderRowsRequest struct {
 
 func (x *ThemeOrderRowsRequest) Reset() {
 	*x = ThemeOrderRowsRequest{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[94]
+	mi := &file_licence_v1_runtime_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6756,7 +6865,7 @@ func (x *ThemeOrderRowsRequest) String() string {
 func (*ThemeOrderRowsRequest) ProtoMessage() {}
 
 func (x *ThemeOrderRowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[94]
+	mi := &file_licence_v1_runtime_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6769,7 +6878,7 @@ func (x *ThemeOrderRowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderRowsRequest.ProtoReflect.Descriptor instead.
 func (*ThemeOrderRowsRequest) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{94}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *ThemeOrderRowsRequest) GetPage() int32 {
@@ -6798,7 +6907,7 @@ type ThemeOrderRowsResponse struct {
 
 func (x *ThemeOrderRowsResponse) Reset() {
 	*x = ThemeOrderRowsResponse{}
-	mi := &file_licence_v1_runtime_proto_msgTypes[95]
+	mi := &file_licence_v1_runtime_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6810,7 +6919,7 @@ func (x *ThemeOrderRowsResponse) String() string {
 func (*ThemeOrderRowsResponse) ProtoMessage() {}
 
 func (x *ThemeOrderRowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_licence_v1_runtime_proto_msgTypes[95]
+	mi := &file_licence_v1_runtime_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6823,7 +6932,7 @@ func (x *ThemeOrderRowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThemeOrderRowsResponse.ProtoReflect.Descriptor instead.
 func (*ThemeOrderRowsResponse) Descriptor() ([]byte, []int) {
-	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{95}
+	return file_licence_v1_runtime_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *ThemeOrderRowsResponse) GetRecords() []*ThemeOrderItem {
@@ -7236,16 +7345,29 @@ const file_licence_v1_runtime_proto_rawDesc = "" +
 	"saleStatus\x122\n" +
 	"\x15points_deduct_enabled\x18\t \x01(\bR\x13pointsDeductEnabled\x12,\n" +
 	"\x12points_deduct_rate\x18\n" +
-	" \x01(\x05R\x10pointsDeductRate\"\x8a\x01\n" +
+	" \x01(\x05R\x10pointsDeductRate\"\xfd\x01\n" +
 	"\x13PlanCurrentSnapshot\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x1b\n" +
 	"\tplan_name\x18\x02 \x01(\tR\bplanName\x12\x18\n" +
 	"\abilling\x18\x03 \x01(\tR\abilling\x12\x1f\n" +
 	"\vvalid_until\x18\x04 \x01(\tR\n" +
-	"validUntil\"\x9e\x01\n" +
+	"validUntil\x12\x12\n" +
+	"\x04kind\x18\x05 \x01(\tR\x04kind\x12\x1d\n" +
+	"\n" +
+	"valid_from\x18\x06 \x01(\tR\tvalidFrom\x12\x1f\n" +
+	"\vplan_status\x18\a \x01(\tR\n" +
+	"planStatus\x12\x1d\n" +
+	"\n" +
+	"grace_days\x18\b \x01(\x05R\tgraceDays\"y\n" +
+	"\x10PlanBaseSnapshot\x12\x1b\n" +
+	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x1b\n" +
+	"\tplan_name\x18\x02 \x01(\tR\bplanName\x12+\n" +
+	"\x11entitlements_json\x18\x03 \x01(\fR\x10entitlementsJson\"\xa9\x02\n" +
 	"\x13PlanCatalogResponse\x12:\n" +
 	"\x05plans\x18\x01 \x03(\v2$.licenhub.licence.v1.PlanCatalogItemR\x05plans\x12K\n" +
-	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\"\xae\x01\n" +
+	"\fcurrent_plan\x18\x02 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\vcurrentPlan\x12E\n" +
+	"\tlast_plan\x18\x03 \x01(\v2(.licenhub.licence.v1.PlanCurrentSnapshotR\blastPlan\x12B\n" +
+	"\tbase_plan\x18\x04 \x01(\v2%.licenhub.licence.v1.PlanBaseSnapshotR\bbasePlan\"\xae\x01\n" +
 	"\x16PlanOrderCreateRequest\x12\x1b\n" +
 	"\tplan_code\x18\x01 \x01(\tR\bplanCode\x12\x18\n" +
 	"\abilling\x18\x02 \x01(\tR\abilling\x12\x1d\n" +
@@ -7547,7 +7669,7 @@ func file_licence_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_licence_v1_runtime_proto_rawDescData
 }
 
-var file_licence_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 99)
+var file_licence_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 100)
 var file_licence_v1_runtime_proto_goTypes = []any{
 	(*ActivateRequest)(nil),                   // 0: licenhub.licence.v1.ActivateRequest
 	(*ValidateRequest)(nil),                   // 1: licenhub.licence.v1.ValidateRequest
@@ -7606,51 +7728,52 @@ var file_licence_v1_runtime_proto_goTypes = []any{
 	(*PlanCatalogOption)(nil),                 // 54: licenhub.licence.v1.PlanCatalogOption
 	(*PlanCatalogItem)(nil),                   // 55: licenhub.licence.v1.PlanCatalogItem
 	(*PlanCurrentSnapshot)(nil),               // 56: licenhub.licence.v1.PlanCurrentSnapshot
-	(*PlanCatalogResponse)(nil),               // 57: licenhub.licence.v1.PlanCatalogResponse
-	(*PlanOrderCreateRequest)(nil),            // 58: licenhub.licence.v1.PlanOrderCreateRequest
-	(*PlanOrderCreateResponse)(nil),           // 59: licenhub.licence.v1.PlanOrderCreateResponse
-	(*PlanOrderQueryRequest)(nil),             // 60: licenhub.licence.v1.PlanOrderQueryRequest
-	(*PlanOrderCancelRequest)(nil),            // 61: licenhub.licence.v1.PlanOrderCancelRequest
-	(*PlanOrderItem)(nil),                     // 62: licenhub.licence.v1.PlanOrderItem
-	(*PlanOrderResponse)(nil),                 // 63: licenhub.licence.v1.PlanOrderResponse
-	(*PlanOrderRowsRequest)(nil),              // 64: licenhub.licence.v1.PlanOrderRowsRequest
-	(*PlanOrderRowsResponse)(nil),             // 65: licenhub.licence.v1.PlanOrderRowsResponse
-	(*CommandPullRequest)(nil),                // 66: licenhub.licence.v1.CommandPullRequest
-	(*CommandTask)(nil),                       // 67: licenhub.licence.v1.CommandTask
-	(*CommandPullResponse)(nil),               // 68: licenhub.licence.v1.CommandPullResponse
-	(*CommandReportRequest)(nil),              // 69: licenhub.licence.v1.CommandReportRequest
-	(*CommandReportResponse)(nil),             // 70: licenhub.licence.v1.CommandReportResponse
-	(*ThemeCatalogRequest)(nil),               // 71: licenhub.licence.v1.ThemeCatalogRequest
-	(*ThemeCatalogItem)(nil),                  // 72: licenhub.licence.v1.ThemeCatalogItem
-	(*ThemeCatalogResponse)(nil),              // 73: licenhub.licence.v1.ThemeCatalogResponse
-	(*ThemeTakeRequest)(nil),                  // 74: licenhub.licence.v1.ThemeTakeRequest
-	(*ThemeTakeVersion)(nil),                  // 75: licenhub.licence.v1.ThemeTakeVersion
-	(*ThemeTakeResponse)(nil),                 // 76: licenhub.licence.v1.ThemeTakeResponse
-	(*ThemeInstalled)(nil),                    // 77: licenhub.licence.v1.ThemeInstalled
-	(*ThemeSyncRequest)(nil),                  // 78: licenhub.licence.v1.ThemeSyncRequest
-	(*ThemeGrant)(nil),                        // 79: licenhub.licence.v1.ThemeGrant
-	(*ThemeSyncItem)(nil),                     // 80: licenhub.licence.v1.ThemeSyncItem
-	(*ThemeSyncResponse)(nil),                 // 81: licenhub.licence.v1.ThemeSyncResponse
-	(*ThemeAcquireRequest)(nil),               // 82: licenhub.licence.v1.ThemeAcquireRequest
-	(*ThemeAcquireResponse)(nil),              // 83: licenhub.licence.v1.ThemeAcquireResponse
-	(*ThemeReportRequest)(nil),                // 84: licenhub.licence.v1.ThemeReportRequest
-	(*ThemeReportResponse)(nil),               // 85: licenhub.licence.v1.ThemeReportResponse
-	(*ThemeAppendLogsRequest)(nil),            // 86: licenhub.licence.v1.ThemeAppendLogsRequest
-	(*ThemeAppendLogsResponse)(nil),           // 87: licenhub.licence.v1.ThemeAppendLogsResponse
-	(*ThemeOrderCreateRequest)(nil),           // 88: licenhub.licence.v1.ThemeOrderCreateRequest
-	(*ThemeOrderCreateResponse)(nil),          // 89: licenhub.licence.v1.ThemeOrderCreateResponse
-	(*ThemeOrderQueryRequest)(nil),            // 90: licenhub.licence.v1.ThemeOrderQueryRequest
-	(*ThemeOrderCancelRequest)(nil),           // 91: licenhub.licence.v1.ThemeOrderCancelRequest
-	(*ThemeOrderItem)(nil),                    // 92: licenhub.licence.v1.ThemeOrderItem
-	(*ThemeOrderResponse)(nil),                // 93: licenhub.licence.v1.ThemeOrderResponse
-	(*ThemeOrderRowsRequest)(nil),             // 94: licenhub.licence.v1.ThemeOrderRowsRequest
-	(*ThemeOrderRowsResponse)(nil),            // 95: licenhub.licence.v1.ThemeOrderRowsResponse
-	nil,                                       // 96: licenhub.licence.v1.ValidateRequest.UsageEntry
-	nil,                                       // 97: licenhub.licence.v1.TenantValidateRequest.UsageEntry
-	nil,                                       // 98: licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
+	(*PlanBaseSnapshot)(nil),                  // 57: licenhub.licence.v1.PlanBaseSnapshot
+	(*PlanCatalogResponse)(nil),               // 58: licenhub.licence.v1.PlanCatalogResponse
+	(*PlanOrderCreateRequest)(nil),            // 59: licenhub.licence.v1.PlanOrderCreateRequest
+	(*PlanOrderCreateResponse)(nil),           // 60: licenhub.licence.v1.PlanOrderCreateResponse
+	(*PlanOrderQueryRequest)(nil),             // 61: licenhub.licence.v1.PlanOrderQueryRequest
+	(*PlanOrderCancelRequest)(nil),            // 62: licenhub.licence.v1.PlanOrderCancelRequest
+	(*PlanOrderItem)(nil),                     // 63: licenhub.licence.v1.PlanOrderItem
+	(*PlanOrderResponse)(nil),                 // 64: licenhub.licence.v1.PlanOrderResponse
+	(*PlanOrderRowsRequest)(nil),              // 65: licenhub.licence.v1.PlanOrderRowsRequest
+	(*PlanOrderRowsResponse)(nil),             // 66: licenhub.licence.v1.PlanOrderRowsResponse
+	(*CommandPullRequest)(nil),                // 67: licenhub.licence.v1.CommandPullRequest
+	(*CommandTask)(nil),                       // 68: licenhub.licence.v1.CommandTask
+	(*CommandPullResponse)(nil),               // 69: licenhub.licence.v1.CommandPullResponse
+	(*CommandReportRequest)(nil),              // 70: licenhub.licence.v1.CommandReportRequest
+	(*CommandReportResponse)(nil),             // 71: licenhub.licence.v1.CommandReportResponse
+	(*ThemeCatalogRequest)(nil),               // 72: licenhub.licence.v1.ThemeCatalogRequest
+	(*ThemeCatalogItem)(nil),                  // 73: licenhub.licence.v1.ThemeCatalogItem
+	(*ThemeCatalogResponse)(nil),              // 74: licenhub.licence.v1.ThemeCatalogResponse
+	(*ThemeTakeRequest)(nil),                  // 75: licenhub.licence.v1.ThemeTakeRequest
+	(*ThemeTakeVersion)(nil),                  // 76: licenhub.licence.v1.ThemeTakeVersion
+	(*ThemeTakeResponse)(nil),                 // 77: licenhub.licence.v1.ThemeTakeResponse
+	(*ThemeInstalled)(nil),                    // 78: licenhub.licence.v1.ThemeInstalled
+	(*ThemeSyncRequest)(nil),                  // 79: licenhub.licence.v1.ThemeSyncRequest
+	(*ThemeGrant)(nil),                        // 80: licenhub.licence.v1.ThemeGrant
+	(*ThemeSyncItem)(nil),                     // 81: licenhub.licence.v1.ThemeSyncItem
+	(*ThemeSyncResponse)(nil),                 // 82: licenhub.licence.v1.ThemeSyncResponse
+	(*ThemeAcquireRequest)(nil),               // 83: licenhub.licence.v1.ThemeAcquireRequest
+	(*ThemeAcquireResponse)(nil),              // 84: licenhub.licence.v1.ThemeAcquireResponse
+	(*ThemeReportRequest)(nil),                // 85: licenhub.licence.v1.ThemeReportRequest
+	(*ThemeReportResponse)(nil),               // 86: licenhub.licence.v1.ThemeReportResponse
+	(*ThemeAppendLogsRequest)(nil),            // 87: licenhub.licence.v1.ThemeAppendLogsRequest
+	(*ThemeAppendLogsResponse)(nil),           // 88: licenhub.licence.v1.ThemeAppendLogsResponse
+	(*ThemeOrderCreateRequest)(nil),           // 89: licenhub.licence.v1.ThemeOrderCreateRequest
+	(*ThemeOrderCreateResponse)(nil),          // 90: licenhub.licence.v1.ThemeOrderCreateResponse
+	(*ThemeOrderQueryRequest)(nil),            // 91: licenhub.licence.v1.ThemeOrderQueryRequest
+	(*ThemeOrderCancelRequest)(nil),           // 92: licenhub.licence.v1.ThemeOrderCancelRequest
+	(*ThemeOrderItem)(nil),                    // 93: licenhub.licence.v1.ThemeOrderItem
+	(*ThemeOrderResponse)(nil),                // 94: licenhub.licence.v1.ThemeOrderResponse
+	(*ThemeOrderRowsRequest)(nil),             // 95: licenhub.licence.v1.ThemeOrderRowsRequest
+	(*ThemeOrderRowsResponse)(nil),            // 96: licenhub.licence.v1.ThemeOrderRowsResponse
+	nil,                                       // 97: licenhub.licence.v1.ValidateRequest.UsageEntry
+	nil,                                       // 98: licenhub.licence.v1.TenantValidateRequest.UsageEntry
+	nil,                                       // 99: licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
 }
 var file_licence_v1_runtime_proto_depIdxs = []int32{
-	96, // 0: licenhub.licence.v1.ValidateRequest.usage:type_name -> licenhub.licence.v1.ValidateRequest.UsageEntry
+	97, // 0: licenhub.licence.v1.ValidateRequest.usage:type_name -> licenhub.licence.v1.ValidateRequest.UsageEntry
 	7,  // 1: licenhub.licence.v1.ProvisionResponse.customer:type_name -> licenhub.licence.v1.ProvisionCustomerView
 	9,  // 2: licenhub.licence.v1.ProvisionResponse.conflict:type_name -> licenhub.licence.v1.ProvisionConflictView
 	8,  // 3: licenhub.licence.v1.ProvisionConflictView.current_plan:type_name -> licenhub.licence.v1.ProvisionConflictPlan
@@ -7662,9 +7785,9 @@ var file_licence_v1_runtime_proto_depIdxs = []int32{
 	28, // 9: licenhub.licence.v1.TenantSyncResponse.platform_manifest:type_name -> licenhub.licence.v1.TenantManifest
 	28, // 10: licenhub.licence.v1.TenantSyncResponse.tenant_manifest:type_name -> licenhub.licence.v1.TenantManifest
 	32, // 11: licenhub.licence.v1.TenantSearchResponse.tenants:type_name -> licenhub.licence.v1.TenantSearchItem
-	97, // 12: licenhub.licence.v1.TenantValidateRequest.usage:type_name -> licenhub.licence.v1.TenantValidateRequest.UsageEntry
+	98, // 12: licenhub.licence.v1.TenantValidateRequest.usage:type_name -> licenhub.licence.v1.TenantValidateRequest.UsageEntry
 	41, // 13: licenhub.licence.v1.ConfigConsumptionReportRequest.items:type_name -> licenhub.licence.v1.ConfigConsumptionItem
-	98, // 14: licenhub.licence.v1.ConfigPushbackPushRequest.items:type_name -> licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
+	99, // 14: licenhub.licence.v1.ConfigPushbackPushRequest.items:type_name -> licenhub.licence.v1.ConfigPushbackPushRequest.ItemsEntry
 	48, // 15: licenhub.licence.v1.ConfigPushbackDefinitionsRequest.groups:type_name -> licenhub.licence.v1.ConfigDefinitionGroup
 	49, // 16: licenhub.licence.v1.ConfigPushbackDefinitionsRequest.configs:type_name -> licenhub.licence.v1.ConfigDefinitionItem
 	51, // 17: licenhub.licence.v1.ConfigPushbackDefinitionsResponse.groups:type_name -> licenhub.licence.v1.ConfigPushbackDiffStats
@@ -7672,99 +7795,101 @@ var file_licence_v1_runtime_proto_depIdxs = []int32{
 	54, // 19: licenhub.licence.v1.PlanCatalogItem.options:type_name -> licenhub.licence.v1.PlanCatalogOption
 	55, // 20: licenhub.licence.v1.PlanCatalogResponse.plans:type_name -> licenhub.licence.v1.PlanCatalogItem
 	56, // 21: licenhub.licence.v1.PlanCatalogResponse.current_plan:type_name -> licenhub.licence.v1.PlanCurrentSnapshot
-	62, // 22: licenhub.licence.v1.PlanOrderResponse.order:type_name -> licenhub.licence.v1.PlanOrderItem
-	62, // 23: licenhub.licence.v1.PlanOrderRowsResponse.records:type_name -> licenhub.licence.v1.PlanOrderItem
-	67, // 24: licenhub.licence.v1.CommandPullResponse.commands:type_name -> licenhub.licence.v1.CommandTask
-	72, // 25: licenhub.licence.v1.ThemeCatalogResponse.items:type_name -> licenhub.licence.v1.ThemeCatalogItem
-	75, // 26: licenhub.licence.v1.ThemeTakeResponse.versions:type_name -> licenhub.licence.v1.ThemeTakeVersion
-	77, // 27: licenhub.licence.v1.ThemeSyncRequest.installed:type_name -> licenhub.licence.v1.ThemeInstalled
-	79, // 28: licenhub.licence.v1.ThemeSyncItem.grant:type_name -> licenhub.licence.v1.ThemeGrant
-	80, // 29: licenhub.licence.v1.ThemeSyncResponse.themes:type_name -> licenhub.licence.v1.ThemeSyncItem
-	92, // 30: licenhub.licence.v1.ThemeOrderResponse.order:type_name -> licenhub.licence.v1.ThemeOrderItem
-	92, // 31: licenhub.licence.v1.ThemeOrderRowsResponse.records:type_name -> licenhub.licence.v1.ThemeOrderItem
-	0,  // 32: licenhub.licence.v1.LicenseRuntimeService.Activate:input_type -> licenhub.licence.v1.ActivateRequest
-	1,  // 33: licenhub.licence.v1.LicenseRuntimeService.Validate:input_type -> licenhub.licence.v1.ValidateRequest
-	2,  // 34: licenhub.licence.v1.LicenseRuntimeService.Current:input_type -> licenhub.licence.v1.CurrentLicenseRequest
-	3,  // 35: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:input_type -> licenhub.licence.v1.ProvisionRequest
-	5,  // 36: licenhub.licence.v1.LicenseRuntimeService.Presence:input_type -> licenhub.licence.v1.PresenceRequest
-	10, // 37: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:input_type -> licenhub.licence.v1.CustomerBindRequest
-	12, // 38: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:input_type -> licenhub.licence.v1.CustomerUnbindOptionsRequest
-	15, // 39: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:input_type -> licenhub.licence.v1.CustomerUnbindChallengeRequest
-	17, // 40: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:input_type -> licenhub.licence.v1.CustomerUnbindRequest
-	19, // 41: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:input_type -> licenhub.licence.v1.CustomerBindPrepareRequest
-	22, // 42: licenhub.licence.v1.UpdateRuntimeService.Check:input_type -> licenhub.licence.v1.UpdateCheckRequest
-	24, // 43: licenhub.licence.v1.UpdateRuntimeService.Report:input_type -> licenhub.licence.v1.UpdateReportRequest
-	25, // 44: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.UpdateLogsRequest
-	27, // 45: licenhub.licence.v1.SaasRuntimeService.Sync:input_type -> licenhub.licence.v1.TenantSyncRequest
-	31, // 46: licenhub.licence.v1.SaasRuntimeService.Search:input_type -> licenhub.licence.v1.TenantSearchRequest
-	34, // 47: licenhub.licence.v1.SaasRuntimeService.Validate:input_type -> licenhub.licence.v1.TenantValidateRequest
-	35, // 48: licenhub.licence.v1.SaasRuntimeService.Current:input_type -> licenhub.licence.v1.TenantCurrentRequest
-	39, // 49: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:input_type -> licenhub.licence.v1.PlatformConfigSyncRequest
-	42, // 50: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:input_type -> licenhub.licence.v1.ConfigConsumptionReportRequest
-	44, // 51: licenhub.licence.v1.EventRuntimeService.Subscribe:input_type -> licenhub.licence.v1.EventSubscribeRequest
-	46, // 52: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:input_type -> licenhub.licence.v1.ConfigPushbackPushRequest
-	50, // 53: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:input_type -> licenhub.licence.v1.ConfigPushbackDefinitionsRequest
-	53, // 54: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:input_type -> licenhub.licence.v1.PlanCatalogRequest
-	58, // 55: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:input_type -> licenhub.licence.v1.PlanOrderCreateRequest
-	60, // 56: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:input_type -> licenhub.licence.v1.PlanOrderQueryRequest
-	61, // 57: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:input_type -> licenhub.licence.v1.PlanOrderCancelRequest
-	64, // 58: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:input_type -> licenhub.licence.v1.PlanOrderRowsRequest
-	66, // 59: licenhub.licence.v1.CommandRuntimeService.Pull:input_type -> licenhub.licence.v1.CommandPullRequest
-	69, // 60: licenhub.licence.v1.CommandRuntimeService.Report:input_type -> licenhub.licence.v1.CommandReportRequest
-	71, // 61: licenhub.licence.v1.ThemeRuntimeService.Catalog:input_type -> licenhub.licence.v1.ThemeCatalogRequest
-	74, // 62: licenhub.licence.v1.ThemeRuntimeService.Take:input_type -> licenhub.licence.v1.ThemeTakeRequest
-	78, // 63: licenhub.licence.v1.ThemeRuntimeService.Sync:input_type -> licenhub.licence.v1.ThemeSyncRequest
-	82, // 64: licenhub.licence.v1.ThemeRuntimeService.Acquire:input_type -> licenhub.licence.v1.ThemeAcquireRequest
-	84, // 65: licenhub.licence.v1.ThemeRuntimeService.Report:input_type -> licenhub.licence.v1.ThemeReportRequest
-	86, // 66: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.ThemeAppendLogsRequest
-	88, // 67: licenhub.licence.v1.ThemeRuntimeService.OrderCreate:input_type -> licenhub.licence.v1.ThemeOrderCreateRequest
-	90, // 68: licenhub.licence.v1.ThemeRuntimeService.OrderQuery:input_type -> licenhub.licence.v1.ThemeOrderQueryRequest
-	91, // 69: licenhub.licence.v1.ThemeRuntimeService.OrderCancel:input_type -> licenhub.licence.v1.ThemeOrderCancelRequest
-	94, // 70: licenhub.licence.v1.ThemeRuntimeService.OrderRows:input_type -> licenhub.licence.v1.ThemeOrderRowsRequest
-	21, // 71: licenhub.licence.v1.LicenseRuntimeService.Activate:output_type -> licenhub.licence.v1.RuntimeResponse
-	21, // 72: licenhub.licence.v1.LicenseRuntimeService.Validate:output_type -> licenhub.licence.v1.RuntimeResponse
-	21, // 73: licenhub.licence.v1.LicenseRuntimeService.Current:output_type -> licenhub.licence.v1.RuntimeResponse
-	4,  // 74: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:output_type -> licenhub.licence.v1.ProvisionResponse
-	6,  // 75: licenhub.licence.v1.LicenseRuntimeService.Presence:output_type -> licenhub.licence.v1.PresenceResponse
-	11, // 76: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:output_type -> licenhub.licence.v1.CustomerBindResponse
-	14, // 77: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:output_type -> licenhub.licence.v1.CustomerUnbindOptionsResponse
-	16, // 78: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:output_type -> licenhub.licence.v1.CustomerUnbindChallengeResponse
-	18, // 79: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:output_type -> licenhub.licence.v1.CustomerUnbindResponse
-	20, // 80: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:output_type -> licenhub.licence.v1.CustomerBindPrepareResponse
-	23, // 81: licenhub.licence.v1.UpdateRuntimeService.Check:output_type -> licenhub.licence.v1.UpdateCheckResponse
-	26, // 82: licenhub.licence.v1.UpdateRuntimeService.Report:output_type -> licenhub.licence.v1.UpdateReportResponse
-	26, // 83: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.UpdateReportResponse
-	30, // 84: licenhub.licence.v1.SaasRuntimeService.Sync:output_type -> licenhub.licence.v1.TenantSyncResponse
-	33, // 85: licenhub.licence.v1.SaasRuntimeService.Search:output_type -> licenhub.licence.v1.TenantSearchResponse
-	36, // 86: licenhub.licence.v1.SaasRuntimeService.Validate:output_type -> licenhub.licence.v1.TenantResponse
-	36, // 87: licenhub.licence.v1.SaasRuntimeService.Current:output_type -> licenhub.licence.v1.TenantResponse
-	40, // 88: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:output_type -> licenhub.licence.v1.PlatformConfigSyncResponse
-	43, // 89: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:output_type -> licenhub.licence.v1.ConfigConsumptionReportResponse
-	45, // 90: licenhub.licence.v1.EventRuntimeService.Subscribe:output_type -> licenhub.licence.v1.EventMessage
-	47, // 91: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:output_type -> licenhub.licence.v1.ConfigPushbackPushResponse
-	52, // 92: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:output_type -> licenhub.licence.v1.ConfigPushbackDefinitionsResponse
-	57, // 93: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:output_type -> licenhub.licence.v1.PlanCatalogResponse
-	59, // 94: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:output_type -> licenhub.licence.v1.PlanOrderCreateResponse
-	63, // 95: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:output_type -> licenhub.licence.v1.PlanOrderResponse
-	63, // 96: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:output_type -> licenhub.licence.v1.PlanOrderResponse
-	65, // 97: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:output_type -> licenhub.licence.v1.PlanOrderRowsResponse
-	68, // 98: licenhub.licence.v1.CommandRuntimeService.Pull:output_type -> licenhub.licence.v1.CommandPullResponse
-	70, // 99: licenhub.licence.v1.CommandRuntimeService.Report:output_type -> licenhub.licence.v1.CommandReportResponse
-	73, // 100: licenhub.licence.v1.ThemeRuntimeService.Catalog:output_type -> licenhub.licence.v1.ThemeCatalogResponse
-	76, // 101: licenhub.licence.v1.ThemeRuntimeService.Take:output_type -> licenhub.licence.v1.ThemeTakeResponse
-	81, // 102: licenhub.licence.v1.ThemeRuntimeService.Sync:output_type -> licenhub.licence.v1.ThemeSyncResponse
-	83, // 103: licenhub.licence.v1.ThemeRuntimeService.Acquire:output_type -> licenhub.licence.v1.ThemeAcquireResponse
-	85, // 104: licenhub.licence.v1.ThemeRuntimeService.Report:output_type -> licenhub.licence.v1.ThemeReportResponse
-	87, // 105: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.ThemeAppendLogsResponse
-	89, // 106: licenhub.licence.v1.ThemeRuntimeService.OrderCreate:output_type -> licenhub.licence.v1.ThemeOrderCreateResponse
-	93, // 107: licenhub.licence.v1.ThemeRuntimeService.OrderQuery:output_type -> licenhub.licence.v1.ThemeOrderResponse
-	93, // 108: licenhub.licence.v1.ThemeRuntimeService.OrderCancel:output_type -> licenhub.licence.v1.ThemeOrderResponse
-	95, // 109: licenhub.licence.v1.ThemeRuntimeService.OrderRows:output_type -> licenhub.licence.v1.ThemeOrderRowsResponse
-	71, // [71:110] is the sub-list for method output_type
-	32, // [32:71] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	56, // 22: licenhub.licence.v1.PlanCatalogResponse.last_plan:type_name -> licenhub.licence.v1.PlanCurrentSnapshot
+	57, // 23: licenhub.licence.v1.PlanCatalogResponse.base_plan:type_name -> licenhub.licence.v1.PlanBaseSnapshot
+	63, // 24: licenhub.licence.v1.PlanOrderResponse.order:type_name -> licenhub.licence.v1.PlanOrderItem
+	63, // 25: licenhub.licence.v1.PlanOrderRowsResponse.records:type_name -> licenhub.licence.v1.PlanOrderItem
+	68, // 26: licenhub.licence.v1.CommandPullResponse.commands:type_name -> licenhub.licence.v1.CommandTask
+	73, // 27: licenhub.licence.v1.ThemeCatalogResponse.items:type_name -> licenhub.licence.v1.ThemeCatalogItem
+	76, // 28: licenhub.licence.v1.ThemeTakeResponse.versions:type_name -> licenhub.licence.v1.ThemeTakeVersion
+	78, // 29: licenhub.licence.v1.ThemeSyncRequest.installed:type_name -> licenhub.licence.v1.ThemeInstalled
+	80, // 30: licenhub.licence.v1.ThemeSyncItem.grant:type_name -> licenhub.licence.v1.ThemeGrant
+	81, // 31: licenhub.licence.v1.ThemeSyncResponse.themes:type_name -> licenhub.licence.v1.ThemeSyncItem
+	93, // 32: licenhub.licence.v1.ThemeOrderResponse.order:type_name -> licenhub.licence.v1.ThemeOrderItem
+	93, // 33: licenhub.licence.v1.ThemeOrderRowsResponse.records:type_name -> licenhub.licence.v1.ThemeOrderItem
+	0,  // 34: licenhub.licence.v1.LicenseRuntimeService.Activate:input_type -> licenhub.licence.v1.ActivateRequest
+	1,  // 35: licenhub.licence.v1.LicenseRuntimeService.Validate:input_type -> licenhub.licence.v1.ValidateRequest
+	2,  // 36: licenhub.licence.v1.LicenseRuntimeService.Current:input_type -> licenhub.licence.v1.CurrentLicenseRequest
+	3,  // 37: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:input_type -> licenhub.licence.v1.ProvisionRequest
+	5,  // 38: licenhub.licence.v1.LicenseRuntimeService.Presence:input_type -> licenhub.licence.v1.PresenceRequest
+	10, // 39: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:input_type -> licenhub.licence.v1.CustomerBindRequest
+	12, // 40: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:input_type -> licenhub.licence.v1.CustomerUnbindOptionsRequest
+	15, // 41: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:input_type -> licenhub.licence.v1.CustomerUnbindChallengeRequest
+	17, // 42: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:input_type -> licenhub.licence.v1.CustomerUnbindRequest
+	19, // 43: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:input_type -> licenhub.licence.v1.CustomerBindPrepareRequest
+	22, // 44: licenhub.licence.v1.UpdateRuntimeService.Check:input_type -> licenhub.licence.v1.UpdateCheckRequest
+	24, // 45: licenhub.licence.v1.UpdateRuntimeService.Report:input_type -> licenhub.licence.v1.UpdateReportRequest
+	25, // 46: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.UpdateLogsRequest
+	27, // 47: licenhub.licence.v1.SaasRuntimeService.Sync:input_type -> licenhub.licence.v1.TenantSyncRequest
+	31, // 48: licenhub.licence.v1.SaasRuntimeService.Search:input_type -> licenhub.licence.v1.TenantSearchRequest
+	34, // 49: licenhub.licence.v1.SaasRuntimeService.Validate:input_type -> licenhub.licence.v1.TenantValidateRequest
+	35, // 50: licenhub.licence.v1.SaasRuntimeService.Current:input_type -> licenhub.licence.v1.TenantCurrentRequest
+	39, // 51: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:input_type -> licenhub.licence.v1.PlatformConfigSyncRequest
+	42, // 52: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:input_type -> licenhub.licence.v1.ConfigConsumptionReportRequest
+	44, // 53: licenhub.licence.v1.EventRuntimeService.Subscribe:input_type -> licenhub.licence.v1.EventSubscribeRequest
+	46, // 54: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:input_type -> licenhub.licence.v1.ConfigPushbackPushRequest
+	50, // 55: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:input_type -> licenhub.licence.v1.ConfigPushbackDefinitionsRequest
+	53, // 56: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:input_type -> licenhub.licence.v1.PlanCatalogRequest
+	59, // 57: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:input_type -> licenhub.licence.v1.PlanOrderCreateRequest
+	61, // 58: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:input_type -> licenhub.licence.v1.PlanOrderQueryRequest
+	62, // 59: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:input_type -> licenhub.licence.v1.PlanOrderCancelRequest
+	65, // 60: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:input_type -> licenhub.licence.v1.PlanOrderRowsRequest
+	67, // 61: licenhub.licence.v1.CommandRuntimeService.Pull:input_type -> licenhub.licence.v1.CommandPullRequest
+	70, // 62: licenhub.licence.v1.CommandRuntimeService.Report:input_type -> licenhub.licence.v1.CommandReportRequest
+	72, // 63: licenhub.licence.v1.ThemeRuntimeService.Catalog:input_type -> licenhub.licence.v1.ThemeCatalogRequest
+	75, // 64: licenhub.licence.v1.ThemeRuntimeService.Take:input_type -> licenhub.licence.v1.ThemeTakeRequest
+	79, // 65: licenhub.licence.v1.ThemeRuntimeService.Sync:input_type -> licenhub.licence.v1.ThemeSyncRequest
+	83, // 66: licenhub.licence.v1.ThemeRuntimeService.Acquire:input_type -> licenhub.licence.v1.ThemeAcquireRequest
+	85, // 67: licenhub.licence.v1.ThemeRuntimeService.Report:input_type -> licenhub.licence.v1.ThemeReportRequest
+	87, // 68: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:input_type -> licenhub.licence.v1.ThemeAppendLogsRequest
+	89, // 69: licenhub.licence.v1.ThemeRuntimeService.OrderCreate:input_type -> licenhub.licence.v1.ThemeOrderCreateRequest
+	91, // 70: licenhub.licence.v1.ThemeRuntimeService.OrderQuery:input_type -> licenhub.licence.v1.ThemeOrderQueryRequest
+	92, // 71: licenhub.licence.v1.ThemeRuntimeService.OrderCancel:input_type -> licenhub.licence.v1.ThemeOrderCancelRequest
+	95, // 72: licenhub.licence.v1.ThemeRuntimeService.OrderRows:input_type -> licenhub.licence.v1.ThemeOrderRowsRequest
+	21, // 73: licenhub.licence.v1.LicenseRuntimeService.Activate:output_type -> licenhub.licence.v1.RuntimeResponse
+	21, // 74: licenhub.licence.v1.LicenseRuntimeService.Validate:output_type -> licenhub.licence.v1.RuntimeResponse
+	21, // 75: licenhub.licence.v1.LicenseRuntimeService.Current:output_type -> licenhub.licence.v1.RuntimeResponse
+	4,  // 76: licenhub.licence.v1.LicenseRuntimeService.ProvisionByPlan:output_type -> licenhub.licence.v1.ProvisionResponse
+	6,  // 77: licenhub.licence.v1.LicenseRuntimeService.Presence:output_type -> licenhub.licence.v1.PresenceResponse
+	11, // 78: licenhub.licence.v1.LicenseRuntimeService.CustomerBind:output_type -> licenhub.licence.v1.CustomerBindResponse
+	14, // 79: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindOptions:output_type -> licenhub.licence.v1.CustomerUnbindOptionsResponse
+	16, // 80: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbindChallenge:output_type -> licenhub.licence.v1.CustomerUnbindChallengeResponse
+	18, // 81: licenhub.licence.v1.LicenseRuntimeService.CustomerUnbind:output_type -> licenhub.licence.v1.CustomerUnbindResponse
+	20, // 82: licenhub.licence.v1.LicenseRuntimeService.CustomerBindPrepare:output_type -> licenhub.licence.v1.CustomerBindPrepareResponse
+	23, // 83: licenhub.licence.v1.UpdateRuntimeService.Check:output_type -> licenhub.licence.v1.UpdateCheckResponse
+	26, // 84: licenhub.licence.v1.UpdateRuntimeService.Report:output_type -> licenhub.licence.v1.UpdateReportResponse
+	26, // 85: licenhub.licence.v1.UpdateRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.UpdateReportResponse
+	30, // 86: licenhub.licence.v1.SaasRuntimeService.Sync:output_type -> licenhub.licence.v1.TenantSyncResponse
+	33, // 87: licenhub.licence.v1.SaasRuntimeService.Search:output_type -> licenhub.licence.v1.TenantSearchResponse
+	36, // 88: licenhub.licence.v1.SaasRuntimeService.Validate:output_type -> licenhub.licence.v1.TenantResponse
+	36, // 89: licenhub.licence.v1.SaasRuntimeService.Current:output_type -> licenhub.licence.v1.TenantResponse
+	40, // 90: licenhub.licence.v1.PlatformConfigRuntimeService.Sync:output_type -> licenhub.licence.v1.PlatformConfigSyncResponse
+	43, // 91: licenhub.licence.v1.PlatformConfigRuntimeService.ReportConfigConsumption:output_type -> licenhub.licence.v1.ConfigConsumptionReportResponse
+	45, // 92: licenhub.licence.v1.EventRuntimeService.Subscribe:output_type -> licenhub.licence.v1.EventMessage
+	47, // 93: licenhub.licence.v1.ConfigPushbackRuntimeService.Push:output_type -> licenhub.licence.v1.ConfigPushbackPushResponse
+	52, // 94: licenhub.licence.v1.ConfigPushbackRuntimeService.PushDefinitions:output_type -> licenhub.licence.v1.ConfigPushbackDefinitionsResponse
+	58, // 95: licenhub.licence.v1.PlanRuntimeService.PlanCatalog:output_type -> licenhub.licence.v1.PlanCatalogResponse
+	60, // 96: licenhub.licence.v1.PlanRuntimeService.PlanOrderCreate:output_type -> licenhub.licence.v1.PlanOrderCreateResponse
+	64, // 97: licenhub.licence.v1.PlanRuntimeService.PlanOrderQuery:output_type -> licenhub.licence.v1.PlanOrderResponse
+	64, // 98: licenhub.licence.v1.PlanRuntimeService.PlanOrderCancel:output_type -> licenhub.licence.v1.PlanOrderResponse
+	66, // 99: licenhub.licence.v1.PlanRuntimeService.PlanOrderRows:output_type -> licenhub.licence.v1.PlanOrderRowsResponse
+	69, // 100: licenhub.licence.v1.CommandRuntimeService.Pull:output_type -> licenhub.licence.v1.CommandPullResponse
+	71, // 101: licenhub.licence.v1.CommandRuntimeService.Report:output_type -> licenhub.licence.v1.CommandReportResponse
+	74, // 102: licenhub.licence.v1.ThemeRuntimeService.Catalog:output_type -> licenhub.licence.v1.ThemeCatalogResponse
+	77, // 103: licenhub.licence.v1.ThemeRuntimeService.Take:output_type -> licenhub.licence.v1.ThemeTakeResponse
+	82, // 104: licenhub.licence.v1.ThemeRuntimeService.Sync:output_type -> licenhub.licence.v1.ThemeSyncResponse
+	84, // 105: licenhub.licence.v1.ThemeRuntimeService.Acquire:output_type -> licenhub.licence.v1.ThemeAcquireResponse
+	86, // 106: licenhub.licence.v1.ThemeRuntimeService.Report:output_type -> licenhub.licence.v1.ThemeReportResponse
+	88, // 107: licenhub.licence.v1.ThemeRuntimeService.AppendLogs:output_type -> licenhub.licence.v1.ThemeAppendLogsResponse
+	90, // 108: licenhub.licence.v1.ThemeRuntimeService.OrderCreate:output_type -> licenhub.licence.v1.ThemeOrderCreateResponse
+	94, // 109: licenhub.licence.v1.ThemeRuntimeService.OrderQuery:output_type -> licenhub.licence.v1.ThemeOrderResponse
+	94, // 110: licenhub.licence.v1.ThemeRuntimeService.OrderCancel:output_type -> licenhub.licence.v1.ThemeOrderResponse
+	96, // 111: licenhub.licence.v1.ThemeRuntimeService.OrderRows:output_type -> licenhub.licence.v1.ThemeOrderRowsResponse
+	73, // [73:112] is the sub-list for method output_type
+	34, // [34:73] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_licence_v1_runtime_proto_init() }
@@ -7778,7 +7903,7 @@ func file_licence_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_licence_v1_runtime_proto_rawDesc), len(file_licence_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   99,
+			NumMessages:   100,
 			NumExtensions: 0,
 			NumServices:   9,
 		},

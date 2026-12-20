@@ -130,6 +130,8 @@ type runtimeState struct {
 	PlatformConfigs map[string]PlatformConfigItem `json:"platformConfigs,omitempty"`
 	// PlatformConfigSyncVersion - 平台配置增量同步水位
 	PlatformConfigSyncVersion int `json:"platformConfigSyncVersion,omitempty"`
+	// LastTrustedTime - 套餐判定使用的可信时间高水位（毫秒）
+	LastTrustedTime int64 `json:"lastTrustedTime,omitempty"`
 }
 
 // Client - 运行面客户端（激活/校验/验签/缓存/降级一体化）
@@ -146,6 +148,8 @@ type Client struct {
 
 	// opMu - 运行面操作互斥（activate/validate/current 串行）
 	opMu sync.Mutex
+	// persistMu - 存储操作互斥（Load/Save/Clear 串行，避免高频校时写盘与生命周期动作争用文件）
+	persistMu sync.Mutex
 	// mu - 状态读写锁
 	mu sync.RWMutex
 	// state - 运行状态
@@ -187,6 +191,10 @@ type Client struct {
 
 	// cancel - 后台循环取消函数
 	cancel context.CancelFunc
+	// stopped - Stop 后阻止后台校时写盘；显式业务操作仍可持久化
+	stopped atomic.Bool
+	// closing - Close 后禁止新的状态写入；手动 Stop 仅停止后台循环，不影响显式操作
+	closing atomic.Bool
 }
 
 // New - 创建运行面客户端（归一化配置 + 采集指纹 + 初始化存储，不发起网络请求）
@@ -284,6 +292,8 @@ func New(options Options) (*Client, error) {
 // 未激活/无套餐的部署同样持续上报，供管理面观察在线活跃与未激活部署）。
 func (this *Client) Start(ctx context.Context) error {
 
+	this.closing.Store(false)
+	this.stopped.Store(false)
 	if err := this.restore(); err != nil {
 		return err
 	}
@@ -324,13 +334,20 @@ func (this *Client) Start(ctx context.Context) error {
 
 // Stop - 停止后台刷新循环
 func (this *Client) Stop() {
+	this.stopped.Store(true)
 	if this.cancel != nil {
 		this.cancel()
 	}
+	// 等待在途运行面操作与保存结束；之后校时不再发起新写入。
+	this.opMu.Lock()
+	this.opMu.Unlock()
+	this.persistMu.Lock()
+	this.persistMu.Unlock()
 }
 
 // Close - 关闭后台刷新与底层 HTTP/gRPC 连接，可重复调用。
 func (this *Client) Close() error {
+	this.closing.Store(true)
 	this.Stop()
 	if this.transport == nil {
 		return nil
@@ -774,6 +791,8 @@ func (this *Client) Reset() error {
 	clear(this.tenantCache)
 	this.retryDelay = 0
 	this.mu.Unlock()
+	this.persistMu.Lock()
+	defer this.persistMu.Unlock()
 	return this.store.Clear()
 }
 
@@ -891,6 +910,8 @@ func (this *Client) offline() {
 
 // restore - 恢复本地状态：读存储 → 先验缓存 keyset 根 → 再验信封 → 恢复凭证与缓存。
 func (this *Client) restore() error {
+	this.persistMu.Lock()
+	defer this.persistMu.Unlock()
 
 	raw, err := this.store.Load()
 	if err != nil || raw == nil {
@@ -958,6 +979,14 @@ func (this *Client) restore() error {
 // persist - 持久化当前状态（加密写入；失败不阻断运行，下轮覆盖）
 func (this *Client) persist() {
 
+	if this.store == nil || this.closing.Load() {
+		return
+	}
+	this.persistMu.Lock()
+	defer this.persistMu.Unlock()
+	if this.closing.Load() {
+		return
+	}
 	this.mu.RLock()
 	if (len(this.state.Envelope) == 0 || this.envelope.Payload.LicenseId == "") && this.state.Status != LicenceProtocol.StatusSeatReleased {
 		this.mu.RUnlock()

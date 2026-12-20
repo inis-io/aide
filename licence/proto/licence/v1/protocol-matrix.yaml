@@ -61,6 +61,8 @@ runtime:
   # {code,msg,data} 与星链/API 商城同口径；下单幂等键 = requestId（请求体字段与 X-Request-Id 头
   # 双通道同值，服务端防呆不一致即 INVALID_ARGUMENT），取消幂等键 = 订单号。
   # 自然过期（含超过宽限期）允许以下五路径用于续费与换档新购；其他非放行终态仍本地拒绝。
+  # plan-clock-v1：所有运行面请求均携带 x-licence-capabilities=plan-clock-v1；目录响应追加
+  # lastPlan（最近套餐及状态）与 basePlan（免费标准版），套餐到期后 currentPlan 缺省。
   - [Client.PlansCatalog, GET, /api/v1/plans/catalog, PlanRuntimeService/PlanCatalog, activation-sign-v1, "", license_plan, read, normal, true]
   - [Client.PlanOrderCreate, POST, /api/v1/plan-orders/create, PlanRuntimeService/PlanOrderCreate, activation-sign-v1, "", license_plan, write, normal, true]
   - [Client.PlanOrderQuery, POST, /api/v1/plan-orders/query, PlanRuntimeService/PlanOrderQuery, activation-sign-v1, "", license_plan, read, normal, true]

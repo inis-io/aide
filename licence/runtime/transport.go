@@ -415,6 +415,25 @@ func (this *Client) updateClockOffset(serverTime int64) {
 		return
 	}
 	this.mu.Lock()
-	this.clockOffset = serverTime - time.Now().UnixMilli()
+	now := time.Now().UnixMilli()
+	correctedNow := now + this.clockOffset
+	rollback := this.state.LastTrustedTime-correctedNow > clockRollbackTolerance
+	// 旧时间戳不得拉低既有校时偏移；明显回拨时仅接受接近高水位的平台重新校时来解除。
+	if serverTime > this.state.LastTrustedTime || (rollback && serverTime >= this.state.LastTrustedTime-5000) {
+		this.clockOffset = serverTime - now
+	}
+	trusted := serverTime
+	if now > trusted {
+		trusted = now
+	}
+	changed := trusted > this.state.LastTrustedTime
+	if changed {
+		this.state.LastTrustedTime = trusted
+	}
+	persist := changed && !this.stopped.Load() && !this.closing.Load() && this.store != nil && len(this.state.Envelope) > 0
 	this.mu.Unlock()
+	// 所有使用 serverTime 的响应都要让高水位可恢复，而非只依赖 activate/validate/current 的后续保存。
+	if persist {
+		this.persist()
+	}
 }

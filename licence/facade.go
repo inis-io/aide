@@ -27,6 +27,8 @@ const (
 	StatusSuspended         = LicenceProtocol.StatusSuspended
 	StatusValid             = LicenceProtocol.StatusValid
 	StatusVersionNotAllowed = LicenceProtocol.StatusVersionNotAllowed
+	CapabilityPlanClockV1   = LicenceProtocol.CapabilityPlanClockV1
+	MetadataCapabilities    = LicenceProtocol.MetadataCapabilities
 )
 
 // ============================= 信封、载荷与签发（镜像 protocol 包） =============================
@@ -40,6 +42,7 @@ type (
 	LicenceClass    = LicenceProtocol.LicenceClass
 	Payload         = LicenceProtocol.Payload
 	PayloadPlan     = LicenceProtocol.PayloadPlan
+	PayloadBasePlan = LicenceProtocol.PayloadBasePlan
 )
 
 var CompareVersion = LicenceProtocol.CompareVersion
@@ -320,6 +323,8 @@ type (
 	PlanCatalogItem       = LicenceRuntime.PlanCatalogItem
 	PlanCatalogOption     = LicenceRuntime.PlanCatalogOption
 	PlanCurrentSnapshot   = LicenceRuntime.PlanCurrentSnapshot
+	PlanBaseSnapshot      = LicenceRuntime.PlanBaseSnapshot
+	PlanClockSnapshot     = LicenceRuntime.PlanClockSnapshot
 	PlanOrder             = LicenceRuntime.PlanOrder
 	PlanOrderCreateInput  = LicenceRuntime.PlanOrderCreateInput
 	PlanOrderCreateResult = LicenceRuntime.PlanOrderCreateResult

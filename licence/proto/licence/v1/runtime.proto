@@ -586,12 +586,25 @@ message PlanCurrentSnapshot {
   string plan_name = 2;
   string billing = 3;
   string valid_until = 4;  // RFC3339，与许可证载荷期限字段同格式
+  string kind = 5;         // 套餐类型：trial / subscription / buyout
+  string valid_from = 6;   // 当前连续付费周期起点
+  string plan_status = 7;  // 套餐状态：ACTIVE / EXPIRING / GRACE / EXPIRED
+  int32 grace_days = 8;    // 套餐宽限天数
+}
+
+// PlanBaseSnapshot - 项目免费标准版快照
+message PlanBaseSnapshot {
+  string plan_code = 1;
+  string plan_name = 2;
+  bytes entitlements_json = 3; // 标准版权益表 JSON 原文
 }
 
 // PlanCatalogResponse - 在售套餐目录响应
 message PlanCatalogResponse {
   repeated PlanCatalogItem plans = 1;
-  PlanCurrentSnapshot current_plan = 2;  // 无付费套餐时为 null
+  PlanCurrentSnapshot current_plan = 2;  // 无付费套餐或套餐已到期时为 null
+  PlanCurrentSnapshot last_plan = 3;     // 最近体验/付费套餐快照
+  PlanBaseSnapshot base_plan = 4;        // 项目免费标准版
 }
 
 // PlanOrderCreateRequest - 套餐下单请求
