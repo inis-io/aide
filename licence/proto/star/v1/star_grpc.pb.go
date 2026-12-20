@@ -327,6 +327,7 @@ const (
 	StarContentService_ReportContentStats_FullMethodName  = "/licenhub.star.v1.StarContentService/ReportContentStats"
 	StarContentService_SubmitContentReport_FullMethodName = "/licenhub.star.v1.StarContentService/SubmitContentReport"
 	StarContentService_PullContentReports_FullMethodName  = "/licenhub.star.v1.StarContentService/PullContentReports"
+	StarContentService_PullRouteSnapshot_FullMethodName   = "/licenhub.star.v1.StarContentService/PullRouteSnapshot"
 )
 
 // StarContentServiceClient is the client API for StarContentService service.
@@ -348,6 +349,8 @@ type StarContentServiceClient interface {
 	SubmitContentReport(ctx context.Context, in *StarSubmitContentReportRequest, opts ...grpc.CallOption) (*StarSubmitContentReportResponse, error)
 	// PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
 	PullContentReports(ctx context.Context, in *StarPullContentReportsRequest, opts ...grpc.CallOption) (*StarPullContentReportsResponse, error)
+	// PullRouteSnapshot - 拉取路由表自描述分页快照（snapshot_digest 跨页一致，收齐后由调用方复算）。
+	PullRouteSnapshot(ctx context.Context, in *PullRouteSnapshotRequest, opts ...grpc.CallOption) (*PullRouteSnapshotResponse, error)
 }
 
 type starContentServiceClient struct {
@@ -418,6 +421,16 @@ func (c *starContentServiceClient) PullContentReports(ctx context.Context, in *S
 	return out, nil
 }
 
+func (c *starContentServiceClient) PullRouteSnapshot(ctx context.Context, in *PullRouteSnapshotRequest, opts ...grpc.CallOption) (*PullRouteSnapshotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PullRouteSnapshotResponse)
+	err := c.cc.Invoke(ctx, StarContentService_PullRouteSnapshot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StarContentServiceServer is the server API for StarContentService service.
 // All implementations must embed UnimplementedStarContentServiceServer
 // for forward compatibility.
@@ -437,6 +450,8 @@ type StarContentServiceServer interface {
 	SubmitContentReport(context.Context, *StarSubmitContentReportRequest) (*StarSubmitContentReportResponse, error)
 	// PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
 	PullContentReports(context.Context, *StarPullContentReportsRequest) (*StarPullContentReportsResponse, error)
+	// PullRouteSnapshot - 拉取路由表自描述分页快照（snapshot_digest 跨页一致，收齐后由调用方复算）。
+	PullRouteSnapshot(context.Context, *PullRouteSnapshotRequest) (*PullRouteSnapshotResponse, error)
 	mustEmbedUnimplementedStarContentServiceServer()
 }
 
@@ -464,6 +479,9 @@ func (UnimplementedStarContentServiceServer) SubmitContentReport(context.Context
 }
 func (UnimplementedStarContentServiceServer) PullContentReports(context.Context, *StarPullContentReportsRequest) (*StarPullContentReportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PullContentReports not implemented")
+}
+func (UnimplementedStarContentServiceServer) PullRouteSnapshot(context.Context, *PullRouteSnapshotRequest) (*PullRouteSnapshotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PullRouteSnapshot not implemented")
 }
 func (UnimplementedStarContentServiceServer) mustEmbedUnimplementedStarContentServiceServer() {}
 func (UnimplementedStarContentServiceServer) testEmbeddedByValue()                            {}
@@ -594,6 +612,24 @@ func _StarContentService_PullContentReports_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StarContentService_PullRouteSnapshot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PullRouteSnapshotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StarContentServiceServer).PullRouteSnapshot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StarContentService_PullRouteSnapshot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StarContentServiceServer).PullRouteSnapshot(ctx, req.(*PullRouteSnapshotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StarContentService_ServiceDesc is the grpc.ServiceDesc for StarContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -624,6 +660,10 @@ var StarContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PullContentReports",
 			Handler:    _StarContentService_PullContentReports_Handler,
+		},
+		{
+			MethodName: "PullRouteSnapshot",
+			Handler:    _StarContentService_PullRouteSnapshot_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -222,6 +222,8 @@ type (
 	StarPushContentsInput        = LicenceRuntime.StarPushContentsInput
 	StarPullGlobalContentsInput  = LicenceRuntime.StarPullGlobalContentsInput
 	StarPullGlobalContentsResult = LicenceRuntime.StarPullGlobalContentsResult
+	StarPullRouteSnapshotInput   = LicenceRuntime.StarPullRouteSnapshotInput
+	StarPullRouteSnapshotResult  = LicenceRuntime.StarPullRouteSnapshotResult
 	StarFetchContentInput        = LicenceRuntime.StarFetchContentInput
 	StarContentStat              = LicenceRuntime.StarContentStat
 	StarReportContentStatsInput  = LicenceRuntime.StarReportContentStatsInput

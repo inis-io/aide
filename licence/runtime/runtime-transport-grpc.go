@@ -2510,7 +2510,7 @@ func apisReceiptMap(receipt *apisv1.Receipt) map[string]any {
 
 // ============================= gRPC 扩展传输（星链中枢运行面） =============================
 
-// 星链 11 条 RPC 的传输绑定（proto/star/v1/protocol-matrix.yaml 第 2/3 列一一对应）：
+// 星链 18 条 RPC 的传输绑定（proto/star/v1/protocol-matrix.yaml 第 2/3 列一一对应）：
 // 业务语义在 runtime/star_*.go 只写一份（HTTP 同形 JSON 体），本段只做 proto ↔ 信封翻译；
 // 失败经 starFailureEnvelope 合成与 HTTP 失败信封同形的 {code,msg,detail}（业务码取
 // errdetails.ErrorInfo.Reason，与 licen-hub grpc/star/v1 的 serviceError 同口径）。
@@ -2808,6 +2808,25 @@ func (this *grpcRuntimeTransport) roundTripStar(ctx context.Context, method, pat
 			items = append(items, starContentItemMap(item))
 		}
 		return starEnvelope(map[string]any{"items": items, "nextPullAt": response.GetNextPullAt()})
+
+	case http.MethodPost + " " + "/api/v1/star/contents/route-snapshot":
+		var input StarPullRouteSnapshotInput
+		if err := json.Unmarshal(body, &input); err != nil {
+			return 0, nil, err
+		}
+		request := &starv1.PullRouteSnapshotRequest{
+			PageToken: input.PageToken, PageSize: int32(input.PageSize), KnownDigest: input.KnownDigest,
+		}
+		callCtx, cancel, err := this.invokeContext(ctx, starv1.StarContentService_PullRouteSnapshot_FullMethodName, request, withSign)
+		if err != nil {
+			return 0, nil, err
+		}
+		defer cancel()
+		response, err := this.starContent.PullRouteSnapshot(callCtx, request)
+		if err != nil {
+			return starFailureEnvelope(err)
+		}
+		return starEnvelope(starRouteSnapshotMap(response))
 
 	case http.MethodPost + " " + "/api/v1/star/contents/fetch":
 		var input StarFetchContentInput

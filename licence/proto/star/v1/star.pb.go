@@ -1934,6 +1934,184 @@ func (x *StarPullContentReportsResponse) GetItems() []*StarContentReport {
 	return nil
 }
 
+// PullRouteSnapshotRequest - 路由快照分页拉取请求。
+type PullRouteSnapshotRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageToken     string                 `protobuf:"bytes,1,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`       // 空 = 第一页；后续传上一页的 next_page_token
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`         // 0 = 网关默认（500）；服务端可按字节预算缩小
+	KnownDigest   string                 `protobuf:"bytes,3,opt,name=known_digest,json=knownDigest,proto3" json:"known_digest,omitempty"` // 可选：本地已提交的 snapshot_digest；命中返回 unchanged=true
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullRouteSnapshotRequest) Reset() {
+	*x = PullRouteSnapshotRequest{}
+	mi := &file_star_v1_star_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullRouteSnapshotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullRouteSnapshotRequest) ProtoMessage() {}
+
+func (x *PullRouteSnapshotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_star_v1_star_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullRouteSnapshotRequest.ProtoReflect.Descriptor instead.
+func (*PullRouteSnapshotRequest) Descriptor() ([]byte, []int) {
+	return file_star_v1_star_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *PullRouteSnapshotRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *PullRouteSnapshotRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *PullRouteSnapshotRequest) GetKnownDigest() string {
+	if x != nil {
+		return x.KnownDigest
+	}
+	return ""
+}
+
+// PullRouteSnapshotResponse - 路由快照分页响应（自描述摘要，跨页一致）。
+type PullRouteSnapshotResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Ack            *StarAck               `protobuf:"bytes,1,opt,name=ack,proto3" json:"ack,omitempty"`
+	ProjectNo      string                 `protobuf:"bytes,2,opt,name=project_no,json=projectNo,proto3" json:"project_no,omitempty"`
+	SnapshotDigest string                 `protobuf:"bytes,3,opt,name=snapshot_digest,json=snapshotDigest,proto3" json:"snapshot_digest,omitempty"` // 整个快照（跨页）的 sha256 hex
+	Total          int64                  `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`                                        // 符合条件候选总数（配额前）
+	ItemCount      int32                  `protobuf:"varint,5,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`               // 本快照条数（配额后；= 各页 items 之和）
+	Truncated      bool                   `protobuf:"varint,6,opt,name=truncated,proto3" json:"truncated,omitempty"`                                // total > item_count
+	Unchanged      bool                   `protobuf:"varint,7,opt,name=unchanged,proto3" json:"unchanged,omitempty"`                                // known_digest 命中
+	Items          []*StarContentItem     `protobuf:"bytes,8,rep,name=items,proto3" json:"items,omitempty"`                                         // 只含卡片；Content/CommentsPreview/Embedding 必须为空
+	NextPageToken  string                 `protobuf:"bytes,9,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`  // 空 = 最后一页
+	PulledAt       int64                  `protobuf:"varint,10,opt,name=pulled_at,json=pulledAt,proto3" json:"pulled_at,omitempty"`                 // 网关生成快照的毫秒时间
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PullRouteSnapshotResponse) Reset() {
+	*x = PullRouteSnapshotResponse{}
+	mi := &file_star_v1_star_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullRouteSnapshotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullRouteSnapshotResponse) ProtoMessage() {}
+
+func (x *PullRouteSnapshotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_star_v1_star_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullRouteSnapshotResponse.ProtoReflect.Descriptor instead.
+func (*PullRouteSnapshotResponse) Descriptor() ([]byte, []int) {
+	return file_star_v1_star_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *PullRouteSnapshotResponse) GetAck() *StarAck {
+	if x != nil {
+		return x.Ack
+	}
+	return nil
+}
+
+func (x *PullRouteSnapshotResponse) GetProjectNo() string {
+	if x != nil {
+		return x.ProjectNo
+	}
+	return ""
+}
+
+func (x *PullRouteSnapshotResponse) GetSnapshotDigest() string {
+	if x != nil {
+		return x.SnapshotDigest
+	}
+	return ""
+}
+
+func (x *PullRouteSnapshotResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *PullRouteSnapshotResponse) GetItemCount() int32 {
+	if x != nil {
+		return x.ItemCount
+	}
+	return 0
+}
+
+func (x *PullRouteSnapshotResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *PullRouteSnapshotResponse) GetUnchanged() bool {
+	if x != nil {
+		return x.Unchanged
+	}
+	return false
+}
+
+func (x *PullRouteSnapshotResponse) GetItems() []*StarContentItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *PullRouteSnapshotResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *PullRouteSnapshotResponse) GetPulledAt() int64 {
+	if x != nil {
+		return x.PulledAt
+	}
+	return 0
+}
+
 // StarCreditPurchaseRequest - 点数购入请求（幂等键 request_id = purchase_no）。
 type StarCreditPurchaseRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1947,7 +2125,7 @@ type StarCreditPurchaseRequest struct {
 
 func (x *StarCreditPurchaseRequest) Reset() {
 	*x = StarCreditPurchaseRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[27]
+	mi := &file_star_v1_star_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1959,7 +2137,7 @@ func (x *StarCreditPurchaseRequest) String() string {
 func (*StarCreditPurchaseRequest) ProtoMessage() {}
 
 func (x *StarCreditPurchaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[27]
+	mi := &file_star_v1_star_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1972,7 +2150,7 @@ func (x *StarCreditPurchaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarCreditPurchaseRequest.ProtoReflect.Descriptor instead.
 func (*StarCreditPurchaseRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{27}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *StarCreditPurchaseRequest) GetPurchaseNo() string {
@@ -2015,7 +2193,7 @@ type StarCreditGrantOutRequest struct {
 
 func (x *StarCreditGrantOutRequest) Reset() {
 	*x = StarCreditGrantOutRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[28]
+	mi := &file_star_v1_star_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2027,7 +2205,7 @@ func (x *StarCreditGrantOutRequest) String() string {
 func (*StarCreditGrantOutRequest) ProtoMessage() {}
 
 func (x *StarCreditGrantOutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[28]
+	mi := &file_star_v1_star_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2040,7 +2218,7 @@ func (x *StarCreditGrantOutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarCreditGrantOutRequest.ProtoReflect.Descriptor instead.
 func (*StarCreditGrantOutRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{28}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *StarCreditGrantOutRequest) GetGrantNo() string {
@@ -2075,7 +2253,7 @@ type StarCreditGrantOutResponse struct {
 
 func (x *StarCreditGrantOutResponse) Reset() {
 	*x = StarCreditGrantOutResponse{}
-	mi := &file_star_v1_star_proto_msgTypes[29]
+	mi := &file_star_v1_star_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2087,7 +2265,7 @@ func (x *StarCreditGrantOutResponse) String() string {
 func (*StarCreditGrantOutResponse) ProtoMessage() {}
 
 func (x *StarCreditGrantOutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[29]
+	mi := &file_star_v1_star_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2100,7 +2278,7 @@ func (x *StarCreditGrantOutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarCreditGrantOutResponse.ProtoReflect.Descriptor instead.
 func (*StarCreditGrantOutResponse) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{29}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *StarCreditGrantOutResponse) GetAck() *StarAck {
@@ -2133,7 +2311,7 @@ type StarPromoteOrderCreateRequest struct {
 
 func (x *StarPromoteOrderCreateRequest) Reset() {
 	*x = StarPromoteOrderCreateRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[30]
+	mi := &file_star_v1_star_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2145,7 +2323,7 @@ func (x *StarPromoteOrderCreateRequest) String() string {
 func (*StarPromoteOrderCreateRequest) ProtoMessage() {}
 
 func (x *StarPromoteOrderCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[30]
+	mi := &file_star_v1_star_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2158,7 +2336,7 @@ func (x *StarPromoteOrderCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarPromoteOrderCreateRequest.ProtoReflect.Descriptor instead.
 func (*StarPromoteOrderCreateRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{30}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *StarPromoteOrderCreateRequest) GetPromoteNo() string {
@@ -2223,7 +2401,7 @@ type StarPromoteOrderSettleRequest struct {
 
 func (x *StarPromoteOrderSettleRequest) Reset() {
 	*x = StarPromoteOrderSettleRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[31]
+	mi := &file_star_v1_star_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2235,7 +2413,7 @@ func (x *StarPromoteOrderSettleRequest) String() string {
 func (*StarPromoteOrderSettleRequest) ProtoMessage() {}
 
 func (x *StarPromoteOrderSettleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[31]
+	mi := &file_star_v1_star_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2248,7 +2426,7 @@ func (x *StarPromoteOrderSettleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarPromoteOrderSettleRequest.ProtoReflect.Descriptor instead.
 func (*StarPromoteOrderSettleRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{31}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *StarPromoteOrderSettleRequest) GetPromoteNo() string {
@@ -2291,7 +2469,7 @@ type StarSettleTargetLine struct {
 
 func (x *StarSettleTargetLine) Reset() {
 	*x = StarSettleTargetLine{}
-	mi := &file_star_v1_star_proto_msgTypes[32]
+	mi := &file_star_v1_star_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2303,7 +2481,7 @@ func (x *StarSettleTargetLine) String() string {
 func (*StarSettleTargetLine) ProtoMessage() {}
 
 func (x *StarSettleTargetLine) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[32]
+	mi := &file_star_v1_star_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2316,7 +2494,7 @@ func (x *StarSettleTargetLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarSettleTargetLine.ProtoReflect.Descriptor instead.
 func (*StarSettleTargetLine) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{32}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *StarSettleTargetLine) GetInstanceId() string {
@@ -2357,7 +2535,7 @@ type StarSettleBill struct {
 
 func (x *StarSettleBill) Reset() {
 	*x = StarSettleBill{}
-	mi := &file_star_v1_star_proto_msgTypes[33]
+	mi := &file_star_v1_star_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2369,7 +2547,7 @@ func (x *StarSettleBill) String() string {
 func (*StarSettleBill) ProtoMessage() {}
 
 func (x *StarSettleBill) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[33]
+	mi := &file_star_v1_star_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2382,7 +2560,7 @@ func (x *StarSettleBill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarSettleBill.ProtoReflect.Descriptor instead.
 func (*StarSettleBill) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{33}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *StarSettleBill) GetSettleNo() string {
@@ -2452,7 +2630,7 @@ type StarPromoteOrderSettleResponse struct {
 
 func (x *StarPromoteOrderSettleResponse) Reset() {
 	*x = StarPromoteOrderSettleResponse{}
-	mi := &file_star_v1_star_proto_msgTypes[34]
+	mi := &file_star_v1_star_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2464,7 +2642,7 @@ func (x *StarPromoteOrderSettleResponse) String() string {
 func (*StarPromoteOrderSettleResponse) ProtoMessage() {}
 
 func (x *StarPromoteOrderSettleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[34]
+	mi := &file_star_v1_star_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2477,7 +2655,7 @@ func (x *StarPromoteOrderSettleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarPromoteOrderSettleResponse.ProtoReflect.Descriptor instead.
 func (*StarPromoteOrderSettleResponse) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{34}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *StarPromoteOrderSettleResponse) GetAck() *StarAck {
@@ -2506,7 +2684,7 @@ type StarPromoteOrderCancelRequest struct {
 
 func (x *StarPromoteOrderCancelRequest) Reset() {
 	*x = StarPromoteOrderCancelRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[35]
+	mi := &file_star_v1_star_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2518,7 +2696,7 @@ func (x *StarPromoteOrderCancelRequest) String() string {
 func (*StarPromoteOrderCancelRequest) ProtoMessage() {}
 
 func (x *StarPromoteOrderCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[35]
+	mi := &file_star_v1_star_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2531,7 +2709,7 @@ func (x *StarPromoteOrderCancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarPromoteOrderCancelRequest.ProtoReflect.Descriptor instead.
 func (*StarPromoteOrderCancelRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{35}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *StarPromoteOrderCancelRequest) GetPromoteNo() string {
@@ -2566,7 +2744,7 @@ type StarPromoteOrderCancelResponse struct {
 
 func (x *StarPromoteOrderCancelResponse) Reset() {
 	*x = StarPromoteOrderCancelResponse{}
-	mi := &file_star_v1_star_proto_msgTypes[36]
+	mi := &file_star_v1_star_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2578,7 +2756,7 @@ func (x *StarPromoteOrderCancelResponse) String() string {
 func (*StarPromoteOrderCancelResponse) ProtoMessage() {}
 
 func (x *StarPromoteOrderCancelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[36]
+	mi := &file_star_v1_star_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2591,7 +2769,7 @@ func (x *StarPromoteOrderCancelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarPromoteOrderCancelResponse.ProtoReflect.Descriptor instead.
 func (*StarPromoteOrderCancelResponse) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{36}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *StarPromoteOrderCancelResponse) GetAck() *StarAck {
@@ -2624,7 +2802,7 @@ type StarReportPromoteStatsRequest struct {
 
 func (x *StarReportPromoteStatsRequest) Reset() {
 	*x = StarReportPromoteStatsRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[37]
+	mi := &file_star_v1_star_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2814,7 @@ func (x *StarReportPromoteStatsRequest) String() string {
 func (*StarReportPromoteStatsRequest) ProtoMessage() {}
 
 func (x *StarReportPromoteStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[37]
+	mi := &file_star_v1_star_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2827,7 @@ func (x *StarReportPromoteStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarReportPromoteStatsRequest.ProtoReflect.Descriptor instead.
 func (*StarReportPromoteStatsRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{37}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *StarReportPromoteStatsRequest) GetPromoteNo() string {
@@ -2711,7 +2889,7 @@ type StarReportOutcomeRequest struct {
 
 func (x *StarReportOutcomeRequest) Reset() {
 	*x = StarReportOutcomeRequest{}
-	mi := &file_star_v1_star_proto_msgTypes[38]
+	mi := &file_star_v1_star_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2723,7 +2901,7 @@ func (x *StarReportOutcomeRequest) String() string {
 func (*StarReportOutcomeRequest) ProtoMessage() {}
 
 func (x *StarReportOutcomeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_star_v1_star_proto_msgTypes[38]
+	mi := &file_star_v1_star_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2736,7 +2914,7 @@ func (x *StarReportOutcomeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StarReportOutcomeRequest.ProtoReflect.Descriptor instead.
 func (*StarReportOutcomeRequest) Descriptor() ([]byte, []int) {
-	return file_star_v1_star_proto_rawDescGZIP(), []int{38}
+	return file_star_v1_star_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *StarReportOutcomeRequest) GetReportNo() string {
@@ -2970,7 +3148,26 @@ const file_star_v1_star_proto_rawDesc = "" +
 	"\x1dStarPullContentReportsRequest\"\x88\x01\n" +
 	"\x1eStarPullContentReportsResponse\x12+\n" +
 	"\x03ack\x18\x01 \x01(\v2\x19.licenhub.star.v1.StarAckR\x03ack\x129\n" +
-	"\x05items\x18\x02 \x03(\v2#.licenhub.star.v1.StarContentReportR\x05items\"\x8e\x01\n" +
+	"\x05items\x18\x02 \x03(\v2#.licenhub.star.v1.StarContentReportR\x05items\"y\n" +
+	"\x18PullRouteSnapshotRequest\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x01 \x01(\tR\tpageToken\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12!\n" +
+	"\fknown_digest\x18\x03 \x01(\tR\vknownDigest\"\xff\x02\n" +
+	"\x19PullRouteSnapshotResponse\x12+\n" +
+	"\x03ack\x18\x01 \x01(\v2\x19.licenhub.star.v1.StarAckR\x03ack\x12\x1d\n" +
+	"\n" +
+	"project_no\x18\x02 \x01(\tR\tprojectNo\x12'\n" +
+	"\x0fsnapshot_digest\x18\x03 \x01(\tR\x0esnapshotDigest\x12\x14\n" +
+	"\x05total\x18\x04 \x01(\x03R\x05total\x12\x1d\n" +
+	"\n" +
+	"item_count\x18\x05 \x01(\x05R\titemCount\x12\x1c\n" +
+	"\ttruncated\x18\x06 \x01(\bR\ttruncated\x12\x1c\n" +
+	"\tunchanged\x18\a \x01(\bR\tunchanged\x127\n" +
+	"\x05items\x18\b \x03(\v2!.licenhub.star.v1.StarContentItemR\x05items\x12&\n" +
+	"\x0fnext_page_token\x18\t \x01(\tR\rnextPageToken\x12\x1b\n" +
+	"\tpulled_at\x18\n" +
+	" \x01(\x03R\bpulledAt\"\x8e\x01\n" +
 	"\x19StarCreditPurchaseRequest\x12\x1f\n" +
 	"\vpurchase_no\x18\x01 \x01(\tR\n" +
 	"purchaseNo\x12\x16\n" +
@@ -3058,14 +3255,15 @@ const file_star_v1_star_proto_rawDesc = "" +
 	"\tListPeers\x12&.licenhub.star.v1.StarListPeersRequest\x1a'.licenhub.star.v1.StarListPeersResponse2\xe3\x01\n" +
 	"\x10StarIndexService\x12e\n" +
 	"\fPushHotIndex\x12).licenhub.star.v1.StarPushHotIndexRequest\x1a*.licenhub.star.v1.StarPushHotIndexResponse\x12h\n" +
-	"\rPullGlobalHot\x12*.licenhub.star.v1.StarPullGlobalHotRequest\x1a+.licenhub.star.v1.StarPullGlobalHotResponse2\xc9\x05\n" +
+	"\rPullGlobalHot\x12*.licenhub.star.v1.StarPullGlobalHotRequest\x1a+.licenhub.star.v1.StarPullGlobalHotResponse2\xb7\x06\n" +
 	"\x12StarContentService\x12e\n" +
 	"\fPushContents\x12).licenhub.star.v1.StarPushContentsRequest\x1a*.licenhub.star.v1.StarPushContentsResponse\x12w\n" +
 	"\x12PullGlobalContents\x12/.licenhub.star.v1.StarPullGlobalContentsRequest\x1a0.licenhub.star.v1.StarPullGlobalContentsResponse\x12e\n" +
 	"\fFetchContent\x12).licenhub.star.v1.StarFetchContentRequest\x1a*.licenhub.star.v1.StarFetchContentResponse\x12w\n" +
 	"\x12ReportContentStats\x12/.licenhub.star.v1.StarReportContentStatsRequest\x1a0.licenhub.star.v1.StarReportContentStatsResponse\x12z\n" +
 	"\x13SubmitContentReport\x120.licenhub.star.v1.StarSubmitContentReportRequest\x1a1.licenhub.star.v1.StarSubmitContentReportResponse\x12w\n" +
-	"\x12PullContentReports\x12/.licenhub.star.v1.StarPullContentReportsRequest\x1a0.licenhub.star.v1.StarPullContentReportsResponse2\x91\x05\n" +
+	"\x12PullContentReports\x12/.licenhub.star.v1.StarPullContentReportsRequest\x1a0.licenhub.star.v1.StarPullContentReportsResponse\x12l\n" +
+	"\x11PullRouteSnapshot\x12*.licenhub.star.v1.PullRouteSnapshotRequest\x1a+.licenhub.star.v1.PullRouteSnapshotResponse2\x91\x05\n" +
 	"\x12StarBillingService\x12X\n" +
 	"\x0eCreditPurchase\x12+.licenhub.star.v1.StarCreditPurchaseRequest\x1a\x19.licenhub.star.v1.StarAck\x12k\n" +
 	"\x0eCreditGrantOut\x12+.licenhub.star.v1.StarCreditGrantOutRequest\x1a,.licenhub.star.v1.StarCreditGrantOutResponse\x12`\n" +
@@ -3088,7 +3286,7 @@ func file_star_v1_star_proto_rawDescGZIP() []byte {
 	return file_star_v1_star_proto_rawDescData
 }
 
-var file_star_v1_star_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_star_v1_star_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_star_v1_star_proto_goTypes = []any{
 	(*StarAck)(nil),                         // 0: licenhub.star.v1.StarAck
 	(*StarJoinRequest)(nil),                 // 1: licenhub.star.v1.StarJoinRequest
@@ -3117,18 +3315,20 @@ var file_star_v1_star_proto_goTypes = []any{
 	(*StarContentReport)(nil),               // 24: licenhub.star.v1.StarContentReport
 	(*StarPullContentReportsRequest)(nil),   // 25: licenhub.star.v1.StarPullContentReportsRequest
 	(*StarPullContentReportsResponse)(nil),  // 26: licenhub.star.v1.StarPullContentReportsResponse
-	(*StarCreditPurchaseRequest)(nil),       // 27: licenhub.star.v1.StarCreditPurchaseRequest
-	(*StarCreditGrantOutRequest)(nil),       // 28: licenhub.star.v1.StarCreditGrantOutRequest
-	(*StarCreditGrantOutResponse)(nil),      // 29: licenhub.star.v1.StarCreditGrantOutResponse
-	(*StarPromoteOrderCreateRequest)(nil),   // 30: licenhub.star.v1.StarPromoteOrderCreateRequest
-	(*StarPromoteOrderSettleRequest)(nil),   // 31: licenhub.star.v1.StarPromoteOrderSettleRequest
-	(*StarSettleTargetLine)(nil),            // 32: licenhub.star.v1.StarSettleTargetLine
-	(*StarSettleBill)(nil),                  // 33: licenhub.star.v1.StarSettleBill
-	(*StarPromoteOrderSettleResponse)(nil),  // 34: licenhub.star.v1.StarPromoteOrderSettleResponse
-	(*StarPromoteOrderCancelRequest)(nil),   // 35: licenhub.star.v1.StarPromoteOrderCancelRequest
-	(*StarPromoteOrderCancelResponse)(nil),  // 36: licenhub.star.v1.StarPromoteOrderCancelResponse
-	(*StarReportPromoteStatsRequest)(nil),   // 37: licenhub.star.v1.StarReportPromoteStatsRequest
-	(*StarReportOutcomeRequest)(nil),        // 38: licenhub.star.v1.StarReportOutcomeRequest
+	(*PullRouteSnapshotRequest)(nil),        // 27: licenhub.star.v1.PullRouteSnapshotRequest
+	(*PullRouteSnapshotResponse)(nil),       // 28: licenhub.star.v1.PullRouteSnapshotResponse
+	(*StarCreditPurchaseRequest)(nil),       // 29: licenhub.star.v1.StarCreditPurchaseRequest
+	(*StarCreditGrantOutRequest)(nil),       // 30: licenhub.star.v1.StarCreditGrantOutRequest
+	(*StarCreditGrantOutResponse)(nil),      // 31: licenhub.star.v1.StarCreditGrantOutResponse
+	(*StarPromoteOrderCreateRequest)(nil),   // 32: licenhub.star.v1.StarPromoteOrderCreateRequest
+	(*StarPromoteOrderSettleRequest)(nil),   // 33: licenhub.star.v1.StarPromoteOrderSettleRequest
+	(*StarSettleTargetLine)(nil),            // 34: licenhub.star.v1.StarSettleTargetLine
+	(*StarSettleBill)(nil),                  // 35: licenhub.star.v1.StarSettleBill
+	(*StarPromoteOrderSettleResponse)(nil),  // 36: licenhub.star.v1.StarPromoteOrderSettleResponse
+	(*StarPromoteOrderCancelRequest)(nil),   // 37: licenhub.star.v1.StarPromoteOrderCancelRequest
+	(*StarPromoteOrderCancelResponse)(nil),  // 38: licenhub.star.v1.StarPromoteOrderCancelResponse
+	(*StarReportPromoteStatsRequest)(nil),   // 39: licenhub.star.v1.StarReportPromoteStatsRequest
+	(*StarReportOutcomeRequest)(nil),        // 40: licenhub.star.v1.StarReportOutcomeRequest
 }
 var file_star_v1_star_proto_depIdxs = []int32{
 	0,  // 0: licenhub.star.v1.StarJoinResponse.ack:type_name -> licenhub.star.v1.StarAck
@@ -3149,50 +3349,54 @@ var file_star_v1_star_proto_depIdxs = []int32{
 	0,  // 15: licenhub.star.v1.StarSubmitContentReportResponse.ack:type_name -> licenhub.star.v1.StarAck
 	0,  // 16: licenhub.star.v1.StarPullContentReportsResponse.ack:type_name -> licenhub.star.v1.StarAck
 	24, // 17: licenhub.star.v1.StarPullContentReportsResponse.items:type_name -> licenhub.star.v1.StarContentReport
-	0,  // 18: licenhub.star.v1.StarCreditGrantOutResponse.ack:type_name -> licenhub.star.v1.StarAck
-	32, // 19: licenhub.star.v1.StarSettleBill.target_lines:type_name -> licenhub.star.v1.StarSettleTargetLine
-	0,  // 20: licenhub.star.v1.StarPromoteOrderSettleResponse.ack:type_name -> licenhub.star.v1.StarAck
-	33, // 21: licenhub.star.v1.StarPromoteOrderSettleResponse.bill:type_name -> licenhub.star.v1.StarSettleBill
-	0,  // 22: licenhub.star.v1.StarPromoteOrderCancelResponse.ack:type_name -> licenhub.star.v1.StarAck
-	1,  // 23: licenhub.star.v1.StarDirectoryService.Join:input_type -> licenhub.star.v1.StarJoinRequest
-	3,  // 24: licenhub.star.v1.StarDirectoryService.ListPeers:input_type -> licenhub.star.v1.StarListPeersRequest
-	7,  // 25: licenhub.star.v1.StarIndexService.PushHotIndex:input_type -> licenhub.star.v1.StarPushHotIndexRequest
-	9,  // 26: licenhub.star.v1.StarIndexService.PullGlobalHot:input_type -> licenhub.star.v1.StarPullGlobalHotRequest
-	13, // 27: licenhub.star.v1.StarContentService.PushContents:input_type -> licenhub.star.v1.StarPushContentsRequest
-	15, // 28: licenhub.star.v1.StarContentService.PullGlobalContents:input_type -> licenhub.star.v1.StarPullGlobalContentsRequest
-	17, // 29: licenhub.star.v1.StarContentService.FetchContent:input_type -> licenhub.star.v1.StarFetchContentRequest
-	20, // 30: licenhub.star.v1.StarContentService.ReportContentStats:input_type -> licenhub.star.v1.StarReportContentStatsRequest
-	22, // 31: licenhub.star.v1.StarContentService.SubmitContentReport:input_type -> licenhub.star.v1.StarSubmitContentReportRequest
-	25, // 32: licenhub.star.v1.StarContentService.PullContentReports:input_type -> licenhub.star.v1.StarPullContentReportsRequest
-	27, // 33: licenhub.star.v1.StarBillingService.CreditPurchase:input_type -> licenhub.star.v1.StarCreditPurchaseRequest
-	28, // 34: licenhub.star.v1.StarBillingService.CreditGrantOut:input_type -> licenhub.star.v1.StarCreditGrantOutRequest
-	30, // 35: licenhub.star.v1.StarBillingService.PromoteOrderCreate:input_type -> licenhub.star.v1.StarPromoteOrderCreateRequest
-	31, // 36: licenhub.star.v1.StarBillingService.PromoteOrderSettle:input_type -> licenhub.star.v1.StarPromoteOrderSettleRequest
-	35, // 37: licenhub.star.v1.StarBillingService.PromoteOrderCancel:input_type -> licenhub.star.v1.StarPromoteOrderCancelRequest
-	37, // 38: licenhub.star.v1.StarBillingService.ReportPromoteStats:input_type -> licenhub.star.v1.StarReportPromoteStatsRequest
-	38, // 39: licenhub.star.v1.StarArbitrationService.ReportOutcome:input_type -> licenhub.star.v1.StarReportOutcomeRequest
-	2,  // 40: licenhub.star.v1.StarDirectoryService.Join:output_type -> licenhub.star.v1.StarJoinResponse
-	5,  // 41: licenhub.star.v1.StarDirectoryService.ListPeers:output_type -> licenhub.star.v1.StarListPeersResponse
-	8,  // 42: licenhub.star.v1.StarIndexService.PushHotIndex:output_type -> licenhub.star.v1.StarPushHotIndexResponse
-	11, // 43: licenhub.star.v1.StarIndexService.PullGlobalHot:output_type -> licenhub.star.v1.StarPullGlobalHotResponse
-	14, // 44: licenhub.star.v1.StarContentService.PushContents:output_type -> licenhub.star.v1.StarPushContentsResponse
-	16, // 45: licenhub.star.v1.StarContentService.PullGlobalContents:output_type -> licenhub.star.v1.StarPullGlobalContentsResponse
-	18, // 46: licenhub.star.v1.StarContentService.FetchContent:output_type -> licenhub.star.v1.StarFetchContentResponse
-	21, // 47: licenhub.star.v1.StarContentService.ReportContentStats:output_type -> licenhub.star.v1.StarReportContentStatsResponse
-	23, // 48: licenhub.star.v1.StarContentService.SubmitContentReport:output_type -> licenhub.star.v1.StarSubmitContentReportResponse
-	26, // 49: licenhub.star.v1.StarContentService.PullContentReports:output_type -> licenhub.star.v1.StarPullContentReportsResponse
-	0,  // 50: licenhub.star.v1.StarBillingService.CreditPurchase:output_type -> licenhub.star.v1.StarAck
-	29, // 51: licenhub.star.v1.StarBillingService.CreditGrantOut:output_type -> licenhub.star.v1.StarCreditGrantOutResponse
-	0,  // 52: licenhub.star.v1.StarBillingService.PromoteOrderCreate:output_type -> licenhub.star.v1.StarAck
-	34, // 53: licenhub.star.v1.StarBillingService.PromoteOrderSettle:output_type -> licenhub.star.v1.StarPromoteOrderSettleResponse
-	36, // 54: licenhub.star.v1.StarBillingService.PromoteOrderCancel:output_type -> licenhub.star.v1.StarPromoteOrderCancelResponse
-	0,  // 55: licenhub.star.v1.StarBillingService.ReportPromoteStats:output_type -> licenhub.star.v1.StarAck
-	0,  // 56: licenhub.star.v1.StarArbitrationService.ReportOutcome:output_type -> licenhub.star.v1.StarAck
-	40, // [40:57] is the sub-list for method output_type
-	23, // [23:40] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	0,  // 18: licenhub.star.v1.PullRouteSnapshotResponse.ack:type_name -> licenhub.star.v1.StarAck
+	12, // 19: licenhub.star.v1.PullRouteSnapshotResponse.items:type_name -> licenhub.star.v1.StarContentItem
+	0,  // 20: licenhub.star.v1.StarCreditGrantOutResponse.ack:type_name -> licenhub.star.v1.StarAck
+	34, // 21: licenhub.star.v1.StarSettleBill.target_lines:type_name -> licenhub.star.v1.StarSettleTargetLine
+	0,  // 22: licenhub.star.v1.StarPromoteOrderSettleResponse.ack:type_name -> licenhub.star.v1.StarAck
+	35, // 23: licenhub.star.v1.StarPromoteOrderSettleResponse.bill:type_name -> licenhub.star.v1.StarSettleBill
+	0,  // 24: licenhub.star.v1.StarPromoteOrderCancelResponse.ack:type_name -> licenhub.star.v1.StarAck
+	1,  // 25: licenhub.star.v1.StarDirectoryService.Join:input_type -> licenhub.star.v1.StarJoinRequest
+	3,  // 26: licenhub.star.v1.StarDirectoryService.ListPeers:input_type -> licenhub.star.v1.StarListPeersRequest
+	7,  // 27: licenhub.star.v1.StarIndexService.PushHotIndex:input_type -> licenhub.star.v1.StarPushHotIndexRequest
+	9,  // 28: licenhub.star.v1.StarIndexService.PullGlobalHot:input_type -> licenhub.star.v1.StarPullGlobalHotRequest
+	13, // 29: licenhub.star.v1.StarContentService.PushContents:input_type -> licenhub.star.v1.StarPushContentsRequest
+	15, // 30: licenhub.star.v1.StarContentService.PullGlobalContents:input_type -> licenhub.star.v1.StarPullGlobalContentsRequest
+	17, // 31: licenhub.star.v1.StarContentService.FetchContent:input_type -> licenhub.star.v1.StarFetchContentRequest
+	20, // 32: licenhub.star.v1.StarContentService.ReportContentStats:input_type -> licenhub.star.v1.StarReportContentStatsRequest
+	22, // 33: licenhub.star.v1.StarContentService.SubmitContentReport:input_type -> licenhub.star.v1.StarSubmitContentReportRequest
+	25, // 34: licenhub.star.v1.StarContentService.PullContentReports:input_type -> licenhub.star.v1.StarPullContentReportsRequest
+	27, // 35: licenhub.star.v1.StarContentService.PullRouteSnapshot:input_type -> licenhub.star.v1.PullRouteSnapshotRequest
+	29, // 36: licenhub.star.v1.StarBillingService.CreditPurchase:input_type -> licenhub.star.v1.StarCreditPurchaseRequest
+	30, // 37: licenhub.star.v1.StarBillingService.CreditGrantOut:input_type -> licenhub.star.v1.StarCreditGrantOutRequest
+	32, // 38: licenhub.star.v1.StarBillingService.PromoteOrderCreate:input_type -> licenhub.star.v1.StarPromoteOrderCreateRequest
+	33, // 39: licenhub.star.v1.StarBillingService.PromoteOrderSettle:input_type -> licenhub.star.v1.StarPromoteOrderSettleRequest
+	37, // 40: licenhub.star.v1.StarBillingService.PromoteOrderCancel:input_type -> licenhub.star.v1.StarPromoteOrderCancelRequest
+	39, // 41: licenhub.star.v1.StarBillingService.ReportPromoteStats:input_type -> licenhub.star.v1.StarReportPromoteStatsRequest
+	40, // 42: licenhub.star.v1.StarArbitrationService.ReportOutcome:input_type -> licenhub.star.v1.StarReportOutcomeRequest
+	2,  // 43: licenhub.star.v1.StarDirectoryService.Join:output_type -> licenhub.star.v1.StarJoinResponse
+	5,  // 44: licenhub.star.v1.StarDirectoryService.ListPeers:output_type -> licenhub.star.v1.StarListPeersResponse
+	8,  // 45: licenhub.star.v1.StarIndexService.PushHotIndex:output_type -> licenhub.star.v1.StarPushHotIndexResponse
+	11, // 46: licenhub.star.v1.StarIndexService.PullGlobalHot:output_type -> licenhub.star.v1.StarPullGlobalHotResponse
+	14, // 47: licenhub.star.v1.StarContentService.PushContents:output_type -> licenhub.star.v1.StarPushContentsResponse
+	16, // 48: licenhub.star.v1.StarContentService.PullGlobalContents:output_type -> licenhub.star.v1.StarPullGlobalContentsResponse
+	18, // 49: licenhub.star.v1.StarContentService.FetchContent:output_type -> licenhub.star.v1.StarFetchContentResponse
+	21, // 50: licenhub.star.v1.StarContentService.ReportContentStats:output_type -> licenhub.star.v1.StarReportContentStatsResponse
+	23, // 51: licenhub.star.v1.StarContentService.SubmitContentReport:output_type -> licenhub.star.v1.StarSubmitContentReportResponse
+	26, // 52: licenhub.star.v1.StarContentService.PullContentReports:output_type -> licenhub.star.v1.StarPullContentReportsResponse
+	28, // 53: licenhub.star.v1.StarContentService.PullRouteSnapshot:output_type -> licenhub.star.v1.PullRouteSnapshotResponse
+	0,  // 54: licenhub.star.v1.StarBillingService.CreditPurchase:output_type -> licenhub.star.v1.StarAck
+	31, // 55: licenhub.star.v1.StarBillingService.CreditGrantOut:output_type -> licenhub.star.v1.StarCreditGrantOutResponse
+	0,  // 56: licenhub.star.v1.StarBillingService.PromoteOrderCreate:output_type -> licenhub.star.v1.StarAck
+	36, // 57: licenhub.star.v1.StarBillingService.PromoteOrderSettle:output_type -> licenhub.star.v1.StarPromoteOrderSettleResponse
+	38, // 58: licenhub.star.v1.StarBillingService.PromoteOrderCancel:output_type -> licenhub.star.v1.StarPromoteOrderCancelResponse
+	0,  // 59: licenhub.star.v1.StarBillingService.ReportPromoteStats:output_type -> licenhub.star.v1.StarAck
+	0,  // 60: licenhub.star.v1.StarArbitrationService.ReportOutcome:output_type -> licenhub.star.v1.StarAck
+	43, // [43:61] is the sub-list for method output_type
+	25, // [25:43] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_star_v1_star_proto_init() }
@@ -3206,7 +3410,7 @@ func file_star_v1_star_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_star_v1_star_proto_rawDesc), len(file_star_v1_star_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

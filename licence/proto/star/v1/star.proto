@@ -65,6 +65,8 @@ service StarContentService {
   rpc SubmitContentReport(StarSubmitContentReportRequest) returns (StarSubmitContentReportResponse);
   // PullContentReports - 拉取当前实例作为举报方或源方的举报与仲裁状态。
   rpc PullContentReports(StarPullContentReportsRequest) returns (StarPullContentReportsResponse);
+  // PullRouteSnapshot - 拉取路由表自描述分页快照（snapshot_digest 跨页一致，收齐后由调用方复算）。
+  rpc PullRouteSnapshot(PullRouteSnapshotRequest) returns (PullRouteSnapshotResponse);
 }
 
 // StarBillingService - 清结算：点数发行（舰长批发）+ 投流单 hold/settle/refund + 分账。
@@ -308,6 +310,27 @@ message StarPullContentReportsRequest {
 message StarPullContentReportsResponse {
   StarAck ack = 1;
   repeated StarContentReport items = 2;
+}
+
+// PullRouteSnapshotRequest - 路由快照分页拉取请求。
+message PullRouteSnapshotRequest {
+  string page_token = 1;   // 空 = 第一页；后续传上一页的 next_page_token
+  int32 page_size = 2;     // 0 = 网关默认（500）；服务端可按字节预算缩小
+  string known_digest = 3; // 可选：本地已提交的 snapshot_digest；命中返回 unchanged=true
+}
+
+// PullRouteSnapshotResponse - 路由快照分页响应（自描述摘要，跨页一致）。
+message PullRouteSnapshotResponse {
+  StarAck ack = 1;
+  string project_no = 2;
+  string snapshot_digest = 3; // 整个快照（跨页）的 sha256 hex
+  int64 total = 4;            // 符合条件候选总数（配额前）
+  int32 item_count = 5;       // 本快照条数（配额后；= 各页 items 之和）
+  bool truncated = 6;         // total > item_count
+  bool unchanged = 7;         // known_digest 命中
+  repeated StarContentItem items = 8; // 只含卡片；Content/CommentsPreview/Embedding 必须为空
+  string next_page_token = 9; // 空 = 最后一页
+  int64 pulled_at = 10;       // 网关生成快照的毫秒时间
 }
 
 // ============================== 清结算 ==============================

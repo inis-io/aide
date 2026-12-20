@@ -40,6 +40,21 @@ func starContentItemMap(item *starv1.StarContentItem) map[string]any {
 	return row
 }
 
+// starRouteSnapshotMap - 路由快照响应 proto → 信封 data：gRPC 逐字段转换会静默丢未列出字段，
+// 故白名单显式列出全部字段（items 为空也必须回 []，不能缺键）。
+func starRouteSnapshotMap(response *starv1.PullRouteSnapshotResponse) map[string]any {
+	items := make([]map[string]any, 0, len(response.GetItems()))
+	for _, item := range response.GetItems() {
+		items = append(items, starContentItemMap(item))
+	}
+	return map[string]any{
+		"projectNo": response.GetProjectNo(), "snapshotDigest": response.GetSnapshotDigest(),
+		"total": response.GetTotal(), "itemCount": response.GetItemCount(),
+		"truncated": response.GetTruncated(), "unchanged": response.GetUnchanged(),
+		"items": items, "nextPageToken": response.GetNextPageToken(), "pulledAt": response.GetPulledAt(),
+	}
+}
+
 func starContentReportMap(item *starv1.StarContentReport) map[string]any {
 	row := map[string]any{
 		"reportNo": item.GetReportNo(), "fromInstanceId": item.GetFromInstanceId(), "originInstanceId": item.GetOriginInstanceId(),

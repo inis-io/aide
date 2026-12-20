@@ -832,13 +832,37 @@ func activateByCode(ctx context.Context, client *licence.Client, code string) er
 | 方法 | 说明 | 幂等 |
 |---|---|---|
 | `PushContents(ctx, StarPushContentsInput)` | 按实例 + 内容类型整批替换全量候选；空批清空该类型 | 快照幂等 |
-| `PullGlobalContents(ctx, StarPullGlobalContentsInput)` | 按类型、分类、语言与帖子配比拉取全网候选，返回 `nextPullAt` | 只读 |
+| `PullGlobalContents(ctx, StarPullGlobalContentsInput)` | 旧链路兼容：按类型、分类、语言与帖子配比拉取全网候选，返回 `nextPullAt`；新全量对账请用 `PullRouteSnapshot` | 只读 |
+| `PullRouteSnapshot(ctx, StarPullRouteSnapshotInput)` | 分页拉取路由表自描述快照：`pageToken`/`pageSize`/`knownDigest` → `projectNo`/`snapshotDigest`/`total`/`itemCount`/`truncated`/`unchanged`/`items`/`nextPageToken`/`pulledAt`；`knownDigest` 命中返回 `unchanged=true` 且 `items=[]`；分页期间快照变化返回 `CONFLICT` | 只读 |
 | `FetchContent(ctx, StarFetchContentInput)` | 按来源实例 + 类型 + 内容 ID 读取正文与首屏评论 | 只读 |
 | `ReportContentStats(ctx, StarReportContentStatsInput)` | 上报活跃用户聚合数、曝光、原文点击、详情、隐藏与举报的小时聚合值 | 同小时整行覆盖 |
 | `SubmitContentReport(ctx, StarSubmitContentReportInput)` | 提交帖子/动态内容级举报并返回网关 `reportNo` | 按 `requestId` 幂等 |
 | `PullContentReports(ctx)` | 拉取当前实例作为举报方或源方的举报、证据与仲裁结果 | 只读 |
 
-内容类型固定为 `StarContentTypeNote` / `StarContentTypeMoment`。实例编号缺省取 `Options.InstanceNo`；正文快照不包含用户行为数据、IP 或轨迹。六个方法均支持 HTTP 与 gRPC，协议矩阵见 `proto/star/v1/protocol-matrix.yaml`。`StarReportOutcomeInput.ContentType` 用于动态仲裁，空值按 `note` 兼容既有调用。
+内容类型固定为 `StarContentTypeNote` / `StarContentTypeMoment`。实例编号缺省取 `Options.InstanceNo`；正文快照不包含用户行为数据、IP 或轨迹。七个方法均支持 HTTP 与 gRPC，协议矩阵见 `proto/star/v1/protocol-matrix.yaml`。`StarReportOutcomeInput.ContentType` 用于动态仲裁，空值按 `note` 兼容既有调用。
+
+**路由快照（`PullRouteSnapshot`）**：`StarContentService/PullRouteSnapshot`，`POST /api/v1/star/contents/route-snapshot`。
+
+```go
+type StarPullRouteSnapshotInput struct {
+    PageToken   string `json:"pageToken"`   // 空 = 第一页；后续传上一页的 nextPageToken
+    PageSize    int    `json:"pageSize"`    // 0 = 网关默认（500）；服务端可按字节预算缩小
+    KnownDigest string `json:"knownDigest"` // 可选：本地已提交的 snapshotDigest；命中返回 unchanged=true
+}
+type StarPullRouteSnapshotResult struct {
+    ProjectNo      string            `json:"projectNo"`
+    SnapshotDigest string            `json:"snapshotDigest"` // 整个快照（跨页）的 sha256 hex
+    Total          int64             `json:"total"`          // 候选总数（配额前）
+    ItemCount      int32             `json:"itemCount"`      // 本快照条数（配额后；= 各页 items 之和）
+    Truncated      bool              `json:"truncated"`      // total > itemCount
+    Unchanged      bool              `json:"unchanged"`      // knownDigest 命中
+    Items          []StarContentItem `json:"items"`          // 仅卡片；Content/CommentsPreview/Embedding 为空；恒非 nil
+    NextPageToken  string            `json:"nextPageToken"`  // 空 = 最后一页
+    PulledAt       int64             `json:"pulledAt"`       // 网关生成快照的毫秒时间
+}
+```
+
+调用方沿 `nextPageToken` 循环拉取全部页：每页校验 `projectNo` 与 `snapshotDigest` 一致，收齐后用全部 `items` 复算摘要；`unchanged=true` 时只刷新时间、不替换路由内容。分页期间快照变化时网关返回 `CONFLICT`，SDK 原样返回 `*apis.Error`，调用方应从第一页重新拉取（建议最多重试 2 次）。`snapshotDigest` 只做完整性/一致性校验，不是签名；响应真实性以 TLS + 网关可信为边界。
 
 ---
 

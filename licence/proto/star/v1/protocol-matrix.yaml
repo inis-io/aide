@@ -22,7 +22,7 @@ defaults:
 #   10 关键业务码（空格分隔，口径同 apis 运行面：逐字挂在 status 的 errdetails.ErrorInfo.Reason，
 #      与 HTTP 运行面失败信封 code 同源；NOT_FOUND 是认证失败的唯一外显码——模糊 404 防爆破）
 #   11 HTTP 路由落地状态（landed 已落地 / pending 待落地；licen-hub 服务端 S2 与
-#      SDK runtime S3 均已落地，15 行全部 landed）
+#      SDK runtime S3 均已落地，18 行全部 landed）
 #
 # 凭证族与幂等键不进消息：token/时间戳/nonce/签名走 metadata x-license-*，
 # 调用级幂等键走 metadata x-request-id（等价 HTTP X-Request-Id）。
@@ -37,6 +37,8 @@ runtime:
   # 区块内容互联：按实例 + 类型整批替换快照；空批 = 清空，快照天然幂等。
   - [Client.Star.PushContents, POST, /api/v1/star/contents/push, licenhub.star.v1.StarContentService/PushContents, activation-sign-v1, "", star, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN RATE_LIMITED INTERNAL_ERROR", landed]
   - [Client.Star.PullGlobalContents, POST, /api/v1/star/contents/pull, licenhub.star.v1.StarContentService/PullGlobalContents, activation-sign-v1, "", star, read, normal, read-only, "NOT_FOUND UNAUTHORIZED FORBIDDEN INVALID_ARGUMENT RATE_LIMITED INTERNAL_ERROR", landed]
+  # 路由表自描述分页快照：只读；known_digest 命中返回 unchanged（items=[]）；分页期间快照变化 → CONFLICT。
+  - [Client.Star.PullRouteSnapshot, POST, /api/v1/star/contents/route-snapshot, licenhub.star.v1.StarContentService/PullRouteSnapshot, activation-sign-v1, "", star, read, normal, read-only, "NOT_FOUND UNAUTHORIZED FORBIDDEN INVALID_ARGUMENT CONFLICT INTERNAL_ERROR", landed]
   - [Client.Star.FetchContent, POST, /api/v1/star/contents/fetch, licenhub.star.v1.StarContentService/FetchContent, activation-sign-v1, "", star, read, normal, read-only, "NOT_FOUND UNAUTHORIZED FORBIDDEN INVALID_ARGUMENT INTERNAL_ERROR", landed]
   - [Client.Star.ReportContentStats, POST, /api/v1/star/contents/report-stats, licenhub.star.v1.StarContentService/ReportContentStats, activation-sign-v1, "", star, write, normal, true, "INVALID_ARGUMENT NOT_FOUND UNAUTHORIZED FORBIDDEN RATE_LIMITED INTERNAL_ERROR", landed]
   # 内容级举报：request_id 为举报实例内幂等键；拉取只返回当前实例作为举报方或源方的记录。

@@ -4,18 +4,23 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/inis-io/aide/licence/apis"
 	starv1 "github.com/inis-io/aide/licence/proto/star/v1"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 )
 
@@ -67,10 +72,26 @@ func starContentCannedItem() StarContentItem {
 	}
 }
 
+// starContentCall - 单次请求留痕（路径 + 解码后的 camelCase 请求体；分页等同路径多次调用逐次保留）
+type starContentCall struct {
+	path string
+	body map[string]any
+}
+
 type starContentFake struct {
 	t        *testing.T
 	mu       sync.Mutex
 	requests map[string]map[string]any
+	// calls - 按发生顺序的请求留痕（body 以最新一次为准的 requests 之外，保留逐次参数）
+	calls []starContentCall
+	// failCode/failMsg/failDetail - 非空时返回业务失败（CONFLICT / INVALID_ARGUMENT 等）
+	failCode   string
+	failMsg    string
+	failDetail map[string]any
+	// routeSnapshotMode - 路由快照场景："" = 默认两页；"empty" = 空快照；"large" = 大消息单页
+	routeSnapshotMode string
+	// routeSnapshotLargeMeta - large 场景单条 meta 的填充字节数
+	routeSnapshotLargeMeta int
 }
 
 func newStarContentFake(t *testing.T) *starContentFake {
@@ -81,6 +102,7 @@ func (this *starContentFake) record(path string, body map[string]any) {
 	this.mu.Lock()
 	defer this.mu.Unlock()
 	this.requests[path] = body
+	this.calls = append(this.calls, starContentCall{path: path, body: body})
 }
 
 func (this *starContentFake) body(path string) map[string]any {
@@ -91,6 +113,50 @@ func (this *starContentFake) body(path string) map[string]any {
 		this.t.Fatalf("假平台未收到 %s", path)
 	}
 	return body
+}
+
+// callBodies - 指定路径按发生顺序的全部请求体（分页用例逐页断言参数）
+func (this *starContentFake) callBodies(path string) []map[string]any {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	bodies := []map[string]any{}
+	for _, call := range this.calls {
+		if call.path == path {
+			bodies = append(bodies, call.body)
+		}
+	}
+	return bodies
+}
+
+// requestCount - 假平台累计收到的请求数（未激活闸门不得触网断言）
+func (this *starContentFake) requestCount() int {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	return len(this.calls)
+}
+
+func (this *starContentFake) setFailure(code, message string, detail map[string]any) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.failCode, this.failMsg, this.failDetail = code, message, detail
+}
+
+func (this *starContentFake) snapshotFailure() (string, string, map[string]any) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	return this.failCode, this.failMsg, this.failDetail
+}
+
+func (this *starContentFake) setRouteSnapshotMode(mode string) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.routeSnapshotMode = mode
+}
+
+func (this *starContentFake) setRouteSnapshotLargeMeta(size int) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	this.routeSnapshotLargeMeta = size
 }
 
 func starContentMap(item StarContentItem) map[string]any {
@@ -117,6 +183,141 @@ func starContentMap(item StarContentItem) map[string]any {
 	return result
 }
 
+// ============================= 路由快照假数据 =============================
+
+// 路由快照罐头（字段名与 proto PullRouteSnapshotResponse / HTTP camelCase 逐字对齐）。
+const (
+	starRouteSnapshotProject  = "PRJ-STAR-0001"
+	starRouteSnapshotDigest   = "sha256:route-snapshot-v2"
+	starRouteSnapshotPulledAt = int64(1700000200000)
+)
+
+// starRouteSnapshotItem - 路由快照卡片条目（只含卡片字段；正文/评论/向量必须为空）
+func starRouteSnapshotItem(remoteContentId string, scoreNet int64) StarContentItem {
+	originUrl := "https://peer.example.com/notes/" + remoteContentId
+	return StarContentItem{
+		OriginInstanceId: "INS-PEER-0001", ContentType: StarContentTypeNote, RemoteContentId: remoteContentId,
+		ContentHash: "sha256:" + remoteContentId, Percentile: 9000,
+		Meta:        json.RawMessage(`{"title":"路由候选卡片","originUrl":"` + originUrl + `"}`),
+		PublishedAt: 1699999990000, AuthorKey: "author-7", ChannelKey: "channel-3",
+		Category: "tech", Language: "zh", OriginUrl: originUrl, ScoreNet: scoreNet,
+	}
+}
+
+// starRouteSnapshotPages - 默认两页快照（首页 2 条、次页 1 条；total=5、itemCount=3、truncated=true）
+var starRouteSnapshotPages = map[string][]StarContentItem{
+	"":             {starRouteSnapshotItem("route-note-1", 9100), starRouteSnapshotItem("route-note-2", 8800)},
+	"route-page-2": {starRouteSnapshotItem("route-note-3", 8600)},
+}
+
+// starRouteSnapshotPageBody - 假平台单页路由快照（HTTP 与 gRPC 各自显式转换，避免同源映射掩盖字段漂移）
+type starRouteSnapshotPageBody struct {
+	projectNo      string
+	snapshotDigest string
+	total          int64
+	itemCount      int32
+	truncated      bool
+	unchanged      bool
+	items          []StarContentItem
+	nextPageToken  string
+	pulledAt       int64
+}
+
+func (page starRouteSnapshotPageBody) httpData() map[string]any {
+	items := make([]map[string]any, 0, len(page.items))
+	for _, item := range page.items {
+		items = append(items, starContentMap(item))
+	}
+	return map[string]any{
+		"ack":       map[string]any{"code": 0, "message": "ok"},
+		"projectNo": page.projectNo, "snapshotDigest": page.snapshotDigest,
+		"total": page.total, "itemCount": page.itemCount,
+		"truncated": page.truncated, "unchanged": page.unchanged,
+		"items": items, "nextPageToken": page.nextPageToken, "pulledAt": page.pulledAt,
+	}
+}
+
+func (page starRouteSnapshotPageBody) proto() *starv1.PullRouteSnapshotResponse {
+	items := make([]*starv1.StarContentItem, 0, len(page.items))
+	for index := range page.items {
+		items = append(items, starContentItemProto(page.items[index]))
+	}
+	return &starv1.PullRouteSnapshotResponse{
+		Ack: starAckOK(), ProjectNo: page.projectNo, SnapshotDigest: page.snapshotDigest,
+		Total: page.total, ItemCount: page.itemCount, Truncated: page.truncated, Unchanged: page.unchanged,
+		Items: items, NextPageToken: page.nextPageToken, PulledAt: page.pulledAt,
+	}
+}
+
+// routeSnapshotFailure - 路由快照请求的前置校验与预设失败态（HTTP / gRPC 假平台同口径）：
+// pageSize < 0 由网关拒绝为 INVALID_ARGUMENT；CONFLICT 等业务失败经 setFailure 注入。
+func (this *starContentFake) routeSnapshotFailure(pageSize int) (string, string, map[string]any) {
+	if code, message, detail := this.snapshotFailure(); code != "" {
+		return code, message, detail
+	}
+	if pageSize < 0 {
+		return "INVALID_ARGUMENT", "pageSize 不能为负数", nil
+	}
+	return "", "", nil
+}
+
+// routeSnapshotPage - 按场景与 pageToken 生成单页快照（未知 token 返回 ok=false → INVALID_ARGUMENT）。
+func (this *starContentFake) routeSnapshotPage(pageToken, knownDigest string) (starRouteSnapshotPageBody, bool) {
+	this.mu.Lock()
+	mode := this.routeSnapshotMode
+	largeMeta := this.routeSnapshotLargeMeta
+	this.mu.Unlock()
+	page := starRouteSnapshotPageBody{
+		projectNo: starRouteSnapshotProject, snapshotDigest: starRouteSnapshotDigest,
+		total: 5, itemCount: 3, truncated: true, pulledAt: starRouteSnapshotPulledAt,
+	}
+	switch mode {
+	case "empty":
+		page.snapshotDigest = "sha256:route-empty"
+		page.total, page.itemCount, page.truncated = 0, 0, false
+		page.items = []StarContentItem{}
+		return page, true
+	case "large":
+		item := starRouteSnapshotItem("route-large-1", 9000)
+		item.Meta = json.RawMessage(`{"title":"大快照","summary":"` + strings.Repeat("x", largeMeta) + `"}`)
+		page.snapshotDigest = "sha256:route-large"
+		page.total, page.itemCount, page.truncated = 1, 1, false
+		page.items = []StarContentItem{item}
+		return page, true
+	}
+	if knownDigest == starRouteSnapshotDigest {
+		page.unchanged = true
+		page.items = []StarContentItem{}
+		page.pulledAt = starRouteSnapshotPulledAt + 50000
+		return page, true
+	}
+	items, ok := starRouteSnapshotPages[pageToken]
+	if !ok {
+		return starRouteSnapshotPageBody{}, false
+	}
+	page.items = items
+	if pageToken == "" {
+		page.nextPageToken = "route-page-2"
+	}
+	return page, true
+}
+
+// starContentWriteFailure - 路由快照失败信封 {code,msg,detail} + 对应 HTTP 状态码
+func starContentWriteFailure(writer http.ResponseWriter, code, message string, detail map[string]any) {
+	payload := map[string]any{"code": code, "msg": message}
+	if len(detail) > 0 {
+		payload["detail"] = detail
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		writer.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	writer.Header().Set("Content-Type", "application/json")
+	writer.WriteHeader(apis.HTTPStatusByCode(code))
+	_, _ = writer.Write(raw)
+}
+
 func starContentSuccess(writer http.ResponseWriter, data map[string]any) {
 	writer.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(writer).Encode(map[string]any{"code": 0, "msg": "ok", "data": data})
@@ -127,12 +328,33 @@ func (this *starContentFake) serveHTTP(writer http.ResponseWriter, request *http
 	var body map[string]any
 	_ = json.Unmarshal(raw, &body)
 	this.record(request.URL.Path, body)
+	if code, message, detail := this.snapshotFailure(); code != "" {
+		starContentWriteFailure(writer, code, message, detail)
+		return
+	}
 	switch request.URL.Path {
 	case "/api/v1/star/contents/push":
 		items, _ := body["items"].([]any)
 		starContentSuccess(writer, map[string]any{"accepted": len(items)})
 	case "/api/v1/star/contents/pull":
 		starContentSuccess(writer, map[string]any{"items": []map[string]any{starContentMap(starContentCannedItem())}, "nextPullAt": int64(1700000600000)})
+	case "/api/v1/star/contents/route-snapshot":
+		pageSize := 0
+		if value, ok := body["pageSize"].(float64); ok {
+			pageSize = int(value)
+		}
+		if code, message, detail := this.routeSnapshotFailure(pageSize); code != "" {
+			starContentWriteFailure(writer, code, message, detail)
+			return
+		}
+		pageToken, _ := body["pageToken"].(string)
+		knownDigest, _ := body["knownDigest"].(string)
+		page, ok := this.routeSnapshotPage(pageToken, knownDigest)
+		if !ok {
+			starContentWriteFailure(writer, "INVALID_ARGUMENT", "未知 pageToken", nil)
+			return
+		}
+		starContentSuccess(writer, page.httpData())
 	case "/api/v1/star/contents/fetch":
 		starContentSuccess(writer, map[string]any{"item": starContentMap(starContentCannedItem())})
 	case "/api/v1/star/contents/report-stats":
@@ -203,6 +425,38 @@ func (this *starContentFakeGRPC) PushContents(ctx context.Context, request *star
 func (this *starContentFakeGRPC) PullGlobalContents(ctx context.Context, request *starv1.StarPullGlobalContentsRequest) (*starv1.StarPullGlobalContentsResponse, error) {
 	this.fake.record("/api/v1/star/contents/pull", map[string]any{"topK": request.GetTopK(), "types": request.GetTypes(), "category": request.GetCategory(), "language": request.GetLanguage(), "noteRatio": request.GetNoteRatio()})
 	return &starv1.StarPullGlobalContentsResponse{Ack: starAckOK(), Items: []*starv1.StarContentItem{starContentProto()}, NextPullAt: 1700000600000}, nil
+}
+
+func (this *starContentFakeGRPC) PullRouteSnapshot(ctx context.Context, request *starv1.PullRouteSnapshotRequest) (*starv1.PullRouteSnapshotResponse, error) {
+	this.fake.record("/api/v1/star/contents/route-snapshot", map[string]any{
+		"pageToken": request.GetPageToken(), "pageSize": int(request.GetPageSize()), "knownDigest": request.GetKnownDigest(),
+	})
+	if code, message, detail := this.fake.routeSnapshotFailure(int(request.GetPageSize())); code != "" {
+		return nil, starContentGRPCFailure(code, message, detail)
+	}
+	page, ok := this.fake.routeSnapshotPage(request.GetPageToken(), request.GetKnownDigest())
+	if !ok {
+		return nil, starContentGRPCFailure("INVALID_ARGUMENT", "未知 pageToken", nil)
+	}
+	return page.proto(), nil
+}
+
+// starContentGRPCFailure - 内容运行面 gRPC 业务失败 → status + errdetails.ErrorInfo
+// （Reason 逐字等于业务码，与 licen-hub star 服务端 serviceError 同口径）。
+func starContentGRPCFailure(code, message string, detail map[string]any) error {
+	st := status.New(apisCannedGRPCCode(code), message)
+	var flattened map[string]string
+	if len(detail) > 0 {
+		flattened = make(map[string]string, len(detail))
+		for key, value := range detail {
+			flattened[key] = fmt.Sprint(value)
+		}
+	}
+	detailed, err := st.WithDetails(&errdetails.ErrorInfo{Reason: code, Metadata: flattened})
+	if err != nil {
+		return st.Err()
+	}
+	return detailed.Err()
 }
 
 func (this *starContentFakeGRPC) FetchContent(ctx context.Context, request *starv1.StarFetchContentRequest) (*starv1.StarFetchContentResponse, error) {

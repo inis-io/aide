@@ -160,6 +160,59 @@ func (this *StarService) PullGlobalContents(ctx context.Context, input StarPullG
 	return result, nil
 }
 
+// StarPullRouteSnapshotInput - 路由表快照分页拉取入参
+type StarPullRouteSnapshotInput struct {
+	// PageToken - 空 = 第一页；后续传上一页的 nextPageToken
+	PageToken string `json:"pageToken"`
+	// PageSize - 每页条数；0 = 网关默认（500），服务端可按字节预算缩小
+	PageSize int `json:"pageSize"`
+	// KnownDigest - 可选：本地已提交的 snapshotDigest；命中返回 unchanged=true
+	KnownDigest string `json:"knownDigest"`
+}
+
+// StarPullRouteSnapshotResult - 路由表快照分页结果（snapshotDigest 跨页一致，收齐后由调用方复算）
+type StarPullRouteSnapshotResult struct {
+	// ProjectNo - 快照归属项目编号
+	ProjectNo string `json:"projectNo"`
+	// SnapshotDigest - 整个快照（跨页）的 sha256 hex
+	SnapshotDigest string `json:"snapshotDigest"`
+	// Total - 符合条件候选总数（配额前）
+	Total int64 `json:"total"`
+	// ItemCount - 本快照条数（配额后；= 各页 items 之和）
+	ItemCount int32 `json:"itemCount"`
+	// Truncated - total > itemCount
+	Truncated bool `json:"truncated"`
+	// Unchanged - knownDigest 命中（items 为空数组）
+	Unchanged bool `json:"unchanged"`
+	// Items - 本页路由快照条目（只含卡片；Content/CommentsPreview/Embedding 为空）
+	Items []StarContentItem `json:"items"`
+	// NextPageToken - 下一页游标；空 = 最后一页
+	NextPageToken string `json:"nextPageToken"`
+	// PulledAt - 网关生成快照的毫秒时间
+	PulledAt int64 `json:"pulledAt"`
+}
+
+// PullRouteSnapshot - 拉取路由表自描述分页快照（只读，不带幂等键）；
+// CONFLICT 表示分页期间快照变化，调用方应从第一页重新拉取。
+func (this *StarService) PullRouteSnapshot(ctx context.Context, input StarPullRouteSnapshotInput) (StarPullRouteSnapshotResult, error) {
+	body, err := json.Marshal(input)
+	if err != nil {
+		return StarPullRouteSnapshotResult{}, err
+	}
+	data, err := this.call(ctx, "/api/v1/star/contents/route-snapshot", body, "")
+	if err != nil {
+		return StarPullRouteSnapshotResult{}, err
+	}
+	var result StarPullRouteSnapshotResult
+	if err = json.Unmarshal(data, &result); err != nil {
+		return StarPullRouteSnapshotResult{}, fmt.Errorf("star: 路由快照响应解析失败：%w", err)
+	}
+	if result.Items == nil {
+		result.Items = []StarContentItem{}
+	}
+	return result, nil
+}
+
 // StarFetchContentInput - 单条内容详情定位入参
 type StarFetchContentInput struct {
 	// OriginInstanceId - 来源实例标识
