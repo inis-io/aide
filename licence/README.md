@@ -271,7 +271,7 @@ _, _ = adm.Licenses.ReleaseSeat(ctx, admin.LicenseSeatReleaseInput{Id: 3, Reason
 
 ### 4.2 授权与套餐双时钟（plan-clock-v1）
 
-`licence/v0.9.88` 起，SDK 所有运行面请求显式携带 `x-licence-capabilities: plan-clock-v1`。支持该能力的平台把实例授权期限与体验/订阅套餐期限分开发签：实例只受吊销、暂停、席位释放、实例不匹配等授权层原因影响；体验或订阅到期后，实例身份、许可证编号、席位和客户绑定保持有效，实际权益回落签名 `basePlan` 标准版。`v0.9.89` 修复连续校时时旧平台时间戳可能令可信时间毫秒级倒退的问题，并补入双实例全生命周期验收。
+`licence/v0.9.88` 起，SDK 所有运行面请求显式携带 `x-licence-capabilities: plan-clock-v1`。支持该能力的平台把实例授权期限与体验/订阅套餐期限分开发签：实例只受吊销、暂停、席位释放、实例不匹配等授权层原因影响；体验或订阅到期后，实例身份、许可证编号、席位和客户绑定保持有效，实际权益回落签名 `basePlan` 标准版。`v0.9.89` 修复连续校时时旧平台时间戳可能令可信时间毫秒级倒退的问题，并补入双实例全生命周期验收。`v0.9.90` 进一步覆盖旧模型载荷、授权终态与到期前回拨：旧模型顶层过期或授权吊销/暂停时回落标准版；明显回拨时 fail-closed，平台重新校时后恢复；高水位在所有响应路径持久化且存储操作串行，`Close()` 等待在途写入，避免状态文件复活。
 
 - `Payload.ValidUntil` 只表示实例授权期限；`Payload.Plan` 保存最近体验/付费套餐的 `Kind`、`ValidFrom`、`ValidUntil`、`GraceDays`，`Payload.BasePlan` 保存项目标准版权益。
 - `client.PlanClock()` 零网络返回实例状态、套餐状态、最近套餐、标准版和实际生效权益；`PlanStatus` 为 `ACTIVE/EXPIRING/GRACE/EXPIRED`。买断功能权益不受维保到期影响。
